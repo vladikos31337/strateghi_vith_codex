@@ -1,0 +1,499 @@
+"""Интеграционные проверки с настоящим Tk.
+
+Явный запуск (PowerShell):
+  $env:NEIROSET_GUI_TESTS='1'; python -m unittest -v test_neiroset_gui
+Окно прозрачно во время тестов; нужен доступный графический сеанс.
+"""
+import os
+import time
+import tkinter as tk
+import unittest
+from collections import deque
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import neiroset as game
+
+
+@unittest.skipUnless(os.environ.get("NEIROSET_GUI_TESTS") == "1",
+                     "Нужен явный запуск с NEIROSET_GUI_TESTS=1 и графический сеанс")
+class TkIntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.root = tk.Tk()
+        try:
+            cls.root.attributes("-alpha", 0.0)
+        except tk.TclError:
+            cls.root.withdraw()
+        cls.app = game.StrategyGame(cls.root, prompt_new_game=False, maximize=False)
+        cls.errors = []
+        cls.root.report_callback_exception = lambda *error: cls.errors.append(error)
+        cls.sound = patch.object(game, "play_sound")
+        cls.messages = patch.object(game.messagebox, "showinfo")
+        cls.sound.start()
+        cls.messages.start()
+        cls.root.geometry("1100x760+40+40")
+        cls.root.update()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.sound.stop()
+        cls.messages.stop()
+        cls.app.close()
+
+    def setUp(self):
+        self.app.reset_game(100)
+        self.app.exit_fullscreen()
+        self.root.state("normal")
+        self.root.geometry("1100x760+40+40")
+        self.root.update()
+        self.app.canvas.focus_force()
+        self.root.update()
+        self.errors.clear()
+
+    def tearDown(self):
+        if self.app._setup_dialog is not None:
+            self.app._setup_dialog.event_generate("<Escape>")
+            self.root.update()
+        self.app._clear_keys()
+        self.assertEqual(self.errors, [], "Ошибка в callback Tk")
+
+    def pump(self, seconds):
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            self.root.update()
+            time.sleep(.002)
+
+    def event(self, r, c):
+        x, y = self.app.cell_to_screen(r, c, center=True)
+        return SimpleNamespace(x=round(x), y=round(y))
+
+    def key_event(self, widget, key, *, release=False):
+        sequence = "<KeyRelease>" if release else "<KeyPress>"
+        vk = {"w": 87, "a": 65, "s": 83, "d": 68}
+        if self.root.tk.call("tk", "windowingsystem") == "win32" and key in vk:
+            # В русской раскладке Tk не умеет синтезировать keysym латинской буквы.
+            widget.event_generate(sequence, keycode=vk[key])
+        else:
+            widget.event_generate(sequence, keysym=key)
+
+    def click(self, r, c, button=1):
+        event = self.event(r, c)
+        self.assertGreaterEqual(event.x, 0)
+        self.assertLess(event.x, self.app.camera.width)
+        self.assertGreaterEqual(event.y, 0)
+        self.assertLess(event.y, self.app.camera.height)
+        self.app.canvas.event_generate(f"<ButtonPress-{button}>", x=event.x, y=event.y)
+        self.app.canvas.event_generate(f"<ButtonRelease-{button}>", x=event.x, y=event.y)
+        self.root.update_idletasks()
+
+    def plain_board(self, size=100):
+        self.app.board = game.BoardModel(size, mountain_density=0, mine_density=0)
+        self.app.board.setup()
+        self.app.camera.size = size
+        self.app.renderer.mode = None
+        self.app.draw()
+        return self.app.board
+
+    def center_fixture(self, size=100):
+        board = self.plain_board(size)
+        board.set_owner(30, 30, game.PLAYER)
+        board.set_power(30, 30, 5)
+        self.app.gold = 20
+        self.app.camera.x, self.app.camera.y, self.app.camera.zoom = 25.2, 27.1, .73
+        self.app.request_render("view", "world")
+        self.root.update_idletasks()
+        return board
+
+    def test_sizes_restart_and_persistent_panels(self):
+        for size in game.MAP_SIZES:
+            with self.subTest(size=size):
+                self.app.reset_game(size)
+                self.root.update_idletasks()
+                self.assertEqual((self.app.board.size, self.app.camera.size), (size, size))
+                self.assertEqual((self.app.turn, self.app.gold, self.app.ai_gold), (1, 6, 6))
+                self.assertEqual(self.app.board.power[0][0], 3)
+                self.assertEqual(self.app.board.count_cells(game.AI), 1)
+                self.assertEqual(self.app.screen_to_cell(3, 3), (0, 0))
+                for widget in (self.app.turn_lbl, self.app.gold_lbl, self.app.end_turn_btn,
+                               self.app.minimap, self.app.canvas):
+                    self.assertTrue(widget.winfo_ismapped())
+
+    def test_actions_after_pan_and_zoom(self):
+        for size in game.MAP_SIZES:
+            with self.subTest(size=size):
+                self.app.reset_game(size)
+                self.check_actions_after_pan_and_zoom(size)
+
+    def check_actions_after_pan_and_zoom(self, size):
+        board = self.center_fixture(size)
+        self.click(30, 30)
+        self.assertEqual(self.app.selected, (30, 30))
+        self.click(30, 30)
+        self.assertEqual((board.power[30][30], self.app.gold), (6, 18))
+        self.click(30, 31)
+        self.assertEqual((board.owner[30][31], board.power[30][31], self.app.gold),
+                         (game.PLAYER, 1, 15))
+        self.click(30, 30)
+        self.click(30, 31, button=3)
+        self.assertEqual((board.power[30][30], board.power[30][31]), (1, 6))
+        self.assertEqual(self.app.selected, (30, 31))
+        board.set_owner(30, 32, game.AI)
+        board.set_power(30, 32, 2)
+        self.click(30, 32)
+        self.assertEqual((board.owner[30][32], board.power[30][32], board.power[30][31]),
+                         (game.PLAYER, 3, 1))
+        board.set_owner(31, 32, game.AI)
+        board.set_power(31, 32, 8)
+        self.click(30, 32)
+        self.click(31, 32)
+        self.assertEqual((board.owner[31][32], board.power[31][32], board.power[30][32]),
+                         (game.AI, 6, 1))
+        self.assertEqual(self.app.gold, 15)
+
+    def test_invalid_moves_do_not_spend_gold_or_change_power(self):
+        board = self.center_fixture()
+        self.click(33, 33)  # Нет смежных своих земель.
+        self.assertEqual(self.app.gold, 20)
+        self.assertEqual(board.owner[33][33], game.NEUTRAL)
+        self.app.gold = 1
+        self.click(30, 30)
+        self.click(30, 30)
+        self.assertEqual(board.power[30][30], 5)
+        self.click(30, 31)
+        self.assertEqual(board.owner[30][31], game.NEUTRAL)
+        self.assertIsNone(self.app.selected)
+        old_count = board.count_cells(game.PLAYER)
+        self.app.on_left_click(SimpleNamespace(x=100000, y=100000))
+        self.assertEqual(board.count_cells(game.PLAYER), old_count)
+        board.terrain[30][31] = game.MOUNTAIN
+        self.app.gold = 20
+        self.click(30, 31)
+        self.assertEqual(self.app.gold, 20)
+        # Release за границей окна всё ещё может попадать в клетки мира.
+        self.app.camera.x, self.app.camera.y = 0, 0
+        self.app.camera.zoom = 1
+        self.app.selected = (0, 0)
+        self.app._on_left_press(SimpleNamespace(x=1, y=1))
+        self.app._on_left_release(SimpleNamespace(x=-1, y=1))
+        self.assertEqual(self.app.gold, 20)
+        self.assertIsNone(self.app.screen_to_cell(self.app.camera.width + 2, 1))
+
+    def test_mouse_drag_never_performs_game_action(self):
+        board = self.center_fixture()
+        self.app.selected = (30, 30)
+        start = self.event(30, 30)
+        old = (self.app.gold, board.power[30][30], board.count_cells(game.PLAYER))
+        # Даже без Пробела движение более порога не должно стать игровым кликом.
+        self.app.canvas.event_generate("<ButtonPress-1>", x=start.x, y=start.y)
+        self.app.canvas.event_generate("<Motion>", x=start.x + 30, y=start.y + 20)
+        self.app.canvas.event_generate("<ButtonRelease-1>", x=start.x, y=start.y)
+        self.root.update_idletasks()
+        self.assertEqual((self.app.gold, board.power[30][30], board.count_cells(game.PLAYER)), old)
+        for button in (1, 2):
+            with self.subTest(button=button):
+                if button == 1:
+                    self.app.canvas.event_generate("<KeyPress-space>")
+                before = (self.app.camera.x, self.app.camera.y)
+                self.app.canvas.event_generate(f"<ButtonPress-{button}>", x=start.x, y=start.y)
+                self.app.canvas.event_generate("<Motion>", x=start.x + 40, y=start.y + 35)
+                # ПКМ в ходе перетаскивания также не перебрасывает войска.
+                self.app.on_right_click(self.event(30, 31))
+                self.app.canvas.event_generate(f"<ButtonRelease-{button}>",
+                                               x=start.x + 40, y=start.y + 35)
+                if button == 1:
+                    self.app.canvas.event_generate("<KeyRelease-space>")
+                self.root.update_idletasks()
+                self.assertLess(self.app.camera.x, before[0])
+                self.assertLess(self.app.camera.y, before[1])
+                self.assertEqual((self.app.gold, board.power[30][30], board.count_cells(game.PLAYER)), old)
+
+    def test_keyboard_arrows_wasd_and_text_field_focus(self):
+        self.app.camera.center_on(50, 50)
+        for key, axis, sign in (("d", "x", 1), ("Right", "x", 1), ("a", "x", -1),
+                                ("Left", "x", -1), ("s", "y", 1), ("Down", "y", 1),
+                                ("w", "y", -1), ("Up", "y", -1)):
+            before = getattr(self.app.camera, axis)
+            self.key_event(self.app.canvas, key)
+            # update() обрабатывает события до опустошения очереди. Отпускаем
+            # клавишу таймером, как настоящим событием, даже при тяжёлом кадре.
+            self.root.after(20, lambda k=key: self.key_event(self.app.canvas, k, release=True))
+            self.pump(.022)
+            after = getattr(self.app.camera, axis)
+            self.assertGreater((after - before) * sign, 0, key)
+        entry = tk.Entry(self.root)
+        entry.place(x=20, y=10)
+        entry.insert(0, "Текст")
+        entry.icursor(tk.END)
+        entry.focus_force()
+        self.root.update()
+        before = (self.app.camera.x, self.app.camera.y)
+        self.key_event(entry, "w")
+        self.key_event(entry, "w", release=True)
+        typed = entry.get()
+        # Windows Tk генерирует KeyPress по VK без WM_CHAR, поэтому буква может
+        # отсутствовать. Пробел ниже проходит обычную обработку ввода Tk.
+        self.assertTrue(typed.startswith("Текст"))
+        entry.event_generate("<KeyPress-space>")
+        entry.event_generate("<KeyRelease-space>")
+        self.root.update()
+        self.assertEqual(entry.get(), typed + " ")
+        self.assertEqual((self.app.camera.x, self.app.camera.y), before)
+        self.assertFalse(self.app._space_down)
+        entry.destroy()
+
+    def test_focus_loss_cancels_drag_and_new_click_still_works(self):
+        board = self.center_fixture()
+        self.app._space_down = True
+        self.app._on_left_press(self.event(30, 30))
+        self.assertIsNotNone(self.app._drag)
+        entry = tk.Entry(self.root)
+        entry.place(x=20, y=10)
+        entry.focus_force()
+        self.root.update()
+        self.assertIsNone(self.app._drag)
+        self.assertIsNone(self.app._left_press)
+        self.assertFalse(self.app._space_down)
+        before = (self.app.camera.x, self.app.camera.y)
+        self.app.on_mouse_move(SimpleNamespace(x=100, y=100))
+        self.assertEqual((self.app.camera.x, self.app.camera.y), before)
+        entry.destroy()
+        # Первый клик после другого виджета выбирает клетку, а не теряется.
+        self.click(30, 30)
+        self.assertEqual(self.app.selected, (30, 30))
+        self.assertEqual(board.power[30][30], 5)
+
+    def test_native_wheel_binding_and_x11_callbacks(self):
+        self.app.camera.center_on(50, 50)
+        x, y = 320, 220
+        world = self.app.camera.screen_to_world(x, y)
+        self.app.canvas.event_generate("<MouseWheel>", x=x, y=y, delta=120)
+        self.root.update_idletasks()
+        self.assertAlmostEqual(self.app.camera.zoom, 1.15)
+        self.assertEqual(self.app.camera.screen_to_world(x, y), world)
+        self.app.canvas.event_generate("<MouseWheel>", x=x, y=y, delta=-120)
+        self.root.update_idletasks()
+        self.assertAlmostEqual(self.app.camera.zoom, 1)
+        for number, factor in ((4, 1.15), (5, 1)):
+            self.app.on_wheel(SimpleNamespace(x=x, y=y, num=number, delta=0))
+            self.assertAlmostEqual(self.app.camera.zoom, factor)
+        self.app.on_wheel(SimpleNamespace(x=x, y=y, num=None, delta=1))
+        self.assertAlmostEqual(self.app.camera.zoom, 1.15)
+
+    def test_minimap_frame_click_and_background_cache(self):
+        self.root.update_idletasks()
+        count = self.app.minimap_background_updates
+        extent, pad = self.app.mini_size, self.app.mini_pad
+        self.app.minimap.event_generate("<ButtonPress-1>", x=pad + extent * 3 // 4,
+                                       y=pad + extent * 3 // 4)
+        self.root.update_idletasks()
+        cx = self.app.camera.x + self.app.camera.width / self.app.camera.cell_size / 2
+        self.assertAlmostEqual(cx, 75)
+        self.assertEqual(self.app.minimap_background_updates, count)
+        self.app.camera.pan(70, 50)
+        self.app.request_render("view")
+        self.root.update_idletasks()
+        self.assertEqual(self.app.minimap_background_updates, count)
+        frame = self.app.minimap.coords(self.app._mini_view)
+        self.assertAlmostEqual(frame[0], pad + self.app.camera.x / 100 * extent)
+        self.app.board.set_owner(0, 1, game.PLAYER)
+        self.app.draw()
+        self.root.update_idletasks()
+        self.assertEqual(self.app.minimap_background_updates, count + 1)
+        self.app.board.set_power(0, 1, 8)
+        self.app.draw()
+        self.root.update_idletasks()
+        self.assertEqual(self.app.minimap_background_updates, count + 1)
+
+    def test_floats_follow_world_and_do_not_redraw_map(self):
+        self.center_fixture()
+        self.app.add_float_text(30, 30, "event")
+        self.root.update_idletasks()
+        item = self.app.float_texts[-1]
+        self.app.camera.pan(32, 18)
+        self.app.camera.zoom_at(300, 200, 1.15)
+        self.app.request_render("view")
+        self.root.update_idletasks()
+        x, y = self.app.cell_to_screen(30, 30, center=True)
+        coords = self.app.canvas.coords(item["id"])
+        self.assertAlmostEqual(coords[0], x)
+        self.assertAlmostEqual(coords[1], y - item["rise"] * self.app.camera.cell_size)
+        updates = self.app.renderer.tile_updates
+        self.app._animate_floats()
+        self.root.update_idletasks()
+        self.assertEqual(self.app.renderer.tile_updates, updates)
+
+    def test_hover_coalesces_without_redrawing_or_recounting_world(self):
+        self.center_fixture()
+        updates = self.app.renderer.tile_updates
+        items = self.app.canvas.find_all()
+        with patch.object(self.app.board, "rebuild_statistics", side_effect=AssertionError("full scan")):
+            with patch.object(self.app, "_render", wraps=self.app._render) as render:
+                for col in range(29, 35):
+                    self.app._set_hover((30, col))
+                    self.app.request_render("overlay")
+                self.root.update_idletasks()
+                self.assertEqual(render.call_count, 1)
+            self.assertEqual(self.app.canvas.find_all(), items)
+            self.assertEqual(self.app.renderer.tile_updates, updates)
+            self.app.camera.pan(14, 14)
+            self.app.request_render("view")
+            self.root.update_idletasks()
+        self.assertGreater(self.app.renderer.tile_updates, updates)
+        updates = self.app.renderer.tile_updates
+        self.app._set_hover((30, 31))
+        self.root.update_idletasks()
+        self.assertEqual(self.app.renderer.tile_updates, updates)
+
+    def test_resize_and_fullscreen_key_bindings(self):
+        initial_size = self.app.board.size
+        widths = []
+        min_width, min_height = self.root.minsize()
+        for geometry in (f"{min_width}x{min_height}+40+40", "1200x800+40+40"):
+            self.root.geometry(geometry)
+            self.pump(.06)
+            widths.append(self.app.canvas.winfo_width())
+            self.assertEqual(self.app.camera.width, widths[-1])
+            self.assertEqual(self.app.board.size, initial_size)
+            for widget in (self.app.turn_lbl, self.app.gold_lbl, self.app.end_turn_btn, self.app.minimap):
+                self.assertTrue(widget.winfo_ismapped())
+                self.assertGreaterEqual(widget.winfo_rootx(), self.root.winfo_rootx())
+                self.assertGreaterEqual(widget.winfo_rooty(), self.root.winfo_rooty())
+                self.assertLessEqual(widget.winfo_rootx() + widget.winfo_width(),
+                                     self.root.winfo_rootx() + self.root.winfo_width() + 1)
+                self.assertLessEqual(widget.winfo_rooty() + widget.winfo_height(),
+                                     self.root.winfo_rooty() + self.root.winfo_height() + 1)
+        self.assertGreater(widths[1], widths[0])
+        self.app.canvas.focus_force()
+        self.app.canvas.event_generate("<F11>")
+        self.pump(.08)
+        self.assertTrue(self.app._fullscreen)
+        self.assertTrue(self.root.attributes("-fullscreen"))
+        self.app.canvas.event_generate("<Escape>")
+        self.pump(.08)
+        self.assertFalse(self.app._fullscreen)
+        self.assertFalse(self.root.attributes("-fullscreen"))
+        self.root.state("zoomed")
+        self.pump(.06)
+        self.assertEqual(self.root.state(), "zoomed")
+        self.app.canvas.event_generate("<F11>")
+        self.pump(.06)
+        self.app.canvas.event_generate("<F11>")
+        self.pump(.06)
+        self.assertFalse(self.app._fullscreen)
+        self.assertEqual(self.root.state(), "zoomed")
+
+    def test_new_game_dialog_size_choice_and_modal_shortcuts(self):
+        self.app.new_game_dialog()
+        self.root.update()
+        dialog = self.app._setup_dialog
+        self.assertIs(self.root.grab_current(), dialog)
+        old = (self.app.camera.x, self.app.camera.y)
+        dialog.event_generate("<KeyPress-d>")
+        self.app.toggle_fullscreen()
+        self.root.update()
+        self.assertEqual((self.app.camera.x, self.app.camera.y), old)
+        self.assertFalse(self.app._fullscreen)
+        frame = dialog.winfo_children()[0]
+        radios = [widget for widget in frame.winfo_children() if isinstance(widget, tk.Radiobutton)]
+        self.assertEqual(len(radios), 3)
+        radios[-1].invoke()
+        buttons = frame.winfo_children()[-1].winfo_children()
+        buttons[0].invoke()
+        self.root.update_idletasks()
+        self.assertEqual(self.app.board.size, 150)
+        self.assertIsNone(self.app._setup_dialog)
+        self.assertIsNone(self.root.grab_current())
+
+    def test_new_game_dialog_pauses_ai_and_cancel_resumes(self):
+        self.app.ai_gold = 20
+        self.app.end_turn()
+        self.app.new_game_dialog()
+        old_count = self.app.board.count_cells(game.AI)
+        old_gold = self.app.ai_gold
+        self.pump(.3)
+        self.assertTrue(self.app.ai_busy)
+        self.assertEqual(self.app.ai_gold, old_gold)
+        self.assertEqual(self.app.board.count_cells(game.AI), old_count)
+        self.app._setup_dialog.event_generate("<Escape>")
+        self.pump(.4)
+        self.assertLess(self.app.ai_gold, old_gold)
+
+    def test_ai_planning_yields_to_event_loop_on_large_territory(self):
+        board = self.plain_board(150)
+        for r in range(150):
+            for c in range(150):
+                if (r, c) != (0, 0):
+                    board.owner[r][c] = game.AI
+                    board.power[r][c] = 1
+        board.rebuild_statistics()
+        markers = []
+        self.app.end_turn()
+        self.root.after(5, lambda: markers.append(self.app.ai_busy))
+        self.pump(.08)
+        self.assertEqual(markers, [True])
+        self.assertTrue(self.app.ai_busy)
+        self.app.reset_game()
+
+    def test_ai_remains_responsive_and_pays_income(self):
+        self.app.ai_gold = 24
+        old_gold = self.app.gold
+        markers, moved = [], []
+        def marker():
+            markers.append(time.monotonic())
+            if self.app.ai_busy:
+                self.root.after(10, marker)
+        def move():
+            self.app.camera.pan(150, 100)
+            self.app.on_wheel(SimpleNamespace(x=200, y=200, delta=-120))
+            moved.append(self.app.camera.x)
+            self.app.on_left_click(self.event(0, 0))
+        self.app.end_turn()
+        self.root.after(5, marker)
+        self.root.after(25, move)
+        deadline = time.monotonic() + 8
+        while self.app.ai_busy and time.monotonic() < deadline:
+            self.root.update()
+            time.sleep(.002)
+        self.assertFalse(self.app.ai_busy)
+        self.assertEqual(self.app.turn, 2)
+        self.assertEqual(self.app.gold, old_gold + self.app.board.calc_income(game.PLAYER))
+        self.assertGreater(len(markers), 20)
+        self.assertTrue(moved)
+        self.assertGreater(moved[0], 0)
+        self.assertIsNone(self.app.selected)
+        gaps = [b - a for a, b in zip(markers, markers[1:])]
+        self.assertLess(max(gaps), .5)
+
+    def test_complete_ai_turn_all_sizes(self):
+        for size in game.MAP_SIZES:
+            with self.subTest(size=size):
+                self.app.reset_game(size)
+                self.app.end_turn()
+                deadline = time.monotonic() + 4
+                while self.app.ai_busy and time.monotonic() < deadline:
+                    self.root.update()
+                    time.sleep(.002)
+                self.assertFalse(self.app.ai_busy)
+                self.assertEqual(self.app.turn, 2)
+                self.assertEqual(self.app.gold, 7)
+                self.assertGreaterEqual(self.app.board.count_cells(game.AI), 1)
+
+    def test_restart_cancels_ai_and_float_callbacks(self):
+        self.app.add_float_text(0, 0, "+1")
+        old_generation = self.app._generation
+        self.app.end_turn()
+        self.app.reset_game(150)
+        self.app._run_ai_step(deque([("capture", (149, 148))]), old_generation)
+        self.app._plan_ai_step(old_generation)
+        self.pump(.28)
+        self.assertEqual((self.app.turn, self.app.gold, self.app.ai_gold), (1, 6, 6))
+        self.assertFalse(self.app.ai_busy)
+        self.assertEqual(self.app.board.count_cells(game.AI), 1)
+        self.assertEqual(self.app.float_texts, [])
+        self.assertIsNone(self.app._ai_after)
+        self.assertIsNone(self.app._float_after)
+
+
+if __name__ == "__main__":
+    unittest.main()

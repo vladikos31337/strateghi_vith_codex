@@ -1,0 +1,63 @@
+# Python environments and generated caches.
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+*.egg-info/
+build/
+dist/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local campaigns and player records. Project JSON reports/fixtures stay tracked.
+/saves/
+/records.json
+/records-local.json
+/autosave-*.json
+/savegame*.json
+
+# Credentials and private local configuration; placeholder templates are allowed.
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+/.local/
+/.ssh/
+/.aws/
+/credentials.json
+/token.json
+/tokens.json
+/client_secret*.json
+*.pem
+*.key
+id_rsa
+id_ed25519
+
+# Editor/OS scratch files and temporary capture markers.
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+/artifacts/*.done
+
+# Keep the documented verification logs, without publishing arbitrary runtime logs.
+*.log
+!/artifacts/FINAL_TESTS.log
+!/artifacts/FINAL_TESTS_ATTEMPT1.log
+!/artifacts/PUBLISH_TESTS_2026-12-19.log
+!/artifacts/PUBLISH_ISOLATED_2026-12-19.log
+
+# Do not ignore *.json or *.bak: reports and the original-code test fixture need them.

@@ -1,0 +1,76 @@
+{
+  "bytes": 27636789,
+  "duration_ms": 12767.774000065401,
+  "max_main_heartbeat_gap_ms": 81.53020008467138,
+  "heartbeats": 805,
+  "gc": {
+    "0": {
+      "calls": 0,
+      "total_ms": 0,
+      "max_ms": 0
+    },
+    "1": {
+      "calls": 0,
+      "total_ms": 0,
+      "max_ms": 0
+    },
+    "2": {
+      "calls": 0,
+      "total_ms": 0,
+      "max_ms": 0
+    }
+  },
+  "long_gaps": [],
+  "phases": [
+    {
+      "at_ms": 4.284700029529631,
+      "name": "serialize",
+      "phase": "start"
+    },
+    {
+      "at_ms": 36.01190005429089,
+      "name": "pack_intel",
+      "phase": "start"
+    },
+    {
+      "at_ms": 1714.4684999948367,
+      "name": "pack_intel",
+      "phase": "end"
+    },
+    {
+      "at_ms": 1724.1094000637531,
+      "name": "decode_preflight",
+      "phase": "start"
+    },
+    {
+      "at_ms": 3862.5523999799043,
+      "name": "decode_preflight",
+      "phase": "end"
+    },
+    {
+      "at_ms": 3884.868400054984,
+      "name": "json_iterencode",
+      "phase": "start"
+    },
+    {
+      "at_ms": 12383.709599962458,
+      "name": "json_iterencode",
+      "phase": "end"
+    },
+    {
+      "at_ms": 12496.648599975742,
+      "name": "serialize",
+      "phase": "end"
+    },
+    {
+      "at_ms": 12560.776800033636,
+      "name": "atomic_write",
+      "phase": "start"
+    },
+    {
+      "at_ms": 12755.913399974816,
+      "name": "atomic_write",
+      "phase": "end"
+    }
+  ]
+}

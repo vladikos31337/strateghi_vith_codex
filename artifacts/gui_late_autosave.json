@@ -1,0 +1,34 @@
+{
+  "python": "3.12.10",
+  "tk": "8.6.15",
+  "windowing_system": "win32",
+  "screen": [
+    1680,
+    1050
+  ],
+  "size": 150,
+  "factions": 8,
+  "known_cells": 180000,
+  "bytes": 27636967,
+  "autosave_seconds": 12.577521500061266,
+  "max_heartbeat_gap_seconds": 3.4648414000403136,
+  "heartbeat_samples": 80,
+  "camera_steps": 19,
+  "state_unchanged": true,
+  "geometry_unchanged": true,
+  "callback_errors": [],
+  "prelude_ai": {
+    "actor": 0,
+    "planning_ms": 1591.671,
+    "full_turn_ms": 1663.01,
+    "work": 50000,
+    "yields": 390,
+    "commands": 49,
+    "routes": 0,
+    "longest_generator_slice_ms": 27.4,
+    "actual_events": 266,
+    "troop_conservation": true,
+    "economy_conservation": true
+  },
+  "pending_after_shutdown": 0
+}

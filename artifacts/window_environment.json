@@ -1,0 +1,26 @@
+{
+  "pid": 10188,
+  "hwnd": 5703082,
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.22631-SP0",
+  "tk": "8.6.15",
+  "windowing_system": "win32",
+  "screen": [
+    1680,
+    1050
+  ],
+  "client_size": [
+    1280,
+    820
+  ],
+  "tk_scaling": 1.3318352059925094,
+  "tk_reported_dpi": 95.89213483146068,
+  "window_reported_dpi": 96,
+  "window_state": "normal",
+  "canvas_items": 585,
+  "visible_tiles": 176,
+  "minimap_updates": 1,
+  "callback_errors": [],
+  "position": "isolated prepared demonstration; no user game loaded or saved",
+  "shutdown": "root destroyed; game callbacks cancelled"
+}

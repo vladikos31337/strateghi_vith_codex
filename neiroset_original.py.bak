@@ -1,0 +1,497 @@
+import random
+import sys
+import tkinter as tk
+from tkinter import messagebox
+
+try:
+    import winsound
+except ImportError:
+    winsound = None
+
+GRID_SIZE = 8
+CELL_SIZE = 68
+
+NEUTRAL = 0
+PLAYER = 1
+AI = 2
+
+PLAIN = 0
+MINE = 1
+MOUNTAIN = 2
+
+COLORS = {
+    NEUTRAL: "#313244",
+    PLAYER: "#3b82f6",
+    AI: "#ef4444",
+    MOUNTAIN: "#181825",
+}
+
+
+def play_sound(kind: str) -> None:
+    if winsound is not None:
+        freqs = {
+            "build": (650, 70),
+            "capture": (820, 90),
+            "attack": (320, 120),
+            "move": (500, 60),
+            "error": (200, 100),
+            "win": (1040, 220),
+        }
+        freq, dur = freqs.get(kind, (500, 60))
+        try:
+            winsound.Beep(freq, dur)
+        except RuntimeError:
+            pass
+    elif sys.stdout:
+        sys.stdout.write("\a")
+
+
+class BoardModel:
+    def __init__(self) -> None:
+        self.owner = [[NEUTRAL] * GRID_SIZE for _ in range(GRID_SIZE)]
+        self.power = [[0] * GRID_SIZE for _ in range(GRID_SIZE)]
+        self.terrain = [[PLAIN] * GRID_SIZE for _ in range(GRID_SIZE)]
+
+    def setup(self) -> None:
+        self.owner = [[NEUTRAL] * GRID_SIZE for _ in range(GRID_SIZE)]
+        self.power = [[0] * GRID_SIZE for _ in range(GRID_SIZE)]
+        self.terrain = [[PLAIN] * GRID_SIZE for _ in range(GRID_SIZE)]
+
+        forbidden = {
+            (0, 0), (0, 1), (1, 0),
+            (GRID_SIZE - 1, GRID_SIZE - 1),
+            (GRID_SIZE - 1, GRID_SIZE - 2),
+            (GRID_SIZE - 2, GRID_SIZE - 1),
+        }
+        pairs = []
+        for r in range(GRID_SIZE):
+            for c in range(GRID_SIZE):
+                mr, mc = GRID_SIZE - 1 - r, GRID_SIZE - 1 - c
+                if (r, c) not in forbidden and (r, c) < (mr, mc):
+                    pairs.append(((r, c), (mr, mc)))
+
+        random.shuffle(pairs)
+        for (r1, c1), (r2, c2) in pairs[:3]:
+            self.terrain[r1][c1] = MOUNTAIN
+            self.terrain[r2][c2] = MOUNTAIN
+        for (r1, c1), (r2, c2) in pairs[3:5]:
+            self.terrain[r1][c1] = MINE
+            self.terrain[r2][c2] = MINE
+
+        self.owner[0][0] = PLAYER
+        self.power[0][0] = 3
+        self.owner[GRID_SIZE - 1][GRID_SIZE - 1] = AI
+        self.power[GRID_SIZE - 1][GRID_SIZE - 1] = 3
+
+    def neighbors(self, r: int, c: int) -> list[tuple[int, int]]:
+        res = []
+        for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < GRID_SIZE and 0 <= nc < GRID_SIZE and self.terrain[nr][nc] != MOUNTAIN:
+                res.append((nr, nc))
+        return res
+
+    def has_adjacent_owner(self, r: int, c: int, who: int) -> bool:
+        return any(self.owner[nr][nc] == who for nr, nc in self.neighbors(r, c))
+
+    def best_attacker(self, r: int, c: int, who: int) -> tuple[int, int] | None:
+        candidates = [
+            (nr, nc) for nr, nc in self.neighbors(r, c)
+            if self.owner[nr][nc] == who and self.power[nr][nc] > 1
+        ]
+        return max(candidates, key=lambda pos: self.power[pos[0]][pos[1]]) if candidates else None
+
+    def calc_income(self, who: int) -> int:
+        return sum(
+            (3 if self.terrain[r][c] == MINE else 1)
+            for r in range(GRID_SIZE) for c in range(GRID_SIZE) if self.owner[r][c] == who
+        )
+
+    def count_cells(self, who: int) -> int:
+        return sum(row.count(who) for row in self.owner)
+
+
+def plan_ai_actions(board: BoardModel, ai_gold: int) -> list[tuple]:
+    actions: list[tuple] = []
+
+    targets = [
+        (r, c) for r in range(GRID_SIZE) for c in range(GRID_SIZE)
+        if board.owner[r][c] == PLAYER
+    ]
+    targets.sort(key=lambda pos: 0 if board.terrain[pos[0]][pos[1]] == MINE else 1)
+
+    for r, c in targets:
+        atk = board.best_attacker(r, c, AI)
+        if atk and board.power[atk[0]][atk[1]] - 1 > board.power[r][c]:
+            actions.append(("attack", atk, (r, c)))
+
+    sim_gold = ai_gold
+    for _ in range(18):
+        if sim_gold < 2:
+            break
+        neutrals = [
+            (r, c) for r in range(GRID_SIZE) for c in range(GRID_SIZE)
+            if board.owner[r][c] == NEUTRAL
+            and board.terrain[r][c] != MOUNTAIN
+            and board.has_adjacent_owner(r, c, AI)
+        ]
+        neutrals.sort(key=lambda pos: 0 if board.terrain[pos[0]][pos[1]] == MINE else 1)
+
+        if neutrals and sim_gold >= 3 and random.random() < 0.65:
+            nr, nc = neutrals[0]
+            sim_gold -= 3
+            actions.append(("capture", (nr, nc)))
+        elif sim_gold >= 2:
+            frontier = [
+                (r, c) for r in range(GRID_SIZE) for c in range(GRID_SIZE)
+                if board.owner[r][c] == AI
+                and any(board.owner[nr][nc] != AI for nr, nc in board.neighbors(r, c))
+            ]
+            pool = frontier or [
+                (r, c) for r in range(GRID_SIZE) for c in range(GRID_SIZE)
+                if board.owner[r][c] == AI
+            ]
+            if pool:
+                actions.append(("reinforce", random.choice(pool)))
+                sim_gold -= 2
+
+    return actions
+
+
+def draw_board(
+    canvas: tk.Canvas,
+    board: BoardModel,
+    selected: tuple[int, int] | None,
+    hover_cell: tuple[int, int] | None,
+    float_texts: list[dict],
+) -> None:
+    canvas.delete("all")
+    valid_moves = set()
+    if selected:
+        sr, sc = selected
+        valid_moves = {
+            (nr, nc) for nr, nc in board.neighbors(sr, sc)
+            if board.owner[nr][nc] == PLAYER
+        }
+
+    for r in range(GRID_SIZE):
+        for c in range(GRID_SIZE):
+            who = board.owner[r][c]
+            terr = board.terrain[r][c]
+            x1, y1 = c * CELL_SIZE + 2, r * CELL_SIZE + 2
+            x2, y2 = x1 + CELL_SIZE - 4, y1 + CELL_SIZE - 4
+
+            fill = COLORS[MOUNTAIN] if terr == MOUNTAIN else COLORS[who]
+            outline, width = "#181825", 2
+
+            if selected == (r, c):
+                outline, width = "#f9e2af", 3
+            elif (r, c) in valid_moves:
+                outline, width = "#89b4fa", 3
+            elif hover_cell == (r, c) and terr != MOUNTAIN:
+                outline, width = "#cdd6f4", 2
+
+            canvas.create_rectangle(x1, y1, x2, y2, fill=fill, outline=outline, width=width)
+
+            if terr == MOUNTAIN:
+                canvas.create_text(
+                    (x1 + x2) // 2, (y1 + y2) // 2,
+                    text="▲", fill="#6c7086", font=("Segoe UI", 18, "bold")
+                )
+            else:
+                if terr == MINE:
+                    canvas.create_text(
+                        x1 + 12, y1 + 12,
+                        text="⛏", fill="#f9e2af", font=("Segoe UI", 10, "bold")
+                    )
+                if board.power[r][c] > 0:
+                    canvas.create_text(
+                        (x1 + x2) // 2, (y1 + y2) // 2,
+                        text=str(board.power[r][c]), fill="#ffffff", font=("Segoe UI", 16, "bold")
+                    )
+
+    for item in float_texts:
+        canvas.create_text(
+            item["x"], item["y"],
+            text=item["text"], fill=item["color"], font=("Segoe UI", 12, "bold")
+        )
+
+
+class StrategyGame:
+    def __init__(self, root: tk.Tk) -> None:
+        self.root = root
+        self.root.title("Захват территорий 2.0")
+        self.root.resizable(False, False)
+        self.root.configure(bg="#1e1e2e")
+
+        self.board = BoardModel()
+        self.turn, self.gold, self.ai_gold = 1, 6, 6
+        self.game_over = self.ai_busy = False
+        self.selected: tuple[int, int] | None = None
+        self.hover_cell: tuple[int, int] | None = None
+        self.float_texts: list[dict] = []
+
+        self._build_ui()
+        self.reset_game()
+
+    def _build_ui(self) -> None:
+        top = tk.Frame(self.root, bg="#1e1e2e", pady=10, padx=12)
+        top.pack(fill=tk.X)
+
+        cfg = {"bg": "#1e1e2e", "fg": "#cdd6f4", "font": ("Segoe UI", 11, "bold")}
+        self.turn_lbl = tk.Label(top, text="Ход: 1", **cfg)
+        self.turn_lbl.pack(side=tk.LEFT, padx=(0, 14))
+        self.gold_lbl = tk.Label(top, text="Монеты: 6", fg="#f9e2af", bg="#1e1e2e", font=("Segoe UI", 11, "bold"))
+        self.gold_lbl.pack(side=tk.LEFT, padx=(0, 14))
+        self.score_lbl = tk.Label(top, text="Вы: 1 | ИИ: 1", **cfg)
+        self.score_lbl.pack(side=tk.LEFT)
+
+        tk.Button(
+            top, text="Заново", command=self.reset_game, bg="#45475a", fg="#cdd6f4",
+            relief=tk.FLAT, font=("Segoe UI", 10, "bold"), padx=10
+        ).pack(side=tk.RIGHT)
+
+        self.canvas = tk.Canvas(
+            self.root, width=GRID_SIZE * CELL_SIZE, height=GRID_SIZE * CELL_SIZE,
+            bg="#11111b", highlightthickness=0
+        )
+        self.canvas.pack(padx=12)
+        self.canvas.bind("<Button-1>", self.on_left_click)
+        self.canvas.bind("<Button-3>", self.on_right_click)
+        self.canvas.bind("<Motion>", self.on_mouse_move)
+        self.canvas.bind("<Leave>", lambda _e: self._set_hover(None))
+
+        self.hint_lbl = tk.Label(
+            self.root, text="ЛКМ: захват/наём/выбор | ПКМ: переброска войск",
+            bg="#181825", fg="#94e2d5", font=("Segoe UI", 9, "bold"), pady=5
+        )
+        self.hint_lbl.pack(fill=tk.X, padx=12, pady=(6, 0))
+
+        bottom = tk.Frame(self.root, bg="#1e1e2e", pady=10, padx=12)
+        bottom.pack(fill=tk.X)
+        self.status_lbl = tk.Label(
+            bottom, text="⛏ Шахты: +3 мон. | ▲ Горы непроходимы",
+            bg="#1e1e2e", fg="#a6adc8", font=("Segoe UI", 9)
+        )
+        self.status_lbl.pack(side=tk.LEFT)
+        self.end_turn_btn = tk.Button(
+            bottom, text="Завершить ход ➔", command=self.end_turn, bg="#a6e3a1",
+            fg="#11111b", relief=tk.FLAT, font=("Segoe UI", 10, "bold"), padx=14, pady=4
+        )
+        self.end_turn_btn.pack(side=tk.RIGHT)
+
+    def reset_game(self) -> None:
+        self.turn, self.gold, self.ai_gold = 1, 6, 6
+        self.game_over = self.ai_busy = False
+        self.selected = None
+        self.float_texts.clear()
+        self.board.setup()
+        self.draw()
+
+    def add_float_text(self, r: int, c: int, text: str, color: str = "#ffffff") -> None:
+        self.float_texts.append({
+            "x": c * CELL_SIZE + CELL_SIZE // 2,
+            "y": r * CELL_SIZE + CELL_SIZE // 2 - 8,
+            "text": text, "color": color, "life": 14,
+        })
+        if len(self.float_texts) == 1:
+            self._animate_floats()
+
+    def _animate_floats(self) -> None:
+        if not self.float_texts:
+            return
+        for item in self.float_texts:
+            item["y"] -= 2
+            item["life"] -= 1
+        self.float_texts = [i for i in self.float_texts if i["life"] > 0]
+        self.draw()
+        if self.float_texts:
+            self.root.after(45, self._animate_floats)
+
+    def on_left_click(self, event: tk.Event) -> None:
+        if self.game_over or self.ai_busy:
+            return
+        c, r = event.x // CELL_SIZE, event.y // CELL_SIZE
+        if not (0 <= r < GRID_SIZE and 0 <= c < GRID_SIZE):
+            return
+        if self.board.terrain[r][c] == MOUNTAIN:
+            self.status_lbl.config(text="Горы непроходимы!")
+            play_sound("error")
+            return
+
+        who = self.board.owner[r][c]
+        if who == PLAYER:
+            if self.selected == (r, c):
+                if self.gold < 2:
+                    self.status_lbl.config(text="Нужно 2 монеты для найма!")
+                    play_sound("error")
+                    return
+                self.gold -= 2
+                self.board.power[r][c] += 1
+                self.add_float_text(r, c, "+1", "#a6e3a1")
+                self.status_lbl.config(text=f"Гарнизон усилен до {self.board.power[r][c]}.")
+                play_sound("build")
+            else:
+                self.selected = (r, c)
+                self.status_lbl.config(text="ЛКМ ещё раз = наём (+1), ПКМ по соседней своей = переброс")
+                play_sound("move")
+
+        elif who == NEUTRAL:
+            self.selected = None
+            if not self.board.has_adjacent_owner(r, c, PLAYER) or self.gold < 3:
+                self.status_lbl.config(text="Нужна соседняя клетка и 3 монеты!")
+                play_sound("error")
+                return
+            self.gold -= 3
+            self.board.owner[r][c] = PLAYER
+            self.board.power[r][c] = 1
+            self.add_float_text(r, c, "Захват!", "#94e2d5")
+            play_sound("capture")
+
+        elif who == AI:
+            sel = self.selected
+            if sel and sel in self.board.neighbors(r, c) and self.board.power[sel[0]][sel[1]] > 1:
+                attacker = sel
+            else:
+                attacker = self.board.best_attacker(r, c, PLAYER)
+            self.selected = None
+            if not attacker:
+                self.status_lbl.config(text="Рядом нет вашей клетки с армией > 1!")
+                play_sound("error")
+                return
+
+            ar, ac = attacker
+            atk_p, def_p = self.board.power[ar][ac] - 1, self.board.power[r][c]
+            self.board.power[ar][ac] = 1
+            if atk_p > def_p:
+                self.board.owner[r][c] = PLAYER
+                self.board.power[r][c] = atk_p - def_p
+                self.add_float_text(r, c, f"-{def_p}", "#f38ba8")
+                self.status_lbl.config(text="Вражеский сектор захвачен!")
+                play_sound("capture")
+            else:
+                self.board.power[r][c] = max(1, def_p - atk_p)
+                self.add_float_text(r, c, f"-{atk_p}", "#fab387")
+                self.status_lbl.config(text="Атака отбита!")
+                play_sound("attack")
+
+        self.draw()
+        self.check_winner()
+
+    def on_right_click(self, event: tk.Event) -> None:
+        if self.game_over or self.ai_busy or not self.selected:
+            return
+        c, r = event.x // CELL_SIZE, event.y // CELL_SIZE
+        sr, sc = self.selected
+        if (r, c) in self.board.neighbors(sr, sc) and self.board.owner[r][c] == PLAYER:
+            if self.board.power[sr][sc] <= 1:
+                self.status_lbl.config(text="На клетке должен остаться 1 отряд!")
+                play_sound("error")
+                return
+            moved = self.board.power[sr][sc] - 1
+            self.board.power[sr][sc] = 1
+            self.board.power[r][c] += moved
+            self.selected = (r, c)
+            self.add_float_text(r, c, f"+{moved}", "#89b4fa")
+            play_sound("move")
+            self.draw()
+
+    def on_mouse_move(self, event: tk.Event) -> None:
+        c, r = event.x // CELL_SIZE, event.y // CELL_SIZE
+        self._set_hover((r, c) if (0 <= r < GRID_SIZE and 0 <= c < GRID_SIZE) else None)
+
+    def _set_hover(self, cell: tuple[int, int] | None) -> None:
+        if cell == self.hover_cell:
+            return
+        self.hover_cell = cell
+        if cell:
+            r, c = cell
+            terr, who = self.board.terrain[r][c], self.board.owner[r][c]
+            extra = " | ⛏ Шахта (+3)" if terr == MINE else ""
+            if terr == MOUNTAIN:
+                self.hint_lbl.config(text="▲ Гора: непроходима")
+            elif who == PLAYER:
+                self.hint_lbl.config(text=f"Ваша клетка ({self.board.power[r][c]}): ЛКМ = выбор/+1, ПКМ = переброс{extra}")
+            elif who == NEUTRAL:
+                self.hint_lbl.config(text=f"Нейтральная клетка: захват стоит 3 мон.{extra}")
+            elif who == AI:
+                self.hint_lbl.config(text=f"Враг (сила {self.board.power[r][c]}): кликните для атаки{extra}")
+        self.draw()
+
+    def end_turn(self) -> None:
+        if self.game_over or self.ai_busy:
+            return
+        self.selected = None
+        self.ai_busy = True
+        self.end_turn_btn.config(state=tk.DISABLED)
+        self.status_lbl.config(text="Ход противника...")
+        self.ai_gold += self.board.calc_income(AI)
+        self._run_ai_step(plan_ai_actions(self.board, self.ai_gold))
+
+    def _run_ai_step(self, actions: list[tuple]) -> None:
+        if self.game_over:
+            return
+        if not actions:
+            self.ai_busy = False
+            self.end_turn_btn.config(state=tk.NORMAL)
+            self.turn += 1
+            inc = self.board.calc_income(PLAYER)
+            self.gold += inc
+            self.status_lbl.config(text=f"Ваш ход! Доход: +{inc} монет.")
+            self.draw()
+            return
+
+        act = actions.pop(0)
+        if act[0] == "attack":
+            (ar, ac), (tr, tc) = act[1], act[2]
+            if self.board.owner[ar][ac] == AI and self.board.owner[tr][tc] == PLAYER and self.board.power[ar][ac] > 1:
+                atk_p, def_p = self.board.power[ar][ac] - 1, self.board.power[tr][tc]
+                if atk_p > def_p:
+                    self.board.power[ar][ac] = 1
+                    self.board.owner[tr][tc] = AI
+                    self.board.power[tr][tc] = atk_p - def_p
+                    self.add_float_text(tr, tc, f"-{def_p}", "#f38ba8")
+                    play_sound("attack")
+        elif act[0] == "capture":
+            nr, nc = act[1]
+            if self.board.owner[nr][nc] == NEUTRAL and self.ai_gold >= 3 and self.board.has_adjacent_owner(nr, nc, AI):
+                self.ai_gold -= 3
+                self.board.owner[nr][nc] = AI
+                self.board.power[nr][nc] = 1
+                self.add_float_text(nr, nc, "+1", "#f38ba8")
+                play_sound("move")
+        elif act[0] == "reinforce":
+            rr, rc = act[1]
+            if self.board.owner[rr][rc] == AI and self.ai_gold >= 2:
+                self.ai_gold -= 2
+                self.board.power[rr][rc] += 1
+                self.add_float_text(rr, rc, "+1", "#fab387")
+                play_sound("build")
+
+        self.draw()
+        if not self.check_winner():
+            self.root.after(240, lambda: self._run_ai_step(actions))
+
+    def check_winner(self) -> bool:
+        if self.board.count_cells(AI) == 0:
+            self.game_over = True
+            play_sound("win")
+            messagebox.showinfo("Победа!", f"Карта захвачена за {self.turn} ходов!")
+            return True
+        if self.board.count_cells(PLAYER) == 0:
+            self.game_over = True
+            messagebox.showinfo("Поражение", "Противник захватил все ваши земли.")
+            return True
+        return False
+
+    def draw(self) -> None:
+        draw_board(self.canvas, self.board, self.selected, self.hover_cell, self.float_texts)
+        self.turn_lbl.config(text=f"Ход: {self.turn}")
+        self.gold_lbl.config(text=f"Монеты: {self.gold}")
+        self.score_lbl.config(text=f"Вы: {self.board.count_cells(PLAYER)} | ИИ: {self.board.count_cells(AI)}")
+
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    StrategyGame(root)
+    root.mainloop()

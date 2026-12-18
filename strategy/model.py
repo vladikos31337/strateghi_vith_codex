@@ -1,0 +1,673 @@
+"""World and turn state. This module deliberately has no GUI dependencies."""
+
+from __future__ import annotations
+
+import random
+import secrets
+import copy
+import uuid
+from collections import deque
+from dataclasses import dataclass, replace
+from collections.abc import Mapping
+
+from .events import EventView, GameEvent
+from .settings import (
+    AI, GENERATOR_VERSION, MINE, MOUNTAIN, NEUTRAL, PLAIN, PLAYER, GameSettings,
+)
+
+FactionId = str | int
+Cell = tuple[int, int]
+STATE_EXTENSION_FIELDS = {
+    "orders": list, "groups": dict, "rallies": dict, "bookmarks": dict,
+    "intel": dict, "ruins": dict, "pillage": dict, "stats": dict, "ai_memory": dict,
+    "scenario": dict,
+}
+SAFE_PHASES = frozenset({"human", "bot", "handoff", "orders", "finished"})
+
+
+def _validate_id(value):
+    if isinstance(value, bool) or not isinstance(value, (str, int)) or value == "":
+        raise ValueError("ID стороны должен быть непустой строкой или целым числом.")
+
+
+@dataclass
+class Faction:
+    id: FactionId
+    name: str
+    controller: str = "human"
+    gold: int = 6
+    difficulty: str = "normal"
+    personality: str = "balanced"
+    start: Cell | None = None
+
+    def __post_init__(self):
+        _validate_id(self.id)
+        if not isinstance(self.name, str) or not self.name.strip():
+            raise ValueError("У стороны должно быть имя.")
+        if not isinstance(self.controller, str) or self.controller not in {"human", "bot"}:
+            raise ValueError("Контроллер стороны: human или bot.")
+        if isinstance(self.gold, bool) or not isinstance(self.gold, int) or self.gold < 0:
+            raise ValueError("Деньги стороны должны быть неотрицательным целым числом.")
+        if not isinstance(self.difficulty, str) or self.difficulty not in {"easy", "normal", "hard", "novice", "tactician"}:
+            raise ValueError("Неизвестная сложность ИИ.")
+        if not isinstance(self.personality, str) or self.personality not in {"balanced", "aggressor", "economist", "defender"}:
+            raise ValueError("Неизвестный характер ИИ.")
+        if self.start is not None:
+            if len(self.start) != 2 or any(isinstance(v, bool) or not isinstance(v, int) for v in self.start):
+                raise ValueError("Старт должен быть парой целых координат.")
+            self.start = tuple(self.start)
+
+
+class BoardModel:
+    def __init__(self, size: int | None = None, *, mountain_density=None,
+                 mine_density=None, rng=None, faction_ids=(PLAYER, AI),
+                 settings: GameSettings | None = None):
+        settings = settings or GameSettings()
+        values = {}
+        if size is not None:
+            values["map_size"] = size
+        if mountain_density is not None:
+            values["mountain_density"] = mountain_density
+        if mine_density is not None:
+            values["mine_density"] = mine_density
+        self.settings = replace(settings, **values) if values else settings
+        self.size = self.settings.map_size
+        self.mountain_density = self.settings.mountain_density
+        self.mine_density = self.settings.mine_density
+        self.faction_ids = tuple(faction_ids)
+        for faction_id in self.faction_ids:
+            _validate_id(faction_id)
+        if not 2 <= len(self.faction_ids) <= 8 or len(set(self.faction_ids)) != len(self.faction_ids):
+            raise ValueError("Нужно от 2 до 8 разных сторон.")
+        self.rng = rng if rng is not None else random.Random(self.settings.seed)
+        n = self.size
+        self.owner = [[NEUTRAL] * n for _ in range(n)]
+        self.power = [[0] * n for _ in range(n)]
+        self.terrain = [[PLAIN] * n for _ in range(n)]
+        self.territories = {who: set() for who in self.faction_ids}
+        self.income = {who: 0 for who in self.faction_ids}
+        self.dirty_cells: set[Cell] = set()
+        self.towers: set[Cell] = set()
+        self.starts = self._default_starts()
+        self.world_revision = 0
+        self._intel_epoch = 0
+        self._intel_deltas = []
+        self.repaired_mountains = 0
+        self.balanced_resources = False
+        self.resource_guarantees: dict[FactionId, tuple[Cell, ...]] = {}
+        self.generated_ruins = {}
+        self.start_cells = self._allocate_districts(self.starts)
+        self._pillage = {}
+        self._ruins = {}
+
+    unit_type = property(lambda self: self.settings.unit_type)
+    infantry = property(lambda self: self.power)
+
+    def _district(self, origin):
+        desired = self.settings.district_size if self.settings.start_mode == "district" else 1
+        radius = self.settings.start_clear_radius
+        seen, queue, cells = {origin}, deque([origin]), []
+        while queue and len(cells) < desired:
+            cell = queue.popleft()
+            cells.append(cell)
+            for dr, dc in ((-1, 0), (0, -1), (1, 0), (0, 1)):
+                nxt = cell[0] + dr, cell[1] + dc
+                if (self.in_bounds(nxt) and nxt not in seen
+                        and max(abs(nxt[0] - origin[0]), abs(nxt[1] - origin[1])) <= radius):
+                    seen.add(nxt)
+                    queue.append(nxt)
+        if len(cells) != desired:
+            raise ValueError("Свободного места для стартового района недостаточно.")
+        return tuple(cells)
+
+    def _allocate_districts(self, positions):
+        desired = self.settings.district_size if self.settings.start_mode == "district" else 1
+        regions = {who: [cell] for who, cell in positions.items()}
+        occupied = set(positions.values())
+        pending = {who: deque([cell]) for who, cell in positions.items()}
+        radius = self.settings.start_clear_radius
+        for _ in range(desired - 1):
+            for who, origin in positions.items():
+                found = None
+                while pending[who] and found is None:
+                    cell = pending[who][0]
+                    options = []
+                    for dr, dc in ((-1, 0), (0, -1), (1, 0), (0, 1)):
+                        nxt = cell[0] + dr, cell[1] + dc
+                        if (self.in_bounds(nxt) and nxt not in occupied
+                                and max(abs(nxt[0] - origin[0]), abs(nxt[1] - origin[1])) <= radius):
+                            options.append(nxt)
+                    if options:
+                        found = options[0]
+                    else:
+                        pending[who].popleft()
+                if found is None:
+                    raise ValueError("Стартовые районы не помещаются без пересечений.")
+                occupied.add(found)
+                regions[who].append(found)
+                pending[who].append(found)
+        return {who: tuple(cells) for who, cells in regions.items()}
+
+    def _default_starts(self):
+        n = self.size
+        if len(self.faction_ids) == 2:
+            cells = [(0, 0), (n - 1, n - 1)]
+        else:
+            perimeter = ([(0, c) for c in range(n)]
+                         + [(r, n - 1) for r in range(1, n)]
+                         + [(n - 1, c) for c in range(n - 2, -1, -1)]
+                         + [(r, 0) for r in range(n - 2, 0, -1)])
+            cells = [perimeter[index * len(perimeter) // len(self.faction_ids)]
+                     for index in range(len(self.faction_ids))]
+        return dict(zip(self.faction_ids, cells))
+
+    def in_bounds(self, cell) -> bool:
+        return (isinstance(cell, (tuple, list)) and len(cell) == 2
+                and all(isinstance(v, int) and not isinstance(v, bool) for v in cell)
+                and 0 <= cell[0] < self.size and 0 <= cell[1] < self.size)
+
+    def setup(self, starts: Mapping | None = None):
+        if self.settings.generator_version != GENERATOR_VERSION:
+            raise ValueError("Неподдерживаемая версия генератора мира.")
+        n = self.size
+        positions = self._default_starts() if starts is None else dict(starts)
+        if set(positions) != set(self.faction_ids):
+            raise ValueError("Для каждой стороны должна быть одна стартовая позиция.")
+        if any(not self.in_bounds(pos) for pos in positions.values()):
+            raise ValueError("Старт находится за пределами карты.")
+        positions = {who: tuple(positions[who]) for who in self.faction_ids}
+        if len(set(positions.values())) != len(positions):
+            raise ValueError("Стартовые позиции сторон пересекаются.")
+        cells = list(positions.values())
+        for index, (r, c) in enumerate(cells):
+            for rr, cc in cells[index + 1:]:
+                if abs(rr - r) + abs(cc - c) < self.settings.min_start_distance:
+                    raise ValueError("Стартовые позиции не соблюдают минимальное расстояние.")
+        districts = self._allocate_districts(positions)
+        all_cells = [cell for district in districts.values() for cell in district]
+        if len(set(all_cells)) != len(all_cells):
+            raise ValueError("Стартовые районы пересекаются.")
+        self.starts = positions
+        self.start_cells = districts
+        self.owner = [[NEUTRAL] * n for _ in range(n)]
+        self.power = [[0] * n for _ in range(n)]
+        self.terrain = [[PLAIN] * n for _ in range(n)]
+        self.towers.clear()
+        self._pillage.clear()
+        radius = self.settings.start_clear_radius
+        protected = set()
+        for r, c in self.starts.values():
+            protected.update((nr, nc) for nr in range(max(0, r - radius), min(n, r + radius + 1))
+                             for nc in range(max(0, c - radius), min(n, c + radius + 1)))
+        pairs = []
+        for r in range(n):
+            for c in range(n):
+                mirror = (n - 1 - r, n - 1 - c)
+                if (r, c) not in protected and mirror not in protected and (r, c) < mirror:
+                    pairs.append(((r, c), mirror))
+        self.rng.shuffle(pairs)
+        mine_pairs = min(len(pairs), round(n * n * self.mine_density / 2))
+        mountain_pairs = min(len(pairs) - mine_pairs, round(n * n * self.mountain_density / 2))
+        reserved, resource_zone = self._reserve_start_resources(protected, pairs, mine_pairs)
+        additional = [pair for pair in pairs if pair not in reserved
+                      and not any(cell in resource_zone for cell in pair)]
+        if len(additional) < mine_pairs - len(reserved):
+            # Extreme custom densities may leave no room outside the start zones.
+            # Preserve the requested world quota, without random retries.
+            reserved, resource_zone = set(), set()
+            self.balanced_resources = False
+            self.resource_guarantees = {}
+            additional = pairs
+        mines = reserved | set(additional[:mine_pairs - len(reserved)])
+        mountains = [pair for pair in pairs if pair not in mines][:mountain_pairs]
+        for terrain, groups in ((MINE, mines), (MOUNTAIN, mountains)):
+            for pair in groups:
+                for r, c in pair:
+                    self.terrain[r][c] = terrain
+        self._repair_connectivity()
+        for who, district in districts.items():
+            for r, c in district:
+                self.owner[r][c] = who
+                self.power[r][c] = self.settings.initial_power if (r, c) == self.starts[who] else self.settings.min_garrison
+        self._generate_ruins(protected)
+        self._ruins = self.generated_ruins
+        self.rebuild_statistics()
+        self.dirty_cells.clear()
+        self.world_revision += 1
+
+    def _generate_ruins(self, protected):
+        if self.settings.ruin_density == 0:
+            self.generated_ruins = {}
+            return
+        n = self.size
+        pairs = []
+        centers = [(r, c) for r in range(n) for c in range(n) if self.terrain[r][c] != MOUNTAIN]
+        for r in range(n):
+            for c in range(n):
+                cell, mirror = (r, c), (n - 1 - r, n - 1 - c)
+                if (cell >= mirror or cell in protected or mirror in protected
+                        or self.owner[r][c] is not NEUTRAL or self.owner[mirror[0]][mirror[1]] is not NEUTRAL
+                        or self.terrain[r][c] != PLAIN or self.terrain[mirror[0]][mirror[1]] != PLAIN):
+                    continue
+                if any(min(abs(r - sr) + abs(c - sc),
+                           abs(mirror[0] - sr) + abs(mirror[1] - sc)) <= self.settings.resource_radius
+                       for sr, sc in self.starts.values()):
+                    continue
+                pairs.append((cell, mirror))
+        count = min(len(pairs), round(n * n * self.settings.ruin_density / 2))
+        self.generated_ruins = {}
+        for cell, mirror in self.rng.sample(pairs, count):
+            kind = self.rng.choice(("gold", "reinforcement", "intel"))
+            amount = self.settings.ruin_gold if kind == "gold" else self.settings.ruin_reinforcements
+            center, radius = None, 0
+            if kind == "intel":
+                radius, amount = self.settings.ruin_intel_radius, 0
+                minimum = self.settings.base_vision_radius + radius
+                for _ in range(8):
+                    candidate = self.rng.choice(centers)
+                    if max(abs(candidate[0] - cell[0]), abs(candidate[1] - cell[1])) > minimum:
+                        center = candidate
+                        break
+                if center is None:
+                    candidate = max(centers, key=lambda pos: max(abs(pos[0] - cell[0]), abs(pos[1] - cell[1])))
+                    if max(abs(candidate[0] - cell[0]), abs(candidate[1] - cell[1])) > minimum:
+                        center = candidate
+                    else:
+                        kind, amount, radius = "gold", self.settings.ruin_gold, 0
+            self.generated_ruins[cell] = dict(kind=kind, amount=amount, center=center, radius=radius, used=False)
+            reflected = (n - 1 - center[0], n - 1 - center[1]) if center is not None else None
+            self.generated_ruins[mirror] = dict(kind=kind, amount=amount, center=reflected, radius=radius, used=False)
+
+    def _reserve_start_resources(self, protected, pairs, mine_pairs):
+        """Give each sufficiently spaced start the same two short mine routes.
+
+        For normal maps the nearest mines are at clear_radius+1 steps, with
+        no extra mines inside resource_radius. Reservation is symmetric and
+        consumes the ordinary area*density quota, rather than adding objects.
+        Tiny fixtures or deliberately scarce resources retain plain generation.
+        """
+        n = self.size
+        radius, count = self.settings.resource_radius, self.settings.start_mine_count
+        self.balanced_resources = False
+        self.resource_guarantees = {}
+        anchors = sorted(set(self.starts.values())
+                         | {(n - 1 - r, n - 1 - c) for r, c in self.starts.values()})
+        if not count or len(anchors) * count > mine_pairs * 2:
+            return set(), set()
+        if any(abs(r - rr) + abs(c - cc) <= 2 * radius
+               for index, (r, c) in enumerate(anchors) for rr, cc in anchors[index + 1:]):
+            return set(), set()
+        allowed, reserved, selected = set(pairs), set(), set()
+        distance = self.settings.start_clear_radius + 1
+        for r, c in anchors:
+            existing = sum(abs(rr - r) + abs(cc - c) <= radius for rr, cc in selected)
+            for dr, dc in ((-distance, 0), (0, -distance), (0, distance), (distance, 0)):
+                if existing >= count:
+                    break
+                cell = (r + dr, c + dc)
+                mirror = (n - 1 - cell[0], n - 1 - cell[1])
+                pair = tuple(sorted((cell, mirror)))
+                if (cell in selected or not self.in_bounds(cell) or cell in protected
+                        or mirror in protected or pair not in allowed):
+                    continue
+                reserved.add(pair)
+                selected.update(pair)
+                existing += 1
+            if existing != count:
+                return set(), set()
+        if len(reserved) > mine_pairs:
+            return set(), set()
+        resource_zone = set()
+        for r, c in anchors:
+            resource_zone.update(
+                (rr, cc) for rr in range(max(0, r - radius), min(n, r + radius + 1))
+                for cc in range(max(0, c - radius), min(n, c + radius + 1))
+                if abs(rr - r) + abs(cc - c) <= radius)
+        self.balanced_resources = True
+        self.resource_guarantees = {
+            who: tuple(sorted(cell for cell in selected
+                              if abs(cell[0] - r) + abs(cell[1] - c) <= radius))
+            for who, (r, c) in self.starts.items()}
+        return reserved, resource_zone
+
+    def reachable(self, start: Cell | None = None) -> set[Cell]:
+        start = next(iter(self.starts.values())) if start is None else tuple(start)
+        if not self.in_bounds(start) or self.terrain[start[0]][start[1]] == MOUNTAIN:
+            return set()
+        reached, queue = {start}, deque([start])
+        while queue:
+            r, c = queue.popleft()
+            for cell in self.neighbors(r, c):
+                if cell not in reached:
+                    reached.add(cell)
+                    queue.append(cell)
+        return reached
+
+    def _repair_connectivity(self):
+        """One generation plus bounded 0–1 BFS; removal remains symmetric."""
+        n = self.size
+        reached = self.reachable()
+        self.repaired_mountains = 0
+        if len(reached) == sum(t != MOUNTAIN for row in self.terrain for t in row):
+            return
+        total = n * n
+        distances, parents = [total + 1] * total, [-1] * total
+        sr, sc = next(iter(self.starts.values()))
+        origin = sr * n + sc
+        distances[origin] = 0
+        queue = deque([origin])
+        while queue:
+            index = queue.popleft()
+            r, c = divmod(index, n)
+            for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                nr, nc = r + dr, c + dc
+                if not (0 <= nr < n and 0 <= nc < n):
+                    continue
+                nxt = nr * n + nc
+                cost = int(self.terrain[nr][nc] == MOUNTAIN)
+                distance = distances[index] + cost
+                if distance < distances[nxt]:
+                    distances[nxt], parents[nxt] = distance, index
+                    if cost:
+                        queue.append(nxt)
+                    else:
+                        queue.appendleft(nxt)
+        traced = {r * n + c for r, c in reached}
+        for r in range(n):
+            for c in range(n):
+                if self.terrain[r][c] == MOUNTAIN:
+                    continue
+                index = r * n + c
+                while index not in traced and index != -1:
+                    traced.add(index)
+                    rr, cc = divmod(index, n)
+                    if self.terrain[rr][cc] == MOUNTAIN:
+                        for mr, mc in ((rr, cc), (n - 1 - rr, n - 1 - cc)):
+                            if self.terrain[mr][mc] == MOUNTAIN:
+                                self.terrain[mr][mc] = PLAIN
+                                self.repaired_mountains += 1
+                    index = parents[index]
+
+    def base_cell_income(self, r, c):
+        if self.terrain[r][c] == MOUNTAIN:
+            return 0
+        return self.settings.mine_income if self.terrain[r][c] == MINE else self.settings.plain_income
+
+    def cell_income(self, r, c):
+        return 0 if self._pillage.get((r, c), {}).get("remaining", 0) > 0 else self.base_cell_income(r, c)
+
+    def rebuild_statistics(self):
+        self._intel_epoch += 1
+        self.territories = {who: set() for who in self.faction_ids}
+        self.income = {who: 0 for who in self.faction_ids}
+        for r in range(self.size):
+            for c in range(self.size):
+                who = self.owner[r][c]
+                if who is NEUTRAL:
+                    continue
+                if who not in self.territories:
+                    raise ValueError(f"В карте неизвестная сторона: {who!r}")
+                self.territories[who].add((r, c))
+                self.income[who] += self.cell_income(r, c)
+
+    def set_owner(self, r, c, who):
+        if not self.in_bounds((r, c)):
+            raise ValueError("Клетка находится за пределами карты.")
+        if who is not NEUTRAL and (isinstance(who, bool) or who not in self.territories):
+            raise ValueError("Неизвестный владелец клетки.")
+        old = self.owner[r][c]
+        if old == who:
+            return
+        income = self.cell_income(r, c)
+        if old in self.territories:
+            self.territories[old].discard((r, c))
+            self.income[old] -= income
+        if who in self.territories:
+            self.territories[who].add((r, c))
+            self.income[who] += income
+        self.owner[r][c] = who
+        self._intel_deltas.append(("owner", (r, c), old, who))
+        self.dirty_cells.add((r, c))
+        self.world_revision += 1
+
+    def set_power(self, r, c, power):
+        if not self.in_bounds((r, c)) or isinstance(power, bool) or not isinstance(power, int) or power < 0:
+            raise ValueError("Некорректная клетка или численность армии.")
+        old = self.power[r][c]
+        self.power[r][c] = power
+        if old != power:
+            self._intel_deltas.append(("power", (r, c), old, power))
+        self.dirty_cells.add((r, c))
+
+    def neighbors(self, r, c):
+        return [(r + dr, c + dc) for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1))
+                if 0 <= r + dr < self.size and 0 <= c + dc < self.size
+                and self.terrain[r + dr][c + dc] != MOUNTAIN]
+
+    def has_adjacent_owner(self, r, c, who):
+        return any(self.owner[nr][nc] == who for nr, nc in self.neighbors(r, c))
+
+    def best_attacker(self, r, c, who):
+        candidates = [(nr, nc) for nr, nc in self.neighbors(r, c)
+                      if self.owner[nr][nc] == who and self.power[nr][nc] > 1]
+        return max(candidates, key=lambda p: self.power[p[0]][p[1]]) if candidates else None
+
+    def calc_income(self, who):
+        return self.income.get(who, 0)
+
+    def count_cells(self, who):
+        return len(self.territories.get(who, ()))
+
+
+class GameState:
+    def __init__(self, board: BoardModel, settings: GameSettings | None = None,
+                 factions=None, turn_order=None, current_index=0, round_number=1,
+                 turn_number=1, revision=0, events=None, rng_ai=None, phase=None):
+        self.board = board
+        self.settings = settings or board.settings
+        if self.settings != board.settings:
+            raise ValueError("Настройки состояния и карты должны совпадать.")
+        if factions is None:
+            factions = [Faction(who, f"Сторона {index + 1}", "human" if index == 0 else "bot",
+                                self.settings.initial_gold, self.settings.ai_difficulty,
+                                self.settings.ai_personality, board.starts.get(who))
+                        for index, who in enumerate(board.faction_ids)]
+        if isinstance(factions, Mapping):
+            self.factions = dict(factions)
+            if any(not isinstance(value, Faction) or key != value.id for key, value in self.factions.items()):
+                raise ValueError("Ключ стороны должен совпадать с Faction.id.")
+        else:
+            items = list(factions)
+            if any(not isinstance(faction, Faction) for faction in items):
+                raise ValueError("Стороны должны быть экземплярами Faction.")
+            self.factions = {faction.id: faction for faction in items}
+            if len(items) != len(self.factions):
+                raise ValueError("ID сторон повторяются.")
+        if set(self.factions) != set(board.faction_ids):
+            raise ValueError("Стороны состояния и карты должны совпадать.")
+        self.turn_order = list(board.faction_ids if turn_order is None else turn_order)
+        if len(self.turn_order) != len(self.factions) or set(self.turn_order) != set(self.factions):
+            raise ValueError("Очередь ходов должна содержать каждую сторону ровно один раз.")
+        if isinstance(current_index, bool) or not isinstance(current_index, int) or not 0 <= current_index < len(self.turn_order):
+            raise ValueError("Текущий индекс хода находится вне очереди.")
+        for value in (round_number, turn_number):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ValueError("Номер раунда и хода должен быть положительным целым.")
+        if isinstance(revision, bool) or not isinstance(revision, int) or revision < 0:
+            raise ValueError("Ревизия должна быть неотрицательным целым.")
+        self.current_index = current_index
+        self.round_number, self.turn_number, self.revision = round_number, turn_number, revision
+        self.events = list(events or ())
+        if any(not isinstance(event, GameEvent) for event in self.events):
+            raise ValueError("Журнал должен содержать GameEvent.")
+        self.rng_ai = rng_ai if rng_ai is not None else random.Random(self.settings.seed)
+        for who, faction in self.factions.items():
+            if faction.start is None:
+                faction.start = board.starts.get(who)
+        self.phase = self.current_faction.controller if phase is None else phase
+        if not isinstance(self.phase, str) or self.phase not in SAFE_PHASES:
+            raise ValueError("Неподдерживаемая фаза игры.")
+        for name, factory in STATE_EXTENSION_FIELDS.items():
+            setattr(self, name, factory())
+        self.ruins = copy.deepcopy(board.generated_ruins)
+        self.bind_economy()
+
+    def bind_economy(self):
+        self.board._pillage = self.pillage
+        self.board._ruins = self.ruins
+        self.board.income = {who: sum(self.board.cell_income(r, c) for r, c in cells)
+                             for who, cells in self.board.territories.items()}
+
+    def mark_object_changed(self, cell):
+        cell = tuple(cell)
+        if not self.board.in_bounds(cell):
+            raise ValueError("Объект находится вне карты.")
+        self.board._intel_deltas.append(("objects", cell, None, None))
+        self.board.dirty_cells.add(cell)
+        self.board.world_revision += 1
+        self.touch()
+
+    def set_pillage(self, cell, remaining, claimed=True):
+        cell = tuple(cell)
+        if (not self.board.in_bounds(cell) or type(remaining) is not int
+                or not 0 <= remaining <= self.settings.pillage_turns or claimed is not True):
+            raise ValueError("Некорректное состояние разграбления.")
+        r, c = cell
+        if self.board.terrain[r][c] == MOUNTAIN:
+            raise ValueError("Гору нельзя разграбить.")
+        old = self.board.cell_income(r, c)
+        self.pillage[cell] = {"claimed": True, "remaining": remaining}
+        self.board._pillage = self.pillage
+        owner = self.board.owner[r][c]
+        if owner in self.board.income:
+            self.board.income[owner] += self.board.cell_income(r, c) - old
+        self.mark_object_changed(cell)
+
+    def tick_pillage(self, actor):
+        changes = []
+        for cell, record in tuple(self.pillage.items()):
+            if record["remaining"] > 0 and self.board.owner[cell[0]][cell[1]] == actor:
+                before = record["remaining"]
+                self.set_pillage(cell, before - 1)
+                changes.append({"cell": cell, "before": before, "after": before - 1})
+        return changes
+
+    def validate_war(self):
+        for cell, record in self.ruins.items():
+            if (not self.board.in_bounds(cell) or self.board.terrain[cell[0]][cell[1]] == MOUNTAIN
+                    or not isinstance(record, dict)
+                    or set(record) != {"kind", "amount", "center", "radius", "used"}
+                    or record["kind"] not in {"gold", "reinforcement", "intel"}
+                    or type(record["amount"]) is not int or not isinstance(record["used"], bool)
+                    or type(record["radius"]) is not int):
+                raise ValueError("Некорректные руины.")
+            if record["kind"] == "intel":
+                if (record["amount"] != 0 or record["radius"] != self.settings.ruin_intel_radius
+                        or not self.board.in_bounds(record["center"])
+                        or max(abs(record["center"][0] - cell[0]), abs(record["center"][1] - cell[1]))
+                        <= self.settings.base_vision_radius + record["radius"]):
+                    raise ValueError("Некорректная удалённая награда разведки.")
+            else:
+                expected = self.settings.ruin_gold if record["kind"] == "gold" else self.settings.ruin_reinforcements
+                if record["amount"] != expected or record["center"] is not None or record["radius"] != 0:
+                    raise ValueError("Некорректная фиксированная награда руин.")
+        for cell, record in self.pillage.items():
+            if (not self.board.in_bounds(cell) or self.board.terrain[cell[0]][cell[1]] == MOUNTAIN
+                    or not isinstance(record, dict) or set(record) != {"claimed", "remaining"}
+                    or record["claimed"] is not True or type(record["remaining"]) is not int
+                    or not 0 <= record["remaining"] <= self.settings.pillage_turns):
+                raise ValueError("Некорректное сохранённое разграбление.")
+
+    @classmethod
+    def new_game(cls, settings=None, factions=None, *, seed=None):
+        settings = settings or GameSettings()
+        if seed is not None:
+            settings = replace(settings, seed=seed)
+        if settings.seed is None:
+            settings = replace(settings, seed=secrets.randbits(64))
+        if factions is None:
+            factions = [Faction(PLAYER, "Вы", "human", settings.initial_gold,
+                                settings.ai_difficulty, settings.ai_personality),
+                        Faction(AI, "Противник", "bot", settings.initial_gold,
+                                settings.ai_difficulty, settings.ai_personality)]
+        items = list(factions.values()) if isinstance(factions, Mapping) else list(factions)
+        if any(not isinstance(faction, Faction) for faction in items):
+            raise ValueError("Стороны должны быть экземплярами Faction.")
+        world_rng = random.Random(settings.seed)
+        ai_rng = random.Random(f"AI:{type(settings.seed).__name__}:{settings.seed}"
+                               if settings.seed is not None else None)
+        board = BoardModel(settings=settings, faction_ids=tuple(f.id for f in items), rng=world_rng)
+        starts = {f.id: f.start for f in items}
+        if any(pos is not None for pos in starts.values()) and not all(pos is not None for pos in starts.values()):
+            raise ValueError("Нужно задать старты всех сторон или выбрать автоматическую расстановку.")
+        board.setup(starts if all(pos is not None for pos in starts.values()) else None)
+        state = cls(board, settings, items, rng_ai=ai_rng)
+        from .intel import ensure_intel
+        ensure_intel(state)
+        from .statistics import ensure_stats
+        ensure_stats(state, game_id="g-" + uuid.uuid4().hex)
+        return state
+
+    @property
+    def current_actor(self):
+        return self.turn_order[self.current_index]
+
+    current_faction_id = property(lambda self: self.current_actor)
+    current_player_id = property(lambda self: self.current_actor)
+    current_faction = property(lambda self: self.factions[self.current_actor])
+    current_player = property(lambda self: self.current_faction)
+    players = property(lambda self: self.factions)
+    history = property(lambda self: self.events)
+    turn = property(lambda self: self.turn_number)
+    alive_ids = property(lambda self: tuple(who for who in self.turn_order if self.board.count_cells(who) > 0))
+    alive_factions = property(lambda self: tuple(self.factions[who] for who in self.alive_ids))
+
+    @property
+    def winner(self):
+        alive = self.alive_ids
+        return alive[0] if len(alive) == 1 else None
+
+    def advance_turn(self):
+        if len(self.alive_ids) <= 1:
+            return self.winner
+        old = self.current_index
+        for step in range(1, len(self.turn_order) + 1):
+            index = (old + step) % len(self.turn_order)
+            who = self.turn_order[index]
+            if self.board.count_cells(who):
+                self.round_number += (old + step) // len(self.turn_order)
+                self.current_index = index
+                self.turn_number += 1
+                self.phase = self.factions[who].controller
+                return who
+        return None
+
+    def touch(self):
+        self.revision += 1
+        return self.revision
+
+    def validate_extensions(self):
+        self.validate_war()
+        self.bind_economy()
+        from .orders import validate_order_extensions
+        validate_order_extensions(self)
+        from .ai import validate_ai_memory
+        validate_ai_memory(self)
+        from .intel import validate_intel
+        validate_intel(self)
+        from .statistics import validate_statistics
+        validate_statistics(self)
+        if self.scenario:
+            from .scenarios import validate_scenario
+            validate_scenario(self)
+        if self.phase == "finished" and self.winner is None and self.scenario.get("status") not in {"won", "lost"}:
+            raise ValueError("Завершённая партия должна иметь победителя или терминальный учебный итог.")
+
+    def emit(self, kind, actor=None, cell=None, payload=None):
+        from .intel import event_views
+        views = event_views(self, kind, actor, cell, payload or {},
+                            getattr(self, "_knowledge_context", None))
+        event = GameEvent(kind, actor, cell, payload or {}, views)
+        self.events.append(event)
+        self.touch()
+        return event

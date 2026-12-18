@@ -1,0 +1,13 @@
+* text=auto
+.gitattributes text eol=lf
+.gitignore text eol=lf
+*.py text eol=lf
+*.py.bak text eol=lf
+*.md text eol=lf
+*.md.bak text eol=lf
+*.json text eol=lf
+*.txt text eol=lf
+*.log text eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.png binary

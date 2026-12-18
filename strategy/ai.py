@@ -1,0 +1,688 @@
+"""Deterministic, resumable faction AI using shared rules and fixed-N routes."""
+from __future__ import annotations
+
+import copy
+import random
+from collections import deque
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass
+from .events import freeze
+from .model import BoardModel, Faction, GameState
+from .orders import OrdersEngine
+from .rules import Action, Rules
+from .settings import AI, MINE, MOUNTAIN, NEUTRAL
+
+
+def _thaw(value):
+    if isinstance(value, Mapping):
+        return {key: _thaw(item) for key, item in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_thaw(item) for item in value]
+    return value
+
+
+def _gameplay_settings(settings):
+    return {key: value for key, value in asdict(settings).items()
+            if key not in {"display_speed", "sound_enabled"}}
+
+
+@dataclass(frozen=True)
+class RouteCommand:
+    actor: str | int
+    source: tuple[int, int]
+    target: tuple[int, int]
+    amount: int
+    path: tuple = ()
+    kind: str = "route"
+
+
+@dataclass(frozen=True)
+class AISnapshot:
+    actor: str | int
+    base_revision: int
+    settings: object
+    faction_ids: tuple
+    public_alive_ids: tuple
+    turn_order: tuple
+    turn_number: int
+    round_number: int
+    owner: tuple
+    power: tuple
+    terrain: tuple
+    starts: object
+    towers: frozenset
+    orders: tuple
+    rallies: object
+    gold: int
+    difficulty: str
+    personality: str
+    memory: object
+    rng_state: tuple
+    complete_information: bool = True
+    visibility: tuple = ()
+    ruins: object = None
+    pillage: object = None
+    known_cells: frozenset = frozenset()
+    known_mines: frozenset = frozenset()
+
+    @classmethod
+    def from_state(cls, state, actor=None):
+        actor = state.current_actor if actor is None else actor
+        faction = state.factions[actor]
+        from .intel import view_for
+        view = view_for(state, actor)
+        return cls(actor, state.revision, state.settings, view.faction_ids,
+                   view.public_alive_ids, tuple(state.turn_order), state.turn_number,
+                   state.round_number, view.owner, view.power, view.terrain,
+                   freeze(view.starts), view.towers,
+                   tuple(freeze(order) for order in state.orders if order.get("actor") == actor),
+                   freeze({actor: state.rallies.get(actor, {})}), faction.gold,
+                   faction.difficulty, faction.personality,
+                   freeze(state.ai_memory.get(actor, {})), state.rng_ai.getstate(),
+                   not state.settings.fog_enabled, view.visibility, view.ruins, view.pillage,
+                   view.known_cells, view.known_mines)
+
+    size = property(lambda self: len(self.owner))
+    unit_type = property(lambda self: self.settings.unit_type)
+
+
+class _PlanningState(GameState):
+    @property
+    def alive_ids(self):
+        # A partial view cannot invent victory merely because enemies are hidden.
+        if not getattr(self, "_complete_information", True):
+            return self._public_alive_ids
+        return super().alive_ids
+
+
+def _simulation(snapshot):
+    board = BoardModel(settings=snapshot.settings, faction_ids=snapshot.faction_ids)
+    board.owner, board.power, board.terrain = ([list(row) for row in grid]
+                                             for grid in (snapshot.owner, snapshot.power, snapshot.terrain))
+    for r in range(snapshot.size):
+        for c in range(snapshot.size):
+            unknown = board.terrain[r][c] == -1
+            unseen = bool(snapshot.visibility) and snapshot.visibility[r][c] != 2
+            if unknown or (unseen and board.owner[r][c] != snapshot.actor):
+                board.owner[r][c], board.power[r][c], board.terrain[r][c] = NEUTRAL, 0, MOUNTAIN
+            elif board.power[r][c] is None:
+                board.power[r][c] = 0
+    board.starts, board.towers = dict(snapshot.starts), set(snapshot.towers)
+    board.rebuild_statistics()
+    factions = [Faction(who, str(who), "bot", snapshot.gold if who == snapshot.actor else 0,
+                        snapshot.difficulty if who == snapshot.actor else "normal",
+                        snapshot.personality if who == snapshot.actor else "balanced")
+                for who in snapshot.faction_ids]
+    state = _PlanningState(board, factions=factions, turn_order=snapshot.turn_order,
+                           current_index=snapshot.turn_order.index(snapshot.actor),
+                           turn_number=snapshot.turn_number, round_number=snapshot.round_number)
+    state._complete_information, state._public_alive_ids = snapshot.complete_information, snapshot.public_alive_ids
+    state._planning_only = True
+    state.orders = [_thaw(order) for order in snapshot.orders]
+    state.ruins = _thaw(snapshot.ruins or {})
+    state.pillage = _thaw(snapshot.pillage or {})
+    state.bind_economy()
+    state.rallies = {who: {tuple(source): tuple(target) for source, target in points.items()}
+                     for who, points in snapshot.rallies.items()}
+    return state
+
+
+@dataclass(frozen=True)
+class AIPlan:
+    actor: str | int
+    base_revision: int
+    commands: tuple
+    rng_after: tuple
+    memory: dict
+    work_done: int
+    settings_signature: dict
+    turn_number: int
+    revision = property(lambda self: self.base_revision)
+    actions = property(lambda self: self.commands)
+    memory_after = property(lambda self: self.memory)
+    work_units = property(lambda self: self.work_done)
+
+    def __iter__(self):
+        return iter(self.commands)
+
+    def __len__(self):
+        return len(self.commands)
+
+
+def command_to_dict(command):
+    if isinstance(command, RouteCommand):
+        return dict(kind="route", actor=command.actor, source=command.source,
+                    target=command.target, amount=command.amount, path=list(command.path))
+    if isinstance(command, Action):
+        return dict(kind=command.kind, actor=command.actor, source=command.source,
+                    target=command.target, amount=command.amount, options=copy.deepcopy(command.options))
+    raise ValueError("Неизвестная команда ИИ.")
+
+
+def command_from_dict(data):
+    if not isinstance(data, dict):
+        raise ValueError("Некорректная команда ИИ.")
+    if data.get("kind") == "route":
+        return RouteCommand(data["actor"], tuple(data["source"]), tuple(data["target"]),
+                            data["amount"], tuple(tuple(cell) for cell in data.get("path", ())))
+    return Action(**data)
+
+
+def has_pending_plan(state, actor=None):
+    actor = state.current_actor if actor is None else actor
+    pending = state.ai_memory.get(actor, {}).get("pending_plan")
+    return (isinstance(pending, dict) and pending.get("actor") == actor
+            and pending.get("turn_number") == state.turn_number)
+
+
+def pending_commands(state, actor=None):
+    actor = state.current_actor if actor is None else actor
+    if not has_pending_plan(state, actor):
+        return ()
+    pending = state.ai_memory[actor]["pending_plan"]
+    return tuple(command_from_dict(data) for data in pending["commands"][pending["cursor"]:])
+
+
+restore_pending_plan = pending_commands
+
+
+def advance_pending(state, actor=None):
+    actor = state.current_actor if actor is None else actor
+    if not has_pending_plan(state, actor):
+        return False
+    pending = state.ai_memory[actor]["pending_plan"]
+    if pending["cursor"] >= len(pending["commands"]):
+        pending["status"] = "complete"
+        return False
+    pending["cursor"] += 1
+    pending["status"] = "complete" if pending["cursor"] == len(pending["commands"]) else "pending"
+    state.touch()
+    return True
+
+
+def clear_pending(state, actor=None):
+    actor = state.current_actor if actor is None else actor
+    memory = state.ai_memory.get(actor, {})
+    if "pending_plan" in memory:
+        del memory["pending_plan"]
+        state.touch()
+
+
+def accept_plan(state, plan):
+    if (not isinstance(plan, AIPlan) or state.current_actor != plan.actor
+            or state.revision != plan.base_revision or state.turn_number != plan.turn_number
+            or _gameplay_settings(state.settings) != plan.settings_signature):
+        return False
+    memory = copy.deepcopy(plan.memory)
+    memory["pending_plan"] = {
+        "actor": plan.actor, "turn_number": state.turn_number,
+        "accepted_revision": plan.base_revision, "status": "pending" if plan.commands else "complete",
+        "commands": [command_to_dict(command) for command in plan.commands], "cursor": 0}
+    try:
+        _validate_pending(state, plan.actor, memory["pending_plan"])
+    except (TypeError, ValueError, KeyError):
+        return False
+    state.rng_ai.setstate(plan.rng_after)
+    state.ai_memory[plan.actor] = memory
+    state.touch()
+    return True
+
+
+commit_plan = accept_plan
+
+
+def _validate_command(state, data, actor):
+    if (not isinstance(data, dict) or data.get("actor") != actor
+            or isinstance(data.get("actor"), bool) or not isinstance(data.get("actor"), (str, int))):
+        raise ValueError("Команда ИИ принадлежит другой стороне.")
+    if data.get("kind") not in {"capture", "recruit", "move", "attack", "build_tower", "route"}:
+        raise ValueError("Неизвестная команда ИИ.")
+    command = command_from_dict(data)
+    if not state.board.in_bounds(command.target):
+        raise ValueError("Цель ИИ находится за пределами карты.")
+    source = command.source
+    if source is not None and not state.board.in_bounds(source):
+        raise ValueError("Источник ИИ находится за пределами карты.")
+    if command.kind in {"route", "move"} and source is None:
+        raise ValueError("Для перемещения ИИ нужен источник.")
+    if command.amount is not None and (type(command.amount) is not int or command.amount < 1):
+        raise ValueError("Некорректное число войск команды ИИ.")
+    if isinstance(command, RouteCommand):
+        if command.amount is None or command.source == command.target:
+            raise ValueError("Некорректный приказ маршрута ИИ.")
+        if command.path and (len(command.path) < 2 or len(command.path) > state.board.size ** 2
+                             or command.path[0] != source or command.path[-1] != command.target
+                             or len(set(command.path)) != len(command.path)
+                             or any(not state.board.in_bounds(cell) for cell in command.path)
+                             or any(abs(a[0] - b[0]) + abs(a[1] - b[1]) != 1
+                                    for a, b in zip(command.path, command.path[1:]))):
+            raise ValueError("Некорректный подготовленный маршрут ИИ.")
+    elif not isinstance(command.options, dict):
+        raise ValueError("Некорректные параметры команды ИИ.")
+    elif "order_id" in command.options and (type(command.options["order_id"]) is not int
+                                            or command.options["order_id"] < 1
+                                            or command.kind != "move"):
+        raise ValueError("Некорректный резерв команды ИИ.")
+    if isinstance(command, Action):
+        if "unit_type" in command.options and command.options["unit_type"] != state.settings.unit_type:
+            raise ValueError("Неизвестный тип войск команды ИИ.")
+        if "pillage" in command.options and (command.kind != "attack" or not isinstance(command.options["pillage"], bool)):
+            raise ValueError("Некорректный режим атаки ИИ.")
+
+
+def _validate_pending(state, actor, pending):
+    if (not isinstance(pending, dict) or pending.get("actor") != actor
+            or isinstance(pending.get("actor"), bool) or not isinstance(pending.get("actor"), (str, int))):
+        raise ValueError("Некорректная очередь ИИ.")
+    commands, cursor = pending.get("commands"), pending.get("cursor")
+    if not isinstance(commands, list) or type(cursor) is not int or not 0 <= cursor <= len(commands):
+        raise ValueError("Некорректный курсор очереди ИИ.")
+    if type(pending.get("turn_number")) is not int or not 1 <= pending["turn_number"] <= state.turn_number:
+        raise ValueError("Некорректный номер хода очереди ИИ.")
+    if type(pending.get("accepted_revision")) is not int or not 0 <= pending["accepted_revision"] <= state.revision:
+        raise ValueError("Некорректная ревизия очереди ИИ.")
+    if pending.get("status") != ("complete" if cursor == len(commands) else "pending"):
+        raise ValueError("Статус очереди ИИ не соответствует её курсору.")
+    for data in commands:
+        _validate_command(state, data, actor)
+
+
+def validate_ai_memory(state):
+    for actor, memory in state.ai_memory.items():
+        if (isinstance(actor, bool) or not isinstance(actor, (str, int))
+                or actor not in state.factions or not isinstance(memory, dict)):
+            raise ValueError("Некорректная сторона или память ИИ.")
+        if "pending_plan" in memory:
+            _validate_pending(state, actor, memory["pending_plan"])
+        if "fronts" in memory:
+            if not isinstance(memory["fronts"], (tuple, list)):
+                raise ValueError("Некорректный список фронтов ИИ.")
+            ids = set()
+            for front in memory["fronts"]:
+                if (not isinstance(front, dict) or type(front.get("id")) is not int
+                        or front["id"] < 1 or front["id"] in ids
+                        or not state.board.in_bounds(front.get("anchor"))
+                        or not state.board.in_bounds(front.get("target"))
+                        or type(front.get("since_turn")) is not int
+                        or not 1 <= front["since_turn"] <= state.turn_number
+                        or front.get("kind") not in {"mine", "attack", "expand", "ruin"}):
+                    raise ValueError("Некорректный фронт ИИ.")
+                ids.add(front["id"])
+        for field in ("reserve_sites",):
+            if field in memory and (not isinstance(memory[field], (tuple, list))
+                                    or any(not state.board.in_bounds(cell) for cell in memory[field])):
+                raise ValueError("Некорректные резервные позиции ИИ.")
+        if "objectives" in memory:
+            if not isinstance(memory["objectives"], (tuple, list)):
+                raise ValueError("Некорректные цели ИИ.")
+            for item in memory["objectives"]:
+                if (not isinstance(item, dict) or type(item.get("front_id")) is not int
+                        or item["front_id"] < 1 or not state.board.in_bounds(item.get("target"))
+                        or item.get("kind") not in {"mine", "attack", "expand", "ruin"}):
+                    raise ValueError("Некорректная цель ИИ.")
+        if "last_routes" in memory:
+            if not isinstance(memory["last_routes"], (tuple, list)):
+                raise ValueError("Некорректная история маршрутов ИИ.")
+            for item in memory["last_routes"]:
+                if (not isinstance(item, dict) or not state.board.in_bounds(item.get("source"))
+                        or not state.board.in_bounds(item.get("target")) or type(item.get("amount")) is not int
+                        or item["amount"] < 1 or type(item.get("turn")) is not int
+                        or not 1 <= item["turn"] <= state.turn_number):
+                    raise ValueError("Некорректный маршрут памяти ИИ.")
+        if "refreshed_turn" in memory and (type(memory["refreshed_turn"]) is not int
+                                          or not 1 <= memory["refreshed_turn"] <= state.turn_number):
+            raise ValueError("Некорректный номер обновления памяти ИИ.")
+
+
+def execute_command(state, command, rules=None):
+    if isinstance(command, RouteCommand):
+        return OrdersEngine(state, rules).queue_route(
+            command.actor, command.source, command.target, command.amount,
+            path=list(command.path) if command.path else None)
+    return (rules if rules is not None else Rules(state.settings)).apply(state, command)
+
+
+class _Budget:
+    def __init__(self, maximum):
+        self.maximum, self.done = maximum, 0
+
+    def take(self):
+        if self.done >= self.maximum:
+            return False
+        self.done += 1
+        return True
+
+    exhausted = property(lambda self: self.done >= self.maximum)
+    yield_now = property(lambda self: self.done % 128 == 0)
+
+
+def _path(state, source, target, budget):
+    parents, queue = {source: None}, deque([source])
+    while queue and budget.take():
+        cell = queue.popleft()
+        if cell == target:
+            path = []
+            while cell is not None:
+                path.append(cell)
+                cell = parents[cell]
+            return tuple(reversed(path))
+        for nxt in state.board.neighbors(*cell):
+            if nxt not in parents and state.board.owner[nxt[0]][nxt[1]] == state.current_actor:
+                parents[nxt] = cell
+                queue.append(nxt)
+        if budget.yield_now:
+            yield
+    return None
+
+
+WEIGHTS = {
+    "balanced": dict(expand=40, mine=130, attack=100, attack_mine=170, defend=145, buildup=65),
+    "aggressor": dict(expand=25, mine=85, attack=190, attack_mine=220, defend=85, buildup=110),
+    "economist": dict(expand=65, mine=210, attack=70, attack_mine=180, defend=100, buildup=45),
+    "defender": dict(expand=20, mine=100, attack=65, attack_mine=130, defend=230, buildup=40),
+}
+
+
+def _enemy_pressure(board, actor, cell):
+    return max((board.power[r][c] - 1 for r, c in board.neighbors(*cell)
+                if board.owner[r][c] is not NEUTRAL and board.owner[r][c] != actor), default=0)
+
+
+def _desired(board, actor, cell, personality):
+    pressure = _enemy_pressure(board, actor, cell)
+    important = board.terrain[cell[0]][cell[1]] == MINE or cell in board.towers
+    frontier = any(board.owner[r][c] != actor for r, c in board.neighbors(*cell))
+    # Donors obey the same desired frontier garrison as recruitment targets.
+    # Otherwise neutral-border3/1 oscillates into1/3 and back every turn.
+    guard = 3 if important or frontier else 1
+    if pressure:
+        guard = max(guard, pressure + (2 if personality == "defender" else 0))
+    return guard
+
+
+def _strategic_goals(snapshot, state, owned, budget):
+    """Retained fronts and observed remote resources direct actual decisions."""
+    memory, goals = _thaw(snapshot.memory), {}
+    def retain(target, kind, retained):
+        if not state.board.in_bounds(target):
+            return
+        target = tuple(target)
+        r, c = target
+        if (snapshot.terrain[r][c] in {-1, MOUNTAIN}
+                or snapshot.owner[r][c] == snapshot.actor):
+            return
+        if kind == "mine" and snapshot.terrain[r][c] != MINE:
+            return
+        if kind == "ruin" and ((snapshot.ruins or {}).get(target, {}).get("used", True)):
+            return
+        if kind in {"expand", "attack"}:
+            kind = "expand" if snapshot.owner[r][c] is NEUTRAL else "attack"
+        current = goals.get(target)
+        if current is None or retained and not current["retained"]:
+            goals[target] = {"target": target, "kind": kind, "retained": retained}
+    for item in memory.get("fronts", []) + memory.get("objectives", []):
+        if not budget.take():
+            return []
+        if isinstance(item, dict):
+            retain(item.get("target"), item.get("kind", "expand"), True)
+        if budget.yield_now:
+            yield
+    resources = set(snapshot.known_mines) | set(snapshot.ruins or {})
+    for target in sorted(resources):
+        if not budget.take():
+            break
+        kind = "ruin" if target in (snapshot.ruins or {}) and not snapshot.ruins[target]["used"] else "mine"
+        retain(target, kind, False)
+        if budget.yield_now:
+            yield
+    origin = max(owned, key=lambda cell: state.board.power[cell[0]][cell[1]]) if owned else (0, 0)
+    ordered = sorted(goals.values(), key=lambda item: (
+        not item["retained"], item["kind"] not in {"mine", "ruin"},
+        abs(item["target"][0] - origin[0]) + abs(item["target"][1] - origin[1]), item["target"]))
+    return ordered[:snapshot.settings.ai_max_fronts * 2]
+
+
+def _goal_bonus(state, actor, cell, goals, *, site=False):
+    best = 0
+    for goal in goals:
+        target = goal["target"]
+        if state.board.owner[target[0]][target[1]] == actor:
+            continue
+        distance = abs(target[0] - cell[0]) + abs(target[1] - cell[1])
+        retained = goal["retained"]
+        if site:
+            value = max(0, 24 - distance * 3) + (12 if retained and distance <= 2 else 0)
+        elif cell == target:
+            value = 65 if retained else 35
+        else:
+            origins = [pos for pos in state.board.neighbors(*cell) if state.board.owner[pos[0]][pos[1]] == actor]
+            progress = min((abs(target[0] - r) + abs(target[1] - c) for r, c in origins), default=distance)
+            value = (15 + max(0, 12 - distance) + (15 if retained else 0)) if progress > distance else 0
+        best = max(best, value)
+    return best
+
+
+def _front_memory(snapshot, state, frontier, targets, routes, goals=()):
+    old = _thaw(snapshot.memory)
+    previous = old.get("fronts", [])
+    fronts, used = [], set()
+    next_id = max((item.get("id", 0) for item in previous if isinstance(item, dict)), default=0) + 1
+    goal_targets = {item["target"]: item for item in goals}
+    candidates = set(targets) | set(goal_targets)
+    for cell in sorted(candidates, key=lambda cell: (cell not in goal_targets,
+                                                    state.ruins.get(cell, {}).get("used", True),
+                                                    state.board.terrain[cell[0]][cell[1]] != MINE, cell)):
+        if state.board.owner[cell[0]][cell[1]] == snapshot.actor:
+            continue
+        neighbors = [pos for pos in state.board.neighbors(*cell)
+                     if state.board.owner[pos[0]][pos[1]] == snapshot.actor]
+        if not neighbors:
+            if cell not in goal_targets:
+                continue
+            neighbors = [pos for pos in frontier if state.board.owner[pos[0]][pos[1]] == snapshot.actor]
+            if not neighbors:
+                continue
+        anchor = min(neighbors, key=lambda pos: (abs(pos[0] - cell[0]) + abs(pos[1] - cell[1]), pos))
+        if any(abs(anchor[0] - item["anchor"][0]) + abs(anchor[1] - item["anchor"][1])
+               < max(3, snapshot.size // 8) for item in fronts):
+            continue
+        matching = [(abs(anchor[0] - item["anchor"][0]) + abs(anchor[1] - item["anchor"][1]), item)
+                    for item in previous if isinstance(item, dict) and item.get("id") not in used
+                    and isinstance(item.get("anchor"), (tuple, list)) and len(item["anchor"]) == 2]
+        near = min(matching, key=lambda pair: pair[0]) if matching else None
+        if near and near[0] <= max(4, snapshot.size // 4):
+            identifier, since = near[1]["id"], near[1].get("since_turn", snapshot.turn_number)
+        else:
+            identifier, since = next_id, snapshot.turn_number
+            next_id += 1
+        used.add(identifier)
+        fronts.append(dict(id=identifier, anchor=anchor, target=cell, since_turn=since,
+                           kind=goal_targets[cell]["kind"] if cell in goal_targets else
+                           "ruin" if cell in state.ruins and not state.ruins[cell]["used"] else
+                           "mine" if state.board.terrain[cell[0]][cell[1]] == MINE else
+                           "attack" if state.board.owner[cell[0]][cell[1]] is not NEUTRAL else "expand"))
+        if len(fronts) >= snapshot.settings.ai_max_fronts:
+            break
+    old.update(fronts=fronts,
+               objectives=[dict(front_id=item["id"], target=item["target"], kind=item["kind"]) for item in fronts],
+               reserve_sites=[cell for cell in sorted(state.board.territories[snapshot.actor])
+                              if cell not in frontier and state.board.power[cell[0]][cell[1]] > 1][:32],
+               last_routes=routes, refreshed_turn=snapshot.turn_number)
+    old.pop("pending_plan", None)
+    return old
+
+
+def iter_ai_plan(position, ai_gold=None, *, actor=None, rules=None, rng=None):
+    """Yield deterministic work batches, returning AIPlan (legacy board: tuples)."""
+    legacy = isinstance(position, BoardModel)
+    if legacy:
+        actor = AI if actor is None else actor
+        original = position
+        board = BoardModel(settings=original.settings, faction_ids=original.faction_ids)
+        board.owner, board.power, board.terrain = ([row[:] for row in grid] for grid in
+                                                  (original.owner, original.power, original.terrain))
+        board.starts, board.towers = dict(original.starts), set(original.towers)
+        board.generated_ruins = copy.deepcopy(original._ruins)
+        board.rebuild_statistics()
+        position = GameState(board, factions=[
+            Faction(fid, str(fid), "bot", ai_gold or 0) for fid in original.faction_ids],
+            current_index=original.faction_ids.index(actor))
+        position.pillage = copy.deepcopy(original._pillage)
+        position.bind_economy()
+    snapshot = position if isinstance(position, AISnapshot) else AISnapshot.from_state(position, actor)
+    local_rng = random.Random()
+    local_rng.setstate(rng.getstate() if rng is not None else snapshot.rng_state)
+    simulation, budget = _simulation(snapshot), _Budget(snapshot.settings.ai_work_budget)
+    board, actor = simulation.board, snapshot.actor
+    rules, commands, routes = Rules(snapshot.settings), [], []
+    engine = OrdersEngine(simulation, rules)
+    frontier, targets, important, owned = set(), set(), set(), []
+    routed_sources, routed_targets, spent_targets = set(), set(), set()
+    weights, novice, scanned = WEIGHTS[snapshot.personality], snapshot.difficulty in {"novice", "easy"}, False
+    for cell in sorted(board.territories[actor]):
+        if not budget.take():
+            break
+        owned.append(cell)
+        if board.terrain[cell[0]][cell[1]] == MINE or cell in board.towers:
+            important.add(cell)
+        adjacent = board.neighbors(*cell)
+        if any(board.owner[r][c] != actor for r, c in adjacent):
+            frontier.add(cell)
+            targets.update(pos for pos in adjacent if board.owner[pos[0]][pos[1]] != actor)
+        if budget.yield_now:
+            yield
+    else:
+        scanned = True
+    goals = []
+    if scanned:
+        goals = yield from _strategic_goals(snapshot, simulation, owned, budget)
+    while scanned and not budget.exhausted and len(simulation.alive_ids) > 1:
+        candidates = []
+        for target in sorted(targets, key=lambda cell: (simulation.ruins.get(cell, {}).get("used", True),
+                                                       board.terrain[cell[0]][cell[1]] != MINE, cell)):
+            if not budget.take():
+                break
+            r, c = target
+            owner = board.owner[r][c]
+            if owner != actor and target not in spent_targets:
+                kind = "capture" if owner is NEUTRAL else "attack"
+                options = {"unit_type": snapshot.unit_type}
+                if kind == "attack":
+                    options["pillage"] = (snapshot.personality == "aggressor"
+                                         and not simulation.pillage.get(target, {}).get("claimed", False))
+                action = Action(kind, actor, target=target, options=options)
+                preview = rules.forecast(simulation, action)
+                if preview.ok and (kind == "capture" or preview.combat.captured):
+                    score = (weights["mine"] if board.terrain[r][c] == MINE else weights["expand"]) if kind == "capture" else (
+                        weights["attack_mine"] if board.terrain[r][c] == MINE else weights["attack"])
+                    if kind == "attack":
+                        action = Action("attack", actor, source=preview.source, target=target, options=options)
+                    reward = simulation.ruins.get(target)
+                    if reward and not reward["used"]:
+                        score += (reward["amount"] * (12 if reward["kind"] == "gold" else 16)
+                                  if reward["kind"] != "intel" else 45)
+                    score += _goal_bonus(simulation, actor, target, goals)
+                    candidates.append((score, action, None))
+            if budget.yield_now:
+                yield
+        needs = []
+        for cell in sorted(frontier | important):
+            if not budget.take():
+                break
+            if board.owner[cell[0]][cell[1]] != actor:
+                continue
+            adjacent = board.neighbors(*cell)
+            enemies = [pos for pos in adjacent if board.owner[pos[0]][pos[1]] is not NEUTRAL
+                       and board.owner[pos[0]][pos[1]] != actor]
+            pressure = _enemy_pressure(board, actor, cell)
+            desired = _desired(board, actor, cell, snapshot.personality)
+            defensive_need = desired > board.power[cell[0]][cell[1]]
+            if enemies and not defensive_need:
+                desired = max(desired, min(board.power[r][c] + 2 for r, c in enemies))
+            elif any(board.owner[r][c] != actor for r, c in adjacent) and not enemies:
+                desired = max(desired, 3)
+            deficit = desired - board.power[cell[0]][cell[1]]
+            if deficit > 0:
+                score = (weights["defend"] + min(30, deficit * 2) if pressure and defensive_need
+                         else weights["defend"] * .3 if cell in important else weights["buildup"])
+                score += _goal_bonus(simulation, actor, cell, goals, site=True)
+                needs.append((score, cell, deficit))
+                action = Action("recruit", actor, target=cell, options={"unit_type": snapshot.unit_type})
+                if rules.validate(simulation, action).ok:
+                    candidates.append((score, action, None))
+            if budget.yield_now:
+                yield
+        if not legacy and needs:
+            for source in sorted(owned, key=lambda cell: (-board.power[cell[0]][cell[1]], cell)):
+                if not budget.take():
+                    break
+                if budget.yield_now:
+                    yield
+                if (source in routed_sources or source in routed_targets
+                        or _enemy_pressure(board, actor, source) > 0):
+                    continue
+                surplus = engine.available(actor, source) - max(0, _desired(board, actor, source, snapshot.personality) - 1)
+                if surplus > 0:
+                    eligible = [need for need in needs if need[1] != source]
+                    if eligible:
+                        score, target, deficit = max(eligible, key=lambda item: (
+                            item[0], -abs(item[1][0] - source[0]) - abs(item[1][1] - source[1]), item[1]))
+                        if not any(item["source"] == target and item["target"] == source for item in routes):
+                            candidates.append((score + 1, None, (source, target, min(surplus, deficit))))
+                            break
+        if not candidates or budget.exhausted:
+            break
+        chosen = local_rng.choice(candidates) if novice else max(
+            ((score + local_rng.random() * .001, action, route) for score, action, route in candidates),
+            key=lambda item: item[0])
+        _, command, route = chosen
+        if route is not None:
+            source, target, amount = route
+            path = yield from _path(simulation, source, target, budget)
+            routed_sources.add(source)
+            if path is None:
+                if budget.exhausted:
+                    break
+                continue
+            command = RouteCommand(actor, source, target, amount, path)
+        if not budget.take():
+            break
+        result = execute_command(simulation, command, rules)
+        if not result.ok:
+            if route is None:
+                break
+            continue
+        commands.append(command)
+        if isinstance(command, RouteCommand):
+            routed_targets.add(command.target)
+            routes.append(dict(source=command.source, target=command.target, amount=command.amount, turn=snapshot.turn_number))
+        elif command.kind in {"capture", "attack"}:
+            spent_targets.add(command.target)
+            cell = command.target
+            owned.append(cell)
+            frontier.add(cell)
+            targets.update(pos for pos in board.neighbors(*cell) if board.owner[pos[0]][pos[1]] != actor)
+            if board.terrain[cell[0]][cell[1]] == MINE:
+                important.add(cell)
+        while engine.active and budget.take():
+            engine.step()
+            yield
+        if budget.yield_now:
+            yield
+    memory = _front_memory(snapshot, simulation, frontier, targets, routes, goals)
+    plan = AIPlan(actor, snapshot.base_revision, tuple(commands), local_rng.getstate(), memory,
+                  budget.done, _gameplay_settings(snapshot.settings), snapshot.turn_number)
+    if legacy:
+        return [("attack", command.source, command.target) if command.kind == "attack" else
+                ("reinforce" if command.kind == "recruit" else command.kind, command.target)
+                for command in commands if isinstance(command, Action)]
+    return plan
+
+
+def plan_ai_actions(position, ai_gold=None, **kwargs):
+    planner = iter_ai_plan(position, ai_gold, **kwargs)
+    while True:
+        try:
+            next(planner)
+        except StopIteration as result:
+            return result.value

@@ -1,0 +1,51 @@
+{
+  "date_local": "2026-12-19",
+  "timezone": "Asia/Yekaterinburg",
+  "command": "python run_green_tests.py --gui -v",
+  "full_run": {
+    "total": 374,
+    "passed": 372,
+    "failed": 2,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 261.61,
+    "log": "artifacts/PUBLISH_TESTS_2026-12-19.log"
+  },
+  "failed_tests": [
+    {
+      "name": "test_ai_remains_responsive_and_pays_income",
+      "reason": "AI completion wait of 8 seconds expired"
+    },
+    {
+      "name": "test_complete_ai_turn_all_sizes",
+      "subtest": "size=150",
+      "reason": "AI completion wait of 4 seconds expired"
+    }
+  ],
+  "isolated_repeat": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 19.25,
+    "maximum_gui_heartbeat_gap_seconds": 0.109,
+    "log": "artifacts/PUBLISH_ISOLATED_2026-12-19.log"
+  },
+  "changes_for_check": {
+    "game_logic_changed": false,
+    "test_time_limits_changed": false,
+    "ui_ast_unchanged_after_eof_whitespace_cleanup": true
+  },
+  "interpretation": "Both timing failures passed in isolation; the full run remains 372/374, not a new all-pass result.",
+  "cleanup": {
+    "owned_gui_windows_left": 0,
+    "owned_test_processes_left": 0
+  },
+  "git_hygiene": {
+    "local_campaigns_excluded": true,
+    "environment_and_credentials_excluded": true,
+    "json_reports_preserved": true,
+    "required_original_code_fixture_preserved": true
+  }
+}

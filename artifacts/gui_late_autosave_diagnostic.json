@@ -1,0 +1,80 @@
+{
+  "python": "3.12.10",
+  "tk": "8.6.15",
+  "windowing_system": "win32",
+  "screen": [
+    1680,
+    1050
+  ],
+  "size": 150,
+  "factions": 8,
+  "known_cells": 180000,
+  "bytes": 27636967,
+  "autosave_seconds": 12.962521799956448,
+  "max_heartbeat_gap_seconds": 0.19030839996412396,
+  "heartbeat_samples": 325,
+  "camera_steps": 81,
+  "state_unchanged": true,
+  "geometry_unchanged": true,
+  "callback_errors": [],
+  "prelude_ai": {
+    "actor": 0,
+    "planning_ms": 1571.983,
+    "full_turn_ms": 1640.483,
+    "work": 50000,
+    "yields": 390,
+    "commands": 49,
+    "routes": 0,
+    "longest_generator_slice_ms": 31.032,
+    "actual_events": 266,
+    "troop_conservation": true,
+    "economy_conservation": true
+  },
+  "main_thread_id": 5500,
+  "gc_collections": [
+    {
+      "generation": 0,
+      "thread_id": 5732,
+      "thread_name": "strategy-save_0",
+      "at_seconds": 12.698031899984926,
+      "duration_seconds": 7.309997454285622e-05,
+      "collected": 33
+    }
+  ],
+  "slow_callbacks": [],
+  "heartbeat_gaps_over_100ms": [
+    {
+      "at_seconds": 0.28981940005905926,
+      "duration_seconds": 0.10888600000180304
+    },
+    {
+      "at_seconds": 1.1024865000508726,
+      "duration_seconds": 0.12598179990891367
+    },
+    {
+      "at_seconds": 1.2903974000364542,
+      "duration_seconds": 0.10996729996986687
+    },
+    {
+      "at_seconds": 1.5882946000201628,
+      "duration_seconds": 0.10900759999640286
+    },
+    {
+      "at_seconds": 1.7763139000162482,
+      "duration_seconds": 0.1088958999607712
+    },
+    {
+      "at_seconds": 2.880896499962546,
+      "duration_seconds": 0.10996870009694248
+    },
+    {
+      "at_seconds": 3.6007380000082776,
+      "duration_seconds": 0.10991929995361716
+    },
+    {
+      "at_seconds": 12.570464999997057,
+      "duration_seconds": 0.19030839996412396
+    }
+  ],
+  "pending_after_shutdown": 0
+}

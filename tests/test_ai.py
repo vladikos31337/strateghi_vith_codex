@@ -230,9 +230,30 @@ class DecisionTests(unittest.TestCase):
                         enemies={(3, 4): 12, (11, 11): 3}, mines=((3, 3),))
         plan = plan_ai_actions(state)
         self.assertTrue(plan.commands)
-        self.assertEqual((plan.commands[0].kind, plan.commands[0].target), ("recruit", (3, 3)))
-        run_plan(state, plan, self)
-        self.assertGreater(state.board.power[3][3], 1)
+        self.assertTrue(any(command.kind == "recruit" and command.target == (3, 3) for command in plan.commands))
+        # A local barracks may pay back before reinforcement. Assess the real
+        # defended asset/counterattack and exact common forecasts, not a fixed
+        # first command that predates discounts and mixed cavalry charge.
+        self.assertTrue(accept_plan(state, plan))
+        forecasts = []
+        while pending_commands(state):
+            command = pending_commands(state)[0]
+            preview = Rules().forecast(state, command) if command.kind == "attack" else None
+            applied = execute_command(state, command)
+            self.assertTrue(applied.ok, (command, applied.reason))
+            if preview is not None:
+                self.assertTrue(preview.combat.captured)
+                self.assertEqual(applied.combat, preview.combat)
+                forecasts.append(preview.combat)
+            advance_pending(state)
+            self.assertTrue(all(result.ok for result in OrdersEngine(state).drain()))
+        self.assertEqual(state.board.owner[3][3], ACTOR)
+        self.assertTrue(state.board.owner[3][4] == ACTOR or state.board.power[3][3] >= 11)
+        self.assertTrue(all(state.board.power[r][c] >= 1 for r, c in state.board.territories[ACTOR]))
+        self.assertTrue(forecasts or state.board.power[3][3] >= 11)
+        report = economic_report(state, ACTOR)
+        self.assertEqual((report.accounted_balance, report.adjustments), (state.factions[ACTOR].gold, 0))
+        self.assertLessEqual(report.spent_total, 24)
 
     def test_reserve_concentrates_forward_and_does_not_pingpong_back_next_turns(self):
         state = fixture(gold=0, owned={(3, 3): 8, (3, 4): 2},

@@ -1,0 +1,25 @@
+{
+  "stage": 7,
+  "source": "YELLOW150 after local heap and response batching",
+  "end_turn_ms": 35.199,
+  "max_next_ms": 345.186,
+  "max_slice_index": 1,
+  "slices": 312,
+  "first_plan_ms": 3276.792,
+  "work": 12410,
+  "charged": 12410,
+  "remaining": 37590,
+  "commands": 8,
+  "stop_reason": "batch_ready",
+  "accepted": true,
+  "top_slices_ms": [
+    345.186,
+    109.852,
+    104.825,
+    91.017,
+    62.166,
+    53.191,
+    50.613,
+    49.899
+  ]
+}

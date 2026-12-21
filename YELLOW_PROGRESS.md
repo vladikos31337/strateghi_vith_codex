@@ -6,16 +6,17 @@ Git:main,origin vladikos31337/strateghi_vith_codex,ea18e62bb70f779c3797fa72aa93d
 ЭкспортдляOLDсравнения:.local/yellow_baseline_ea18(неоткатрабочейкопии,непубликуется).
 Сохраненияsaves/неизменять/непубликовать. Важныеисторическиелогина18/19непереписывать.
 
-Текущий этап:6 завершён, подготовлен переход к7.
+Текущий этап:7 — код ИИ и naturalGUI проверены; впереди CURRENTcampaign.
 Stage5закреплёнca209b9; stage6 прошёл functional/schema/actualTk/strictperfgates.
-Следующий шаг:commit6→GO7 полноценная интеграция ИИ со всем жёлтым набором,
+Stage6закреплён9fd0ace, GO7 выдан. Следующий шаг:AIstrategy/API→fixedposition
+checks→UIqueue/privacy/heartbeat→immutable sourcefreeze→CURRENTcampaign,
 затемфинальныесценарныепрогоны/измерения/документация/публикация.
 Все15механик реализованы в правилах/UI/save, но основной критерий поведения
 ИИ на жёлтых правилах и общий финальный прогон пока НЕ завершены.
 
 | ID | Этап | Задача | Состояние | Реализация | Проверка |
 |---|---|---|---|---|---|
-| ИИ | 1,2,7 | Развитие/разведка/концентрация/новые правила | старые правила проверены; интеграция жёлтых правил не начата | strategy/ai.py,ai_turn.py,ui.py | A/B/C+threat/budget+15GUI+paired10cases/400own пройдены |
+| ИИ | 1,2,7 | Развитие/разведка/концентрация/новые правила | старые правила проверены; жёлтая интеграция в работе | strategy/ai.py,ai_turn.py,settings.py,ui.py; tools/yellow_ai_behavior.py | A/B/C+threat/budget+15GUI+paired10cases/400own пройдены |
 | Главное меню | 3 | Нетскрытойпартии,config/pause/load/privacy | проверено; жёлтые опции добавляются в следующих этапах | strategy/main_menu.py,new_game.py,configuration.py,placement.py,ui.py | domain9 + GEN4 independent63/5 + backend6 + UI20 actualTk |
 | Размещение сторон | 3 | Реальныеclose/normal/far2–8 | проверено; жёлтые опции добавляются в следующих этапах | strategy/main_menu.py,new_game.py,configuration.py,placement.py,ui.py | domain9 + GEN4 independent63/5 + backend6 + UI20 actualTk |
 | 13 | 4 | Лес0доход/+25%def | проверено на этапе4; сквозные проверки после5–7 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
@@ -374,4 +375,147 @@ exactrefund/dependentguard/reserveCancel, pausednetwork/initialsnapshot/inflight
 prefixcandidateResumeBEFOREReady проверены. Readyне меняетphase/queue/income.
 callbackexceptions0/shutdownqueue0/ownwindows-workers0; ничего проphysicalmouse/
 touchpad/DPI/audio/otherOS этими checksнеутверждается.
-Stage7productionещёневыдан, ждётcommit6.
+Stage7productionвыданпослеcommit9fd0ace.
+
+## Этап7 — production GO
+
+9fd0ace сохраняетвсе15вRules/UI/save (commit6). Model AIbrain/settings/memoryschemas,
+Renderindependentbehaviorfixtures+explicitlegacy/CURRENTpresetrunner+reports,
+UIAIqueue/newactions/privacy/speeddeterminism/currentcallbacks. Rootorchestration/docs/Git.
+Oldimmutableea18/70c59010pairs400turnreportНЕперезаписывать, currentYellowсновым
+размещением/правиламипрогонятьОТДЕЛЬНОнеприписыватьcausalityодномуAIweight.
+PlannercanuseONLYAISnapshotpermittedworld. Auto-filledSIMenemycapital/supply
+неявляютсяobservedtruth, точноеforeignfinanceunknown. Currenttargetbench5fixedseeds
+101/202/303/404/505×64/100≤20own/side +limited150×8 later. Доsourcefreeze7
+fullcampaignнепускать; heavyGUI/perf/campaignстрогопоследовательныеCPUокна.
+Ещёнепроверено: all-yellow meaningfulbotbehavior/campaign, fullsuite/latebench,
+finaldocs/finalcommit/push/remoteSHA. ДоихвыполненияитоговыйуспехНЕзаявлять.
+
+### Этап7 — первые проверки интерфейса (НЕ доказательство brain)
+
+ActualTk scriptedacceptedqueue2/2PASS2.762s: botbuild/hire/logistics/exactroute/
+shoot/market; normal/fast physics+RNG/events/cursors equal; pausedmidroute save/
+reset/stalecallback/load completesONCE. Humanviewerне получилprivatebankmarker98765/
+foreign543210treasury/sourcebuilding/foreignroute. Этоconsumerharness scriptedplan,
+неприписыватьегоAIdecisions. Old_rules_bot_fixture explicitlyRULE1/supplyFalse/
+upkeepFalse/newterrains0, originalexpectedcommandsнеослаблены; yellowbrainтестыотдельно.
+Root повторилprivateSHAreceipt:3actualusersaves неизменны. Fullbrain/campaignещёнеRUN.
+
+### Этап7 — независимые fixture и docs
+
+RichQA tools/yellow_fixtures.py small64×2/fullpastmemory smoke1.171s,
+4096memorycells/side, четыререальныхbuildings/side, ownnetworkactual37excess,
+foreignarmiesoutsidecurrentFoVabsent, fullsave/loadPASS. AuthoredQApositionнеplayed,
+clock10*factioncount+1/round11; 150×8этимпокаНЕbenchmarked.
+CURRENTdefenderG24Mine1vsEnemy12 oldfirstrecruitassert заменёнболееСИЛЬНЫМ
+outcome/ledger/forecasttest: Barracks8+11discountInf+chargeCav3=22монеты,
+sharedfavorablecountercapture enemy12, minekept1/frontcaptured1/gold2.
+RULE1A/B/C expectationsunchanged. Newcase1/1PASS0.197s. Этооднапозиция,
+неполноедоказательствоповеденияallcharacters/campaign.
+README/CONTROLS.md обновленыUIownerпо1–6, links/fences/historyPASS/missinglinks0;
+YELLOWfullpendingexplicit. RootownershipREADMEвозвращён, минимальныйPython3.10+
+отдельноотtested3.12.10. HistoricalGreenmeasurements18/19сохраненыкакhistory.
+
+### Этап7 — первые реальные modernAI прогоны, НЕ полныйREADY
+
+model prototypeai_yellow.py отдельнаяветкаRULE2, legacyrawBoardtuple/RULE1old5repro
+неизменны. IndependentactualproductionAITurn9/10PASS0.30s: shot→fortmelee,
+marketROI/supplybridge/rear/3profilesno3idle/upkeep/fairhidden/speed.
+FAILsavedownerfeedback: AggressorG3 выбираетInf2наhopelessisolatedoutpost3
+противEnemy20fort вместоединственнойsafeMINE3 унеугрожаемойстолицы;остаётсяG1
+иbankgoalтойжеMine3. Mountaindisconnect не позволяетдоставитькапитальныйрезерв,
+новыйguard4всёравноумираетотenemy19. ОжиданиеНЕослабляется. Требуетсяреальная
+viability/retainedbankinput, нескрытаядотацияилипростойboostвесаattack.
+Staticreviewтожеотмечал: specialhireне долженalwaysloseInfcostefficiency,
+archerBUNDLEfirstunitlookahead, fort/logisticscreation, hugeRearMinesнеисключают
+threatenedplainfrontизboundedattention, offensiveNeedотsharedD/Aнеrawcounts.
+Этиобластиmodelдорабатывает, fullcampaignещёнеRUN. Тестычестности/scoreодноseed
+сами по себе НЕподтверждаютглавныйкритерийобычнойпартии.
+
+### Этап7 — финишные semanticcases и найденная задержкаfirstplan
+
+Model5/5finish0.261s: bankG1→2→3→safeMine; SAMEview/RNG+разнаяsavedgoal
+действительноменяетпокупку(разнаяMEMORYразрешена); mixedvetsenderguardреальноsafe;
+rearproductionstopsatneededpacket/delivers/keepsgold/reusesID; acceptedpending/newgoals
+save-roundtrip/corruptreject. Independent17/17strategy0.656s +runner4/4GREEN.
+StartingNOspecialcases: Archersпокупаются3+3истреляют; Arty7fort/WATER/range3,
+реальнаязащитаотcavalry/counter; rearBarсетевойA→C+реальныйнайм/доставкабезallG10spend.
+
+AI7headless150beforeprofile artifacts/yellow/profile_ai7_150.json:
+endturn34.724ms, firstplan17.388s/1256slices/max349.238ms,work50000/charged50000,
+40commands(13attack27recruit), acceptedTrue. ЭтоНЕGUI/PASS:
+originalstrict150 имеет8000msdeadlineнаfirstaccept, такчтокодпередfreeze
+ещёоптимизируется. Порог/fixtureНЕ менять. Marketall-owned repeatedsort→localheap;
+largeempirepartialPLANbatch8 then SAMEOWNreplan+remainingbudget (НЕturn/order/APcap),
+modernownscancoarse4cells/work чтобынепотерятьlateactionsнаповторнойподготовке.
+ОжидаетсяAFTERprofile<8s затемactualGUI, commit7+immutablearchive→400OWNmatrix.
+CurrentfullcampaignещёнеRUN. User saves3SHAreceiptunchanged.
+
+### Этап7 — semanticREADY и sourcefreeze, actualnaturalGUIещёидёт
+
+ModelREADY7: oldAI15+AIturn14+RULE1legacy5=34/34PASS15.857s;
+ind17/17+model5/5semanticGREEN/tuple3seedGREEN. AFTERfirstacceptprofile
+artifacts/yellow/profile_ai7_150_after.json3.276792s/maxnext345.186ms/312slices,
+8commands/work12410charged12410/remaining37590/acceptedTrue/stopbatch_ready.
+Original1508000msdeadline/0.5gapостаютсянеизменными. Totalbudgetнепополняется,
+largeempirepartialplanboundary8 НЕgameordercap/AP/one-unit-actionlimit.
+Source7FROZEN; UIполучилCPUокноsameactualstrict150+smallNATURALbrain+saturated
+CURRENT150×8(snapshot/dispatch/firstplan/camera/overviewcount/heartbeat/cleanup).
+ЭтоещёНЕPASSдоотчётаUI. ПослеgatesRootcommit7+immutablearchive→RenderRUN400maxOWN.
+Полнуюmatrix/last150×8campaign/fullsuite/finalbench/pushвсёещёНЕзасчитыватьвыполненным.
+
+### Этап7 — actualnaturalGUI и конкретный RICHblocker
+
+ActualSAMEstrict150 PASS4.172s/work12410/maxTkheartbeat0.406<0.5;
+smallNATURAL2casesPASS (actualnewbrain route→shoot→attack, normal/fastsamephysics/RNG,
+actualacceptedqueue/save/pause/reset/loadexact). Wrongtest'survivorsmustremainmixed'
+исправленнаmixedINPUT+actualshoot/attack+consistentphysicalcounts: законныепотери
+могутоставитьодинтип,неослабленownership/count/RNG assertions.
+
+CURRENT RICH150×8 FIRSTFAIL artifacts/yellow/rich_ui_stage7.json:
+setup12.813soutside, timed20.031s/accepted0, gap0.375s/483samples,camera39,
+overviewCanvas9/noTiles/noPool, cb/shutdown0. Second SAME20 trace
+artifacts/yellow/rich_ui_stage7_trace.json: dispatch9callbacksTOTAL0.032s/MAX0.016,
+послетогоactiveorders0/ordersbusyfalse/waitingfalse. 1planpass started1finished0,
+510planningcallbacksTOTAL16.521s/MAX0.203, spent18965/remaining31035 из50k;
+125rendercalls1.920s, UImaxgap0.391, camera39, Canvas9, cb/shutdown0.
+ТакчтоCAUSEplanning, НЕanimation/route(firstpacket37WARRIORS,не37ORDERS).
+ModelCPUокноEXACTsameRichprofile/fixдано, менятьтолькообоснованныйperf,
+threshold20/.5fixed, firstUSEFULqueueнеempty/metadatafake. Corefreezeсняттолькодляэтого.
+UIinstrumentationдобавилruntimeactualspeedfast/dispatchPlanseparatetimeline/environment;
+2FAILartifactsНЕпереписывать, AFTERвновыйfile. Campaign/archiveждутнастоящийrichPASS.
+
+### Этап7 — RICH perfREADY2, повторactualTkещёидёт
+
+artifacts/yellow/profile_ai7_rich_before.json: cProfilecut22.07s/work10789,
+6usefulsimcommands; _attainable537calls11.4s,21kselect/20kpick,compact99k;
+_goal_fields31calls—resumptionsОДНОГОgenerator(не31повторнаяBFS),4.55s.
+Targetedfix donorfree/safesurpluscache +trait-equivalent syntheticgroups ONLY
+captureBoolestimates черезSHAREDformula, actualcommandsUID/forecastunchanged;
+flatvalidatedPERMITTEDterrainarrays дляDijkstra. Aftercache за20s50usefulcommands,
+work44660/maxslice133.9ms, first6identical. Ноarea925<old1024batchthreshold
+мешалаfirstaccept; criteriaрасширенаmemory/visiblecomplexity приsize>=100,
+неигровойлимитприказов. Small32rich80actionsодинplanсохраняются.
+FINALheadlessEXACTsameRich20:3.588sfirst8accepted/dispatch.012,
+maxslice104.892ms/work11732left38268/batch_ready. First6точносходятсяbefore.
+READY2semantic58/58PASS12.609s: old15+ledger14+RULE1legacy5+ind17+model7;
+50variedmixed traitsummaryexactsharedstrength/capture/losscounts иlarge100wholeOwn
+>8actualcommands/multiplepasses/nobudgetrefillchecked.
+Source7FROZEN2; UICPUокноEXACTSAME20/.5rich→rich_ui_stage7_AFTER.json+
+originalstrict1508s/.5. AFTERещёНЕPASSдоотчётаUI, дваFAILartifactпомнить.
+Commit7/archive/CURRENT400OWNпо-прежнемуждутactualAFTERGREEN.
+
+### Этап7 — actualREADY2 GUI GREEN, codefreezeпередcampaign
+
+artifacts/yellow/rich_ui_stage7_AFTER.json EXACTSAMEfixture/20sdeadline/.5gap:
+setupoutsideфиксируется; totalTimed5.734s, dispatch/startplanning0.656s,
+firstplanelapsed5.078s(planningcallbackCPU3.577s/max.125),8actualcommands
+(shoot3/buildbarracks/buildfort/recruit3), work11732remaining38268;
+UImaxgap.437s,39actualcamera changes,overviewCanvas9/0tiles/0pool,
+callbackexceptions0/shutdownqueue0/ownwindows-workers0. RuntimeFAST,
+Windows11/Python3.12.10/Tk8.6.15/win32/screen1680×1050/Tkscaling1.331835/
+window1100×760. ДваFAILartifactнепереписаны. Этоfirstusefulplan, НЕполныйrichturn.
+SAMEoriginal150strictAFTER PASS3.266s/work12414/maxgap.391<.5,test6.109s;
+порог8000msнеизменён. Smallnatural2/Scripted2/oldlegacy3 отдельныеgatesпрошли.
+Source7FROZEN передRootcommit/archive, всеCPUосвобожденыдляRenderCURRENT400maxOWN.
+Полнуюmatrix/огранич1508/fullsuite/finalbench/pushещёНЕзасчитыватьDONE.

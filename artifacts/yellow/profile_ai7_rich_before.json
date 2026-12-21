@@ -1,0 +1,86 @@
+{
+  "scope": "EXACT rich150x8; cProfile overhead; stop22s diagnostic",
+  "finished": false,
+  "seconds": 22.068,
+  "work": 10789,
+  "commands": [
+    {
+      "kind": "shoot",
+      "source": [
+        57,
+        68
+      ],
+      "target": [
+        58,
+        67
+      ],
+      "ok": true,
+      "at": 7.603,
+      "seconds": 0.0065
+    },
+    {
+      "kind": "shoot",
+      "source": [
+        67,
+        68
+      ],
+      "target": [
+        68,
+        67
+      ],
+      "ok": true,
+      "at": 10.086,
+      "seconds": 0.0053
+    },
+    {
+      "kind": "shoot",
+      "source": [
+        22,
+        81
+      ],
+      "target": [
+        22,
+        82
+      ],
+      "ok": true,
+      "at": 12.554,
+      "seconds": 0.0053
+    },
+    {
+      "kind": "build_barracks",
+      "source": null,
+      "target": [
+        28,
+        68
+      ],
+      "ok": true,
+      "at": 15.019,
+      "seconds": 0.0053
+    },
+    {
+      "kind": "build_fort",
+      "source": null,
+      "target": [
+        22,
+        81
+      ],
+      "ok": true,
+      "at": 17.501,
+      "seconds": 0.0054
+    },
+    {
+      "kind": "recruit",
+      "source": null,
+      "target": [
+        21,
+        81
+      ],
+      "ok": true,
+      "at": 20.024,
+      "seconds": 0.0022
+    }
+  ],
+  "slices": 238,
+  "max_slice_ms": 387.692,
+  "profile": "         26447467 function calls (25769051 primitive calls) in 21.979 seconds\n\n   Ordered by: cumulative time\n   List reduced from 390 to 28 due to restriction <28>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n 1959/238    0.001    0.000   22.061    0.093 {built-in method builtins.next}\n      238    0.000    0.000   22.061    0.093 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\ai_turn.py:196(__next__)\n      238    0.000    0.000   22.060    0.093 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\ai_turn.py:148(_iterate)\n      235    0.000    0.000   21.738    0.093 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\ai.py:697(iter_ai_plan)\n      224    0.071    0.000   21.605    0.096 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\ai_yellow.py:383(plan_yellow)\n      537    0.129    0.000   11.398    0.021 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\ai_yellow.py:343(_attainable)\n273991/115591    0.270    0.000    9.856    0.000 {built-in method builtins.any}\n      896    0.007    0.000    9.586    0.011 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\ai_yellow.py:506(<genexpr>)\n     4202    0.295    0.000    5.280    0.001 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\rules.py:273(calculate_mixed_combat)\n    99421    0.452    0.000    4.909    0.000 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\armies.py:103(compact)\n    21670    0.363    0.000    4.770    0.000 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\armies.py:194(select_troops)\n       31    0.764    0.025    4.555    0.147 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\ai_yellow.py:207(_goal_fields)\n    20691    0.113    0.000    3.499    0.000 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\ai_yellow.py:27(_pick)\n   483550    0.979    0.000    3.445    0.000 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\ai.py:116(is_passable)\n    52129    0.495    0.000    3.030    0.000 {built-in method builtins.sorted}\n    34672    0.148    0.000    2.848    0.000 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\armies.py:119(army_at)\n     2039    0.018    0.000    2.639    0.001 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\ai_yellow.py:150(_attack)\n   621599    0.658    0.000    2.573    0.000 {built-in method builtins.all}\n  4777720    1.577    0.000    2.512    0.000 {built-in method builtins.isinstance}\n   201268    0.585    0.000    2.363    0.000 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\armies.py:44(segment)\n     8941    0.076    0.000    2.362    0.000 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\armies.py:392(split_losses)\n    85420    0.043    0.000    2.360    0.000 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\armies.py:125(<genexpr>)\n566445/51462    1.077    0.000    2.350    0.000 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\events.py:10(freeze)\n     4995    0.038    0.000    2.265    0.000 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\rules.py:718(forecast)\n   205566    0.854    0.000    1.815    0.000 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\armies.py:33(_ref)\n   122659    0.721    0.000    1.713    0.000 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\armies.py:86(_disjoint)\n      602    0.020    0.000    1.517    0.003 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\ai_yellow.py:262(_recruit_purpose)\n    55684    0.275    0.000    1.454    0.000 C:\\Users\\vlad\\Desktop\\\u0412\u043e\u0439\u043d\u043e tkinter\\strategy\\ai_yellow.py:28(key)\n\n\n"
+}

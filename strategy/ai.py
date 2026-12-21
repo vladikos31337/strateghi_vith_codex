@@ -239,6 +239,16 @@ class AIPlan:
     def __len__(self):
         return len(self.commands)
 
+    @classmethod
+    def from_snapshot(cls, snapshot, commands, *, rng_after=None, memory=None,
+                      work_done=0, stop_reason="", bank_goal=None):
+        saved = _copy_data(snapshot.memory if memory is None else memory)
+        saved.pop("pending_plan", None)
+        saved.pop("turn_context", None)
+        return cls(snapshot.actor, snapshot.base_revision, tuple(commands),
+                   snapshot.rng_state if rng_after is None else rng_after, saved, work_done,
+                   _gameplay_settings(snapshot.settings), snapshot.turn_number, stop_reason, bank_goal)
+
 
 def command_to_dict(command):
     if isinstance(command, RouteCommand):
@@ -446,7 +456,7 @@ def validate_ai_memory(state):
                         or not state.board.in_bounds(front.get("target"))
                         or type(front.get("since_turn")) is not int
                         or not 1 <= front["since_turn"] <= state.turn_number
-                        or front.get("kind") not in {"mine", "attack", "expand", "ruin"}):
+                        or front.get("kind") not in {"mine", "attack", "expand", "ruin", "restore"}):
                     raise ValueError("Некорректный фронт ИИ.")
                 ids.add(front["id"])
         for field in ("reserve_sites",):
@@ -459,7 +469,7 @@ def validate_ai_memory(state):
             for item in memory["objectives"]:
                 if (not isinstance(item, dict) or type(item.get("front_id")) is not int
                         or item["front_id"] < 1 or not state.board.in_bounds(item.get("target"))
-                        or item.get("kind") not in {"mine", "attack", "expand", "ruin"}):
+                        or item.get("kind") not in {"mine", "attack", "expand", "ruin", "restore"}):
                     raise ValueError("Некорректная цель ИИ.")
         if "last_routes" in memory:
             if not isinstance(memory["last_routes"], (tuple, list)):
@@ -473,6 +483,15 @@ def validate_ai_memory(state):
         if "refreshed_turn" in memory and (type(memory["refreshed_turn"]) is not int
                                           or not 1 <= memory["refreshed_turn"] <= state.turn_number):
             raise ValueError("Некорректный номер обновления памяти ИИ.")
+        goal = memory.get("bank_goal")
+        if goal is not None:
+            if (not isinstance(goal, Mapping) or goal.get("kind") not in {"expand", "reinforce", "capture", "recruit", "build_fort", "build_barracks", "build_market", "build_tower"}
+                    or not state.board.in_bounds(goal.get("target"))
+                    or any(type(goal.get(key)) is not int or goal[key] < (0 if key == "have" else 1)
+                           for key in ("cost", "have", "missing"))
+                    or goal["cost"] - goal["have"] != goal["missing"]
+                    or goal.get("unit_type", "infantry") not in UNIT_TYPES):
+                raise ValueError("Некорректная конкретная цель накопления ИИ.")
 
 
 def execute_command(state, command, rules=None):
@@ -562,8 +581,13 @@ def _strategic_goals(snapshot, state, owned, budget):
             return
         target = tuple(target)
         r, c = target
-        if (not snapshot.is_passable((r, c))
-                or snapshot.owner[r][c] == snapshot.actor):
+        if not snapshot.is_passable((r, c)):
+            return
+        if kind == "restore":
+            if (not state.settings.supply_enabled or snapshot.owner[r][c] != snapshot.actor
+                    or target in state.supplied_cells(snapshot.actor)):
+                return
+        elif snapshot.owner[r][c] == snapshot.actor:
             return
         if kind == "mine" and snapshot.terrain[r][c] != MINE:
             return
@@ -600,9 +624,12 @@ def _goal_bonus(state, actor, cell, goals, *, site=False):
     best = 0
     for goal in goals:
         target = goal["target"]
-        if state.board.owner[target[0]][target[1]] == actor:
+        if (state.board.owner[target[0]][target[1]] == actor
+                and (goal["kind"] != "restore" or target in state.supplied_cells(actor))):
             continue
-        distance = abs(target[0] - cell[0]) + abs(target[1] - cell[1])
+        def distance_to(pos):
+            return goal.get("distances", {}).get(pos, abs(target[0] - pos[0]) + abs(target[1] - pos[1]))
+        distance = distance_to(cell)
         retained = goal["retained"]
         if site:
             value = max(0, 24 - distance * 3) + (12 if retained and distance <= 2 else 0)
@@ -610,7 +637,7 @@ def _goal_bonus(state, actor, cell, goals, *, site=False):
             value = 65 if retained else 35
         else:
             origins = [pos for pos in state.board.neighbors(*cell) if state.board.owner[pos[0]][pos[1]] == actor]
-            progress = min((abs(target[0] - r) + abs(target[1] - c) for r, c in origins), default=distance)
+            progress = min((distance_to((r, c)) for r, c in origins), default=distance)
             value = (15 + max(0, 12 - distance) + (15 if retained else 0)) if progress > distance else 0
         best = max(best, value)
     return best
@@ -706,6 +733,9 @@ def iter_ai_plan(position, ai_gold=None, *, actor=None, rules=None, rng=None,
         plan = AIPlan(snapshot.actor, snapshot.base_revision, (), local_rng.getstate(), memory,
                       budget.done, _gameplay_settings(snapshot.settings), snapshot.turn_number, "work_limit")
         return [] if legacy else plan
+    if not legacy and snapshot.settings.rules_version >= 2:
+        from .ai_yellow import plan_yellow
+        return (yield from plan_yellow(snapshot, simulation, budget, local_rng))
     board, actor = simulation.board, snapshot.actor
     rules, commands, routes = Rules(snapshot.settings), [], []
     engine = OrdersEngine(simulation, rules)

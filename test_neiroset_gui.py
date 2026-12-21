@@ -1141,6 +1141,8 @@ class TkIntegrationTests(unittest.TestCase):
         """Exact plain old-rules positions, without generation or initial salary."""
         settings = game.GameSettings(map_size=size, seed="old-rules-ui-repro",
                                      mountain_density=0, mine_density=0, ruin_density=0,
+                                     forest_density=0, swamp_density=0, river_density=0,
+                                     rules_version=1, supply_enabled=False, upkeep_enabled=False,
                                      start_mode="single", fog_enabled=fog,
                                      pillage_loot=pillage_loot,
                                      ai_work_budget=50000, display_speed="fast", sound_enabled=False)

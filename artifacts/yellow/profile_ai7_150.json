@@ -1,0 +1,27 @@
+{
+  "stage": 7,
+  "source": "current YELLOW150 representative half-owned",
+  "end_turn_ms": 34.724,
+  "max_next_ms": 349.238,
+  "max_slice_index": 484,
+  "slices": 1256,
+  "total_planning_ms": 17387.992,
+  "work": 50000,
+  "charged": 50000,
+  "commands": 40,
+  "command_kinds": {
+    "attack": 13,
+    "recruit": 27
+  },
+  "accepted": true,
+  "top_slices_ms": [
+    349.238,
+    348.82,
+    248.709,
+    248.438,
+    237.223,
+    235.245,
+    229.68,
+    229.451
+  ]
+}

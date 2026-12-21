@@ -1,0 +1,87 @@
+{
+  "scope": "EXACT rich150x8 incoming prepared; same20s/no cProfile",
+  "finished": true,
+  "seconds": 3.588,
+  "dispatch_seconds": 0.012,
+  "work": 11732,
+  "remaining": 38268,
+  "slices": 265,
+  "max_slice_ms": 104.892,
+  "accepted": true,
+  "stop_reason": "batch_ready",
+  "commands": [
+    [
+      "shoot",
+      [
+        57,
+        68
+      ],
+      [
+        58,
+        67
+      ]
+    ],
+    [
+      "shoot",
+      [
+        67,
+        68
+      ],
+      [
+        68,
+        67
+      ]
+    ],
+    [
+      "shoot",
+      [
+        22,
+        81
+      ],
+      [
+        22,
+        82
+      ]
+    ],
+    [
+      "build_barracks",
+      null,
+      [
+        28,
+        68
+      ]
+    ],
+    [
+      "build_fort",
+      null,
+      [
+        22,
+        81
+      ]
+    ],
+    [
+      "recruit",
+      null,
+      [
+        21,
+        81
+      ]
+    ],
+    [
+      "recruit",
+      null,
+      [
+        16,
+        82
+      ]
+    ],
+    [
+      "recruit",
+      null,
+      [
+        6,
+        82
+      ]
+    ]
+  ]
+}

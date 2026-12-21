@@ -27,7 +27,7 @@ from .ai import (iter_ai_plan, accept_plan, has_pending_plan, pending_commands,
 from .ai_turn import AITurn
 from . import persistence as saves
 from .orders import OrdersEngine
-from .panels import PanelController, StatisticsPanel, army_description
+from .panels import PanelController, StatisticsPanel, army_description, upkeep_cost_text
 from .intel import view_for, ensure_intel, refresh_intel, UNKNOWN, VISIBLE
 from .reports import forecast_attack, forecast_shot, shot_targets
 from .statistics import finalize_game
@@ -1937,7 +1937,7 @@ class StrategyGame:
                 upkeep = finance.upkeep
                 self.finance_text.set(f"Ваш следующий ход по текущей карте: доход +{finance.next_income}; "
                                       f"полевая армия {upkeep['field']}, бесплатно {upkeep['free']}; "
-                                      f"содержание {upkeep['cost']}; баланс {finance.projected_gold}; "
+                                      f"содержание: {upkeep_cost_text(upkeep)}; остаток {finance.projected_gold}; "
                                       f"вынужденные потери {upkeep['demobilize']}.")
             else:
                 self.finance_text.set("Содержание отключено в правилах этой партии.")
@@ -2333,6 +2333,8 @@ class StrategyGame:
             self.status_lbl.config(text=(result.reason or "Приказ выполнен.") if details_allowed else "Приказ выполнен.")
         elif any(view.kind == "attack" for view in permitted):
             self.status_lbl.config(text="Бой в известной области.")
+        elif any(view.kind == "shoot" for view in permitted):
+            self.status_lbl.config(text="Обстрел в известной области.")
         elif any(view.kind == "enemy_spotted" for view in permitted):
             self.status_lbl.config(text="Замечен противник.")
         visible_effect = False
@@ -2341,7 +2343,7 @@ class StrategyGame:
                 if view.cell is None:
                     continue
                 labels = {"capture": "Захват!", "recruit": "+1", "move": "Переброска",
-                          "attack": "Бой", "build": "Постройка", "reward": "Награда", "spy": "Разведка"}
+                          "attack": "Бой", "shoot": "Обстрел", "build": "Постройка", "reward": "Награда", "spy": "Разведка"}
                 text = labels.get(view.kind)
                 if text:
                     visible_effect = self.add_float_text(*view.cell, text) or visible_effect
@@ -2628,8 +2630,8 @@ class StrategyGame:
             upkeep = finance.upkeep
             if upkeep["demobilize"]:
                 if not messagebox.askyesno("Прогноз следующего вашего хода",
-                        f"По текущей карте: доход +{finance.next_income}; содержание {upkeep['cost']}; "
-                        f"баланс {finance.projected_gold}.\nВынужденная демобилизация: {upkeep['demobilize']} воинов.\n"
+                        f"По текущей карте: доход +{finance.next_income}; содержание: {upkeep_cost_text(upkeep)}; "
+                        f"остаток {finance.projected_gold}.\nВынужденная демобилизация: {upkeep['demobilize']} воинов.\n"
                         "Обстановка может измениться до вашего хода. Завершить ход?", parent=self.root):
                     return
         self._finish_actor()

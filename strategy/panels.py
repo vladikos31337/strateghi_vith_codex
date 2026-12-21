@@ -15,6 +15,12 @@ from .rendering import BUILDING_NAMES
 UNIT_NAMES = {"infantry": "Пехота", "cavalry": "Конница", "archer": "Лучники", "artillery": "Полевая артиллерия"}
 
 
+def upkeep_cost_text(quote):
+    if quote["demobilize"]:
+        return f"нужно {quote['cost']}; после сокращения к оплате {quote['final_cost']}"
+    return f"к оплате {quote['final_cost']}"
+
+
 def unit_name_to_key(value):
     return next((kind for kind, title in UNIT_NAMES.items() if title == value), value)
 
@@ -676,7 +682,7 @@ class PanelController:
             self.inspector_text.set(self.inspector_text.get() +
                 f"\nПосле найма: следующий доход +{hire_upkeep['next_income']}; "
                 f"полевая армия {hire_upkeep['field']}, бесплатно {hire_upkeep['free']}; "
-                f"содержание {hire_upkeep['cost']}; баланс {hire_upkeep['gold_after']}; "
+                f"содержание: {upkeep_cost_text(hire_upkeep)}; остаток {hire_upkeep['gold_after']}; "
                 f"вынужденные потери {hire_upkeep['demobilize']}.")
         if getattr(report, "ruin", None):
             self.inspector_text.set(self.inspector_text.get() + "\nРуины: " +
@@ -809,7 +815,7 @@ class PanelController:
             self.economy_text.set(self.economy_text.get() +
                 f"\n\nПрогноз содержания: все воины {upkeep['troops']}, полевая армия {upkeep['field']}.\n"
                 f"Бесплатный предел: {upkeep['free']} (базовый доход для льготы {upkeep['eligible_base']}).\n"
-                f"Содержание: {upkeep['cost']}; после возможных потерь: {upkeep['final_cost']}.\n"
+                f"Содержание: {upkeep_cost_text(upkeep)}.\n"
                 f"Вынужденная демобилизация: {upkeep['demobilize']}. Баланс: {upkeep['gold_after']}.")
         self.economy_text.set(self.economy_text.get() +
                              f"\nВозвраты найма: {report.refunds_received}; чистые расходы: {report.net_spent}.")

@@ -110,6 +110,9 @@ class GameSettings:
     ai_personality: str = "balanced"
     ai_work_budget: int = 50000
     ai_max_fronts: int = 3
+    ai_attention_sites: int = 96
+    ai_market_payback_turns: int = 4
+    ai_bank_horizon: int = 4
     display_speed: str = "normal"
     sound_enabled: bool = True
 
@@ -138,6 +141,8 @@ class GameSettings:
             "generator_version": (1, 1000000), "save_version": (1, 1000000),
             "ai_work_budget": (1, 100000000),
             "ai_max_fronts": (1, 8),
+            "ai_attention_sites": (8, 2048), "ai_market_payback_turns": (1, 50),
+            "ai_bank_horizon": (1, 50),
         }
         for field, (low, high) in bounds.items():
             value = getattr(self, field)

@@ -11,6 +11,7 @@ import unittest
 import tempfile
 import copy
 import threading
+import random
 from pathlib import Path
 from dataclasses import replace
 from collections import deque
@@ -19,6 +20,7 @@ from unittest.mock import patch
 
 import neiroset as game
 import strategy.ui as ui_module
+import strategy.ai as ai_module
 from strategy import persistence as saves
 
 
@@ -1122,6 +1124,238 @@ class TkIntegrationTests(unittest.TestCase):
             time.sleep(.002)
         self.assertFalse(self.app.ai_busy)
 
+    def old_rules_bot_fixture(self, size, *, gold, owned, enemies,
+                              personality="economist", fog=False, pillage_loot=0):
+        """Exact plain old-rules positions, without generation or initial salary."""
+        settings = game.GameSettings(map_size=size, seed="old-rules-ui-repro",
+                                     mountain_density=0, mine_density=0, ruin_density=0,
+                                     start_mode="single", fog_enabled=fog,
+                                     pillage_loot=pillage_loot,
+                                     ai_work_budget=50000, display_speed="fast", sound_enabled=False)
+        board = game.BoardModel(settings=settings, faction_ids=(0, "bot"))
+        for owner, cells in ((0, enemies), ("bot", owned)):
+            for cell, power in cells.items():
+                board.set_owner(*cell, owner)
+                board.set_power(*cell, power)
+        board.starts = {0: next(iter(enemies)), "bot": next(iter(owned))}
+        board.start_cells = {who: (cell,) for who, cell in board.starts.items()}
+        factions = [game.Faction(0, "Человек", "human", gold=7, start=board.starts[0]),
+                    game.Faction("bot", "ИИ", "bot", gold=gold, difficulty="tactician",
+                                 personality=personality, start=board.starts["bot"])]
+        state = game.GameState(board, factions=factions, current_index=1,
+                               rng_ai=random.Random(17))
+        from strategy.statistics import ensure_stats
+        ensure_stats(state)
+        self.app.autosave_enabled = False
+        return state
+
+    def test_bot_replans_newly_discovered_expansion_in_same_own_turn(self):
+        state = self.old_rules_bot_fixture(32, gold=90, owned={(3, 3): 3},
+                                          enemies={(31, 31): 3}, fog=True)
+        accepted = []
+        real_accept = ai_module.accept_plan
+
+        def accept(current, plan):
+            result = real_accept(current, plan)
+            if result:
+                accepted.append((current.current_actor, current.turn_number, plan.work_done))
+            return result
+
+        with patch.object(ai_module, "accept_plan", side_effect=accept):
+            self.assertTrue(self.app._install_loaded(saves.LoadedGame(state, {"viewer_id": 0})))
+            self.wait_ai_turn()
+        self.assertGreaterEqual(len(accepted), 2, "Newly explored land needs a fresh same-turn snapshot")
+        self.assertTrue(all(actor == "bot" and turn == 1 for actor, turn, _ in accepted))
+        self.assertEqual(self.app.board.count_cells("bot"), 31)
+        self.assertEqual(sum(event.kind == "capture" and event.actor == "bot"
+                             for event in state.events), 30)
+        self.assertEqual((state.current_actor, state.turn_number, state.factions[0].gold), (0, 2, 8))
+        self.assertEqual(state.factions["bot"].gold, 0)
+        self.assertLessEqual(sum(work for _, _, work in accepted), state.settings.ai_work_budget)
+        self.assertIsNone(self.app._ai_after)
+
+    def test_bot_concentrates_two_routes_then_attacks_without_gold(self):
+        state = self.old_rules_bot_fixture(12, gold=0,
+                                          owned={(3, 1): 3, (3, 2): 3, (3, 3): 3},
+                                          enemies={(3, 4): 5, (11, 11): 3},
+                                          personality="aggressor")
+        commands, combats, markers, marker_after = [], [], [time.monotonic()], [None]
+        real_execute = ui_module.execute_command
+
+        def execute(current, command, **kwargs):
+            result = real_execute(current, command, **kwargs)
+            commands.append((command.kind, command.source, command.target,
+                             getattr(command, "amount", None), result.ok))
+            if command.kind == "attack" and result.combat is not None:
+                combat = result.combat
+                combats.append((combat.attacker_before, combat.committed,
+                                combat.defender_before, combat.captured))
+            return result
+
+        def marker():
+            markers.append(time.monotonic())
+            if self.app.ai_busy:
+                marker_after[0] = self.root.after(5, marker)
+
+        try:
+            with patch.object(ui_module, "execute_command", side_effect=execute):
+                self.assertTrue(self.app._install_loaded(saves.LoadedGame(state, {"viewer_id": 0})))
+                marker()
+                self.wait_ai_turn()
+        finally:
+            if marker_after[0] is not None:
+                self.root.after_cancel(marker_after[0])
+        self.assertTrue(all(command[-1] for command in commands), commands)
+        self.assertGreaterEqual(sum(command[0] == "route" for command in commands), 2, commands)
+        self.assertTrue(any(kind == "attack" and target == (3, 4)
+                            for kind, _, target, _, _ in commands), commands)
+        attack_index = next(i for i, command in enumerate(commands) if command[0] == "attack")
+        self.assertGreaterEqual(sum(command[0] == "route" for command in commands[:attack_index]), 2, commands)
+        self.assertEqual(combats[0], (7, 6, 5, True))
+        self.assertFalse(any(command[0] == "recruit" for command in commands[:attack_index]))
+        self.assertEqual(self.app.board.owner[3][4], "bot")
+        self.assertEqual([self.app.board.power[3][column] for column in range(1, 5)], [1, 1, 1, 1])
+        self.assertEqual((state.current_actor, state.turn_number, state.factions["bot"].gold), (0, 2, 0))
+        self.assertFalse(self.app.orders.active)
+        self.assertGreater(len(markers), 2)
+        self.assertLess(max(b - a for a, b in zip(markers, markers[1:])), .5)
+
+    def test_bot_spends_only_legitimate_pillage_income_after_concentration(self):
+        state = self.old_rules_bot_fixture(12, gold=0,
+                                          owned={(3, 1): 3, (3, 2): 3, (3, 3): 3},
+                                          enemies={(3, 4): 5, (11, 11): 3},
+                                          personality="aggressor", pillage_loot=5)
+        self.assertTrue(self.app._install_loaded(saves.LoadedGame(state, {"viewer_id": 0})))
+        self.wait_ai_turn()
+        self.assertEqual(self.app.board.owner[3][4], "bot")
+        rewards = [event for event in state.events if event.actor == "bot" and event.kind == "reward"]
+        self.assertEqual([(event.payload["reward_kind"], event.payload["amount"]) for event in rewards],
+                         [("pillage", 5)])
+        self.assertEqual(sum(event.kind == "capture" and event.actor == "bot" for event in state.events), 1)
+        self.assertEqual(state.factions["bot"].gold, 2)
+        self.assertFalse(any(event.kind == "recruit" and event.actor == "bot" for event in state.events))
+
+    def test_bot_midturn_checkpoint_keeps_remaining_work_queue_and_rng(self):
+        state = self.old_rules_bot_fixture(32, gold=90, owned={(3, 3): 3},
+                                          enemies={(31, 31): 3}, fog=True)
+        # Stop on the accepted-queue boundary, before its first command. This
+        # is the data boundary a future pause UI will save, not a finished turn.
+        with patch.object(self.app, "_schedule_ai_run"):
+            self.assertTrue(self.app._install_loaded(saves.LoadedGame(state, {"viewer_id": 0})))
+            deadline = time.monotonic() + 4
+            while "pending_plan" not in state.ai_memory.get("bot", {}) and time.monotonic() < deadline:
+                self.root.update()
+                time.sleep(.002)
+        self.app._cancel_after("_ai_after")
+        context = state.ai_memory["bot"]["turn_context"]
+        self.assertGreater(context["spent"], 0)
+        self.assertLess(context["remaining"], context["initial"])
+        self.assertEqual(context["spent"] + context["remaining"], context["initial"])
+        self.assertEqual(state.ai_memory["bot"]["pending_plan"]["cursor"], 0)
+        remaining, rng = context["remaining"], state.rng_ai.getstate()
+        path = self.app.save_dir / "bot-ownturn-checkpoint.json"
+        saves.save_game(path, state, self.app._presentation())
+        loaded = saves.load_game(path).state
+        self.assertEqual(loaded.ai_memory["bot"]["turn_context"]["remaining"], remaining)
+        self.assertEqual(loaded.ai_memory["bot"]["pending_plan"]["cursor"], 0)
+        self.assertEqual(loaded.rng_ai.getstate(), rng)
+
+        self.app._resume_bot()
+        self.wait_ai_turn()
+        uninterrupted = saves.dumps_game(self.app.state)
+        self.assertTrue(self.app.load_game(path))
+        self.assertEqual(self.app.state.ai_memory["bot"]["turn_context"]["remaining"], remaining)
+        self.assertEqual(self.app.state.rng_ai.getstate(), rng)
+        self.assertEqual((self.app.actor, self.app.state.turn_number,
+                          self.app.state.factions["bot"].gold), ("bot", 1, 90))
+        self.wait_ai_turn()
+        self.assertEqual(saves.dumps_game(self.app.state), uninterrupted)
+
+    def test_discarded_planner_work_is_not_refunded_or_committed_to_rng(self):
+        state = self.old_rules_bot_fixture(32, gold=90, owned={(3, 3): 3},
+                                          enemies={(31, 31): 3}, fog=True)
+        self.assertTrue(self.app._install_loaded(saves.LoadedGame(state, {"viewer_id": 0})))
+        generation, token, serial = self.app._generation, self.app._ai_turn_token, self.app._planning_serial
+        rng = state.rng_ai.getstate()
+        for _ in range(50):
+            self.app._cancel_after("_ai_after")
+            self.app._plan_ai_step(generation, token, serial)
+            if state.ai_memory["bot"]["turn_context"]["spent"]:
+                break
+        context = state.ai_memory["bot"]["turn_context"]
+        spent, remaining = context["spent"], context["remaining"]
+        self.assertGreater(spent, 0)
+        self.assertIsNotNone(self.app._planner)
+        state.touch()  # A log/cursor-style revision change is not new intelligence.
+        self.app._cancel_after("_ai_after")
+        self.app._plan_ai_step(generation, token, serial)
+        self.assertGreater(self.app._planning_serial, serial)
+        self.assertGreaterEqual(context["spent"], spent)
+        self.assertLessEqual(context["remaining"], remaining)
+        self.assertEqual(context["spent"] + context["remaining"], context["initial"])
+        self.assertEqual(state.rng_ai.getstate(), rng)
+        self.app.reset_game(64)
+        self.app._plan_ai_step(generation, token, serial)
+        self.assertFalse(self.app.ai_busy)
+        self.assertEqual(state.rng_ai.getstate(), rng)
+
+    def test_bot_boundary_save_blocks_plan_command_and_order_callbacks(self):
+        state = self.old_rules_bot_fixture(32, gold=90, owned={(3, 3): 3},
+                                          enemies={(31, 31): 3}, fog=True)
+        with patch.object(self.app, "_schedule_ai_run"):
+            self.assertTrue(self.app._install_loaded(saves.LoadedGame(state, {"viewer_id": 0})))
+            deadline = time.monotonic() + 4
+            while "pending_plan" not in state.ai_memory.get("bot", {}) and time.monotonic() < deadline:
+                self.root.update()
+                time.sleep(.002)
+        self.app._cancel_after("_ai_after")
+        self.assertIn("pending_plan", state.ai_memory["bot"])
+        self.app.autosave_enabled = True
+        started, release = threading.Event(), threading.Event()
+        frozen, resumptions = [], []
+        real_save = self.app._autosaves.save
+        real_begin = self.app._begin_actor
+
+        def delayed(current, presentation):
+            frozen.append(saves.dumps_game(current, presentation))
+            started.set()
+            if not release.wait(5):
+                raise TimeoutError("Test did not release its own save worker")
+            frozen.append(saves.dumps_game(current, presentation))
+            return real_save(current, presentation)
+
+        def begin():
+            previous = (self.app._ai_after, self.app._orders_after)
+            real_begin()
+            resumptions.append((previous, set(self.root.tk.call("after", "info"))))
+
+        try:
+            with patch.object(self.app._autosaves, "save", side_effect=delayed), \
+                    patch.object(self.app, "_begin_actor", side_effect=begin):
+                self.assertTrue(self.app._save_autosave())
+                self.assertTrue(started.wait(2))
+                before = saves.dumps_game(state)
+                self.app._plan_ai_step(self.app._generation)
+                self.app._cancel_after("_ai_after")
+                self.app._run_ai_step(generation=self.app._generation)
+                self.app._cancel_after("_ai_after")
+                self.app._orders_tick(self.app._generation, state)
+                # Leave blocked callbacks queued: completion must replace them,
+                # rather than run a second loop alongside the resumed session.
+                self.app._run_ai_step(generation=self.app._generation)
+                self.pump(.04)
+                self.assertEqual(saves.dumps_game(state), before)
+                release.set()
+                self.wait_autosave()
+                self.wait_ai_turn()
+        finally:
+            release.set()
+        self.assertGreaterEqual(len(frozen), 2)
+        self.assertEqual(frozen[0], frozen[1])
+        self.assertTrue(any(any(item is not None for item in previous) for previous, _ in resumptions))
+        for previous, remaining in resumptions:
+            self.assertTrue(all(item is None or item not in remaining for item in previous))
+
     def test_normal_and_fast_display_produce_identical_world_rng_and_events(self):
         snapshots = []
         self.app.autosave_enabled = False
@@ -1197,7 +1431,7 @@ class TkIntegrationTests(unittest.TestCase):
         self.app.board.set_power(last, last, 1)
         self.app.ai_gold = 0
         self.app.set_display_options(speed="fast", sound=False)
-        with patch.object(ui_module, "accept_plan", wraps=ui_module.accept_plan) as accept:
+        with patch.object(ai_module, "accept_plan", wraps=ai_module.accept_plan) as accept:
             self.end_turn()
             self.wait_ai_turn()
             self.assertEqual(accept.call_count, 1)
@@ -1221,8 +1455,8 @@ class TkIntegrationTests(unittest.TestCase):
             for _ in range(1000):
                 yield None
             raise AssertionError("This test must restart before accepting a plan")
-        with patch.object(ui_module, "iter_ai_plan", side_effect=delayed), \
-                patch.object(ui_module, "accept_plan", wraps=ui_module.accept_plan) as accept:
+        with patch.object(ai_module, "iter_ai_plan", side_effect=delayed), \
+                patch.object(ai_module, "accept_plan", wraps=ai_module.accept_plan) as accept:
             self.end_turn()
             generation, token, serial = self.app._generation, self.app._ai_turn_token, self.app._planning_serial
             rng = self.app.state.rng_ai.getstate()
@@ -1245,8 +1479,10 @@ class TkIntegrationTests(unittest.TestCase):
         board.set_owner(10, 13, game.PLAYER)
         board.set_power(10, 13, 2)
         self.app.set_display_options(speed="fast", sound=False)
-        self.end_turn()
+        self.assertTrue(self.app.rules.end_turn(self.app.state).ok)
+        self.app._begin_actor()
         self.app._cancel_after("_ai_after")
+        self.app._discard_planner("scripted_queue")
         starting_gold = self.app.ai_gold
         base = plan_ai_actions(self.app.state)
         route = RouteCommand(actor=game.AI, source=(10, 10), target=(10, 12), amount=5,
@@ -1259,9 +1495,13 @@ class TkIntegrationTests(unittest.TestCase):
         self.assertEqual(self.app.state.ai_memory[game.AI]["pending_plan"]["cursor"], 1)
         self.app._cancel_after("_orders_after")
         self.app._orders_tick(self.app._generation, self.app.state)
+        # This accepted script is the final plan of an exhausted computation
+        # budget. Resume its exact cursor/N without creating a later new plan.
+        context = self.app._turn_controller().context
+        context["spent"], context["remaining"] = context["initial"], 0
         path = self.app.save_dir / "pending-bot-route.json"
         saves.save_game(path, self.app.state, self.app._presentation())
-        with patch.object(ui_module, "iter_ai_plan", side_effect=AssertionError("Must resume pending queue")):
+        with patch.object(ai_module, "iter_ai_plan", side_effect=AssertionError("Must resume pending queue")):
             self.assertTrue(self.app.load_game(path))
             self.wait_ai_turn()
         self.assertEqual((self.app.board.power[10][10], self.app.board.power[10][11],
@@ -1291,7 +1531,7 @@ class TkIntegrationTests(unittest.TestCase):
         self.app._view()
         self.root.update_idletasks()
         markers, accepted, timed_out = [time.monotonic()], [], []
-        real_accept = ui_module.accept_plan
+        real_accept = ai_module.accept_plan
         def accept(state, plan):
             result = real_accept(state, plan)
             accepted.append((result, plan.work_done))
@@ -1304,7 +1544,7 @@ class TkIntegrationTests(unittest.TestCase):
             timed_out.append(True)
             self.app.reset_game(64)
         started = time.monotonic()
-        with patch.object(ui_module, "accept_plan", side_effect=accept):
+        with patch.object(ai_module, "accept_plan", side_effect=accept):
             self.end_turn()
             self.app._cancel_after("_ai_after")
             self.app._plan_ai_step(self.app._generation)

@@ -1,0 +1,479 @@
+{
+  "runner_version": 2,
+  "runner_sha256": "bb0fe6cce07d38ab957bcb6dd07e5b4fd0f804cf282b92b1c7547dc439d8f59b",
+  "started_utc": "2026-12-21T02:35:34.856702+00:00",
+  "status": "complete",
+  "label": "FIXED_WIP_SMOKE",
+  "source": {
+    "root": "C:\\Users\\vlad\\Desktop\\Войно tkinter",
+    "declared_commit": null,
+    "files_sha256": {
+      "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+      "strategy/ai.py": "049f9557a982b2bf346d6e7e370ea76b055758db96dc401c4a6fa1f5c66614b0",
+      "strategy/ai_turn.py": "90b0080b9f41991351250c69665b7bf6a8fb65fa28f8445d60813a6b73ec99aa",
+      "strategy/camera.py": "f0b256d747b5b626a1e5d6b4093d2e35031f8e2bc3167f1f47d94247d106397e",
+      "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+      "strategy/intel.py": "be50023ee92724b788ae25c1e85b381bebfef79bb0ddd355178fcd56d45815cc",
+      "strategy/model.py": "d5a5a625cfd4c55c03815c746fd4b94ff82d25f87d7edb694748090e22651f75",
+      "strategy/orders.py": "168e67066a538fb446f284430bdde721197270692620f2aeb9eaedf1e5eb62bf",
+      "strategy/panels.py": "160fa9e0c7fbcb9c2457559553d0f033285efd83aee72083e24380af930c4032",
+      "strategy/persistence.py": "81a9ab127e9074171bd4d76f14743f633531558dfed7248960aa0d93e87d8601",
+      "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+      "strategy/rendering.py": "99a778306b0a6e5509a78dcc3746a5e7012c5b2b9f3343ca0619d1bf6703fea8",
+      "strategy/reports.py": "62a7843c380b9bff115d4364068c5067be0bcc4e1391c53b14653aa97ff79526",
+      "strategy/rules.py": "0ead44e8137b5a8628f9a2112050e31fa1c998a281f468bd3ab111c0e35ab8f1",
+      "strategy/scenarios.py": "01c73fb37782521e0628ca674584bfc541b03f9c35df991bcd6a7cb2620a77e3",
+      "strategy/settings.py": "d2d6ac0678ec003dca3b2fe2bcb9ae8e8b348ea6de3d2e9ddf54e551eef33b34",
+      "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+      "strategy/ui.py": "00ef260edc693a173b76a2c882813899e37cb3f0c55f4927339daa92fd7b8f0a",
+      "neiroset.py": "d23709c1a60282a004ae2cfde02bf5e194973d1ad4bc3d392bb7d1d68941ddbf"
+    },
+    "tree_sha256": "7edb89314dcc36d15a87e124acd4f5bc6b5cee586765c9d15d441ecc33bc2af2"
+  },
+  "command": [
+    "tools/yellow_ai_behavior.py",
+    "--source-root",
+    ".",
+    "--label",
+    "FIXED_WIP_SMOKE",
+    "--controller",
+    "domain",
+    "--sizes",
+    "8",
+    "--seeds",
+    "101",
+    "--own-turns",
+    "1",
+    "--factions",
+    "2",
+    "--work-budget",
+    "50000",
+    "--output",
+    "artifacts/yellow_runner_domain_smoke.json"
+  ],
+  "environment": {
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.22631-SP0"
+  },
+  "matrix": {
+    "sizes": [
+      8
+    ],
+    "seeds": [
+      101
+    ],
+    "own_turns": 1,
+    "factions": 2,
+    "work_budget_per_own_turn": 50000
+  },
+  "controller": "domain",
+  "definitions": {
+    "field_army": "Total warriors above minimum1 per owned cell; not a new game rule.",
+    "first_observed_enemy": "Initial FactionView or actual enemy_spotted event; diagnostic observer only.",
+    "first_orthogonal_front_contact": "Actual passable orthogonal foreign-neighbor ownership.",
+    "income": "base_income unsuppressed via shared board helper; effective_income cached actual next rate.",
+    "idling": "Separate no-primary-actions and no-expansion/attack flags; recruitment is not expansion.",
+    "decisions": "No GUI, timers, animation RNG or wall-clock cutoff. Production shared whole-own-turn driver, persisted common budget."
+  },
+  "cases": [
+    {
+      "id": "campaign_8_seed_101",
+      "settings": {
+        "map_size": 8,
+        "capture_cost": 3,
+        "recruit_cost": 2,
+        "plain_income": 1,
+        "mine_income": 3,
+        "initial_gold": 6,
+        "initial_power": 3,
+        "unit_type": "infantry",
+        "min_garrison": 1,
+        "mountain_density": 0.09375,
+        "mine_density": 0.0625,
+        "start_clear_radius": 2,
+        "min_start_distance": 1,
+        "start_mode": "single",
+        "district_size": 4,
+        "start_mine_count": 2,
+        "resource_radius": 6,
+        "ruin_density": 0.01,
+        "ruin_gold": 5,
+        "ruin_reinforcements": 2,
+        "ruin_intel_radius": 1,
+        "pillage_loot": 5,
+        "pillage_turns": 3,
+        "tower_cost": 6,
+        "tower_radius": 3,
+        "base_vision_radius": 2,
+        "fog_enabled": true,
+        "spy_cost": 4,
+        "spy_radius": 1,
+        "seed": 101,
+        "rules_version": 1,
+        "generator_version": 3,
+        "save_version": 1,
+        "ai_difficulty": "tactician",
+        "ai_personality": "balanced",
+        "ai_work_budget": 50000,
+        "ai_max_fronts": 3,
+        "display_speed": "fast",
+        "sound_enabled": false
+      },
+      "factions": [
+        {
+          "id": 1,
+          "name": "Bot 1",
+          "controller": "bot",
+          "gold": 6,
+          "difficulty": "tactician",
+          "personality": "balanced",
+          "start": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Bot 2",
+          "controller": "bot",
+          "gold": 6,
+          "difficulty": "tactician",
+          "personality": "balanced",
+          "start": [
+            7,
+            7
+          ]
+        }
+      ],
+      "initial_world_sha256": "d52bfe8269d3a584dc37d9992fc7945becab423ffedf062f311b8f88a2721fb1",
+      "initial_ai_rng_sha256": "d89dae3825bcd7b769025f09fd360fac6096c31b493d77a53aabebc8b6a9c12a",
+      "initial_world_rng_sha256": "0a0dbefe2daabaeda3ce0f0315470408ab7c1098d17ec6b11c8abdf3952a8e7c",
+      "starting_positions": [
+        {
+          "actor": 1,
+          "cell": [
+            0,
+            0
+          ]
+        },
+        {
+          "actor": 2,
+          "cell": [
+            7,
+            7
+          ]
+        }
+      ],
+      "turns": [
+        {
+          "actor": 1,
+          "own_turn": 1,
+          "global_turn": 1,
+          "round": 1,
+          "before": {
+            "actor": 1,
+            "area": 1,
+            "mines": 0,
+            "base_income": 1,
+            "effective_income": 1,
+            "gold": 6,
+            "troops": 3,
+            "field_army": 2,
+            "army_cells_above_garrison": 1,
+            "max_stack": 3,
+            "neutral_frontier_cells": 2,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 2
+          },
+          "after_actions": {
+            "actor": 1,
+            "area": 3,
+            "mines": 0,
+            "base_income": 3,
+            "effective_income": 3,
+            "gold": 0,
+            "troops": 5,
+            "field_army": 2,
+            "army_cells_above_garrison": 1,
+            "max_stack": 3,
+            "neutral_frontier_cells": 4,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 0
+          },
+          "plans": [
+            {
+              "planning_seconds": null,
+              "whole_turn_seconds": 0.004059,
+              "work": 35,
+              "remaining_work": 49965,
+              "budget": 50000,
+              "yields": 2,
+              "passes": 2,
+              "planned_commands": null,
+              "attempted_commands": 2,
+              "failures": [],
+              "rejected_commands": [],
+              "route_step_batches": null,
+              "observed_stop_reason": "save_goal",
+              "end_turn_committed": true,
+              "ledger": {
+                "version": 1,
+                "actor": 1,
+                "turn_number": 1,
+                "configured_limit": 50000,
+                "legacy_budget_unknown": false,
+                "initial": 50000,
+                "remaining": 49965,
+                "spent": 35,
+                "passes_started": 2,
+                "passes_finished": 2,
+                "commands_attempted": 2,
+                "progress_batches": 1,
+                "status": "finished",
+                "stop_reason": "save_goal",
+                "accepted_signature": "980c737abacfa4a76bd44f4007150a69e8ff551db07d45cd6f65a64b9b5e2706",
+                "accepted_commands": 0,
+                "last_plan_signature": "980c737abacfa4a76bd44f4007150a69e8ff551db07d45cd6f65a64b9b5e2706",
+                "last_plan_stop_reason": "save_goal",
+                "settled_signatures": [
+                  "e81952100f134981064dea648886fffe48139cce961a2369b5c6c253d1f8e00c",
+                  "980c737abacfa4a76bd44f4007150a69e8ff551db07d45cd6f65a64b9b5e2706"
+                ],
+                "end_committed": true
+              }
+            }
+          ],
+          "actions": {
+            "attack": 0,
+            "build": 0,
+            "capture": 2,
+            "move": 0,
+            "recruit": 0,
+            "spy": 0
+          },
+          "neutral_captures": 2,
+          "attacks": 0,
+          "enemy_captures": 0,
+          "gold_spent_actions": 6,
+          "gold_rewards": 0,
+          "idle_no_actions": false,
+          "idle_no_expansion_or_attack": false,
+          "end_turn_calls": 1,
+          "area_delta": 2,
+          "wallet_accounting_exact": true,
+          "diagnostic_extra_snapshot_same_turn": false,
+          "after_transition_global_turn": 2,
+          "after_transition_actor": 2
+        },
+        {
+          "actor": 2,
+          "own_turn": 1,
+          "global_turn": 2,
+          "round": 1,
+          "before": {
+            "actor": 2,
+            "area": 1,
+            "mines": 0,
+            "base_income": 1,
+            "effective_income": 1,
+            "gold": 7,
+            "troops": 3,
+            "field_army": 2,
+            "army_cells_above_garrison": 1,
+            "max_stack": 3,
+            "neutral_frontier_cells": 2,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 2
+          },
+          "after_actions": {
+            "actor": 2,
+            "area": 3,
+            "mines": 0,
+            "base_income": 3,
+            "effective_income": 3,
+            "gold": 1,
+            "troops": 5,
+            "field_army": 2,
+            "army_cells_above_garrison": 1,
+            "max_stack": 3,
+            "neutral_frontier_cells": 3,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 0
+          },
+          "plans": [
+            {
+              "planning_seconds": null,
+              "whole_turn_seconds": 0.003528,
+              "work": 32,
+              "remaining_work": 49968,
+              "budget": 50000,
+              "yields": 2,
+              "passes": 2,
+              "planned_commands": null,
+              "attempted_commands": 2,
+              "failures": [],
+              "rejected_commands": [],
+              "route_step_batches": null,
+              "observed_stop_reason": "save_goal",
+              "end_turn_committed": true,
+              "ledger": {
+                "version": 1,
+                "actor": 2,
+                "turn_number": 2,
+                "configured_limit": 50000,
+                "legacy_budget_unknown": false,
+                "initial": 50000,
+                "remaining": 49968,
+                "spent": 32,
+                "passes_started": 2,
+                "passes_finished": 2,
+                "commands_attempted": 2,
+                "progress_batches": 1,
+                "status": "finished",
+                "stop_reason": "save_goal",
+                "accepted_signature": "d55fe591ef6b6764df814bc81a4b7720274d76fd057ad8b8ebc475b51a50aa3e",
+                "accepted_commands": 0,
+                "last_plan_signature": "d55fe591ef6b6764df814bc81a4b7720274d76fd057ad8b8ebc475b51a50aa3e",
+                "last_plan_stop_reason": "save_goal",
+                "settled_signatures": [
+                  "31918d15662674fd357f7940cbc928bbf26477d523574bedf46aea5f067bb661",
+                  "d55fe591ef6b6764df814bc81a4b7720274d76fd057ad8b8ebc475b51a50aa3e"
+                ],
+                "end_committed": true
+              }
+            }
+          ],
+          "actions": {
+            "attack": 0,
+            "build": 0,
+            "capture": 2,
+            "move": 0,
+            "recruit": 0,
+            "spy": 0
+          },
+          "neutral_captures": 2,
+          "attacks": 0,
+          "enemy_captures": 0,
+          "gold_spent_actions": 6,
+          "gold_rewards": 0,
+          "idle_no_actions": false,
+          "idle_no_expansion_or_attack": false,
+          "end_turn_calls": 1,
+          "area_delta": 2,
+          "wallet_accounting_exact": true,
+          "diagnostic_extra_snapshot_same_turn": false,
+          "after_transition_global_turn": 3,
+          "after_transition_actor": 1
+        }
+      ],
+      "status": "complete",
+      "termination_reason": "own_turn_horizon",
+      "size": 8,
+      "seed": 101,
+      "sample": "source-default-generated",
+      "policy": "shared_domain_whole_own_turn",
+      "contacts": {
+        "first_battle": null,
+        "sides": [
+          {
+            "actor": 1,
+            "first_observed_enemy": null,
+            "first_orthogonal_front_contact": null,
+            "first_battle": null
+          },
+          {
+            "actor": 2,
+            "first_observed_enemy": null,
+            "first_orthogonal_front_contact": null,
+            "first_battle": null
+          }
+        ]
+      },
+      "completed_own_turns": [
+        {
+          "actor": 1,
+          "count": 1
+        },
+        {
+          "actor": 2,
+          "count": 1
+        }
+      ],
+      "elapsed_seconds": 0.013,
+      "winner": null,
+      "at_stop": [
+        {
+          "actor": 1,
+          "area": 3,
+          "mines": 0,
+          "base_income": 3,
+          "effective_income": 3,
+          "gold": 3,
+          "troops": 5,
+          "field_army": 2,
+          "army_cells_above_garrison": 1,
+          "max_stack": 3,
+          "neutral_frontier_cells": 4,
+          "enemy_frontier_cells": 0,
+          "affordable_neutral_frontier": 4
+        },
+        {
+          "actor": 2,
+          "area": 3,
+          "mines": 0,
+          "base_income": 3,
+          "effective_income": 3,
+          "gold": 1,
+          "troops": 5,
+          "field_army": 2,
+          "army_cells_above_garrison": 1,
+          "max_stack": 3,
+          "neutral_frontier_cells": 3,
+          "enemy_frontier_cells": 0,
+          "affordable_neutral_frontier": 0
+        }
+      ],
+      "last_own_turn_after_actions": [
+        {
+          "actor": 1,
+          "metrics": {
+            "actor": 1,
+            "area": 3,
+            "mines": 0,
+            "base_income": 3,
+            "effective_income": 3,
+            "gold": 0,
+            "troops": 5,
+            "field_army": 2,
+            "army_cells_above_garrison": 1,
+            "max_stack": 3,
+            "neutral_frontier_cells": 4,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 0
+          }
+        },
+        {
+          "actor": 2,
+          "metrics": {
+            "actor": 2,
+            "area": 3,
+            "mines": 0,
+            "base_income": 3,
+            "effective_income": 3,
+            "gold": 1,
+            "troops": 5,
+            "field_army": 2,
+            "army_cells_above_garrison": 1,
+            "max_stack": 3,
+            "neutral_frontier_cells": 3,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 0
+          }
+        }
+      ],
+      "note": "Every completed turn called end once. Horizon is after transition: the next actor may already have its next incoming income."
+    }
+  ],
+  "finished_utc": "2026-12-21T02:35:35.065101+00:00",
+  "source_unchanged": true
+}

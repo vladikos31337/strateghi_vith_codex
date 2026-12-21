@@ -24,6 +24,7 @@ from .camera import Camera
 from .rendering import MapRenderer, WorldRaster, faction_color
 from .ai import (iter_ai_plan, accept_plan, has_pending_plan, pending_commands,
                  advance_pending, clear_pending, execute_command)
+from .ai_turn import AITurn
 from . import persistence as saves
 from .orders import OrdersEngine
 from .panels import PanelController, StatisticsPanel
@@ -71,6 +72,7 @@ class StrategyGame:
         self._orders_busy = False
         self._orders_pending_ids = deque()
         self._ai_turn_token = None
+        self._ai_controller = self._ai_controller_token = None
         self._planning_serial = 0
         self._collapsed_events = 0
         self._render_flags = set()
@@ -1134,7 +1136,7 @@ class StrategyGame:
             self.check_winner()
             self._orders_busy = False
             return
-        if self._setup_dialog is not None or self._io_dialog:
+        if self._setup_dialog is not None or self._io_dialog or self.saving_active:
             self._orders_after = self.root.after(70, lambda: self._orders_tick(generation, state))
             return
         if not self._orders_pending_ids:
@@ -1258,6 +1260,9 @@ class StrategyGame:
     def _save_autosave(self):
         if not self.autosave_enabled:
             return False
+        self._cancel_after("_ai_after")
+        self._cancel_after("_orders_after")
+        self._discard_planner("save_boundary")
         if self._save_executor is None:
             self._save_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="strategy-save")
         # Shared rules have finished this turn. Until completion all persistent
@@ -1380,6 +1385,7 @@ class StrategyGame:
         except (TypeError, ValueError, AttributeError, KeyError, IndexError, OverflowError) as error:
             self.save_status.set(f"Загрузка отменена: {error}")
             return False
+        self._discard_planner("load")
         self._generation += 1
         self._detach_autosave()
         self._dismiss_handoff()
@@ -1401,6 +1407,7 @@ class StrategyGame:
         self._orders_busy = self._ai_waiting_for_orders = False
         self._orders_pending_ids.clear()
         self._ai_turn_token = None
+        self._ai_controller = self._ai_controller_token = None
         self._planning_serial += 1
         self.state, self.camera = loaded.state, camera
         self._player_views = profiles
@@ -1459,6 +1466,7 @@ class StrategyGame:
                                 personality=f.personality, gold=settings.initial_gold)
                         for f in self.state.factions.values()]
         candidate = GameState.new_game(settings=settings, factions=factions)
+        self._discard_planner("reset")
         self._generation += 1
         self._detach_autosave()
         self._dismiss_handoff()
@@ -1484,6 +1492,7 @@ class StrategyGame:
         self._orders_busy = self._ai_waiting_for_orders = False
         self._orders_pending_ids.clear()
         self._ai_turn_token = None
+        self._ai_controller = self._ai_controller_token = None
         self._planning_serial += 1
         self._collapsed_events = 0
         self._sync_display_options()
@@ -2041,40 +2050,69 @@ class StrategyGame:
             self.request_render("overlay", "orders")
             self._refresh_panels()
 
+    def _discard_planner(self, reason="stale"):
+        planner, self._planner = getattr(self, "_planner", None), None
+        if planner is not None:
+            discard = getattr(planner, "discard", None)
+            if discard is not None:
+                discard(reason)
+            else:
+                planner.close()
+
     def _valid_ai_turn(self, generation, token):
         return (generation == self._generation and token is not None
                 and token[0] is self.state and token[1] == self.actor
                 and token[2] == self.state.turn_number and self.ai_busy and not self.game_over)
 
+    def _turn_controller(self):
+        token = (self.state, self.actor, self.state.turn_number)
+        if token != self._ai_controller_token:
+            self._ai_controller = AITurn(self.state, actor=self.actor)
+            self._ai_controller_token = token
+        return self._ai_controller
+
     def _schedule_ai_run(self, delay=None):
+        self._cancel_after("_ai_after")
         generation, token = self._generation, self._ai_turn_token
         delay = self._ai_delay() if delay is None else delay
         self._ai_after = self.root.after(delay, lambda: self._run_ai_step(generation=generation, token=token))
 
     def _start_planner(self):
+        self._discard_planner()
         self._planning_serial += 1
         self._planner_revision = self.state.revision
-        self._planner = iter_ai_plan(self.state, actor=self.actor, rules=self.rules)
+        self._planner = self._turn_controller().start_planning()
         self._schedule_plan_step()
 
     def _schedule_plan_step(self):
+        self._cancel_after("_ai_after")
         generation, token, serial = self._generation, self._ai_turn_token, self._planning_serial
         self._ai_after = self.root.after(1, lambda: self._plan_ai_step(generation, token, serial))
 
     def _resume_bot(self):
         if not self._valid_ai_turn(self._generation, self._ai_turn_token):
             return
-        if self.orders.active:
+        if self._setup_dialog is not None or self._io_dialog or self.saving_active:
+            self._schedule_ai_run(80)
+            return
+        decision = self._turn_controller().next_decision()
+        if decision == "orders":
             self._ai_waiting_for_orders = True
             self._start_orders()
-        elif has_pending_plan(self.state):
+        elif decision == "execute":
             self._schedule_ai_run(1)
-        else:
+        elif decision == "plan":
             self._start_planner()
+        elif decision == "end":
+            self._finish_actor()
+        else:
+            self.check_winner()
 
     def _begin_actor(self):
         if self.saving_active:
             return
+        self._cancel_after("_ai_after")
+        self._cancel_after("_orders_after")
         if self.check_winner():
             return
         if self.state.phase == "handoff":
@@ -2126,10 +2164,13 @@ class StrategyGame:
             self._ai_waiting_for_orders = self.ai_busy
             self._start_orders()
             return
-        clear_pending(self.state)
         self._applying_action = True
         try:
-            result = self.rules.apply(self.state, Action("end_turn", self.actor))
+            if self.state.current_faction.controller == "bot":
+                result = self._turn_controller().finish(end_turn=True)
+            else:
+                clear_pending(self.state)
+                result = self.rules.apply(self.state, Action("end_turn", self.actor))
         finally:
             self._applying_action = False
         if not result.ok:
@@ -2148,21 +2189,25 @@ class StrategyGame:
         serial = self._planning_serial if serial is None else serial
         if not self._valid_ai_turn(generation, token) or serial != self._planning_serial:
             return
+        if self._planner is None:
+            return
         self._ai_after = None
-        if self._setup_dialog is not None or self._io_dialog:
+        if self._setup_dialog is not None or self._io_dialog or self.saving_active:
             self._ai_after = self.root.after(80, lambda: self._plan_ai_step(generation, token, serial))
             return
         if self.state.revision != self._planner_revision:
-            self._start_planner()
+            self._discard_planner("stale")
+            self._resume_bot()
             return
         try:
             next(self._planner)
         except StopIteration as result:
+            self._planner = None
             if (self._valid_ai_turn(generation, token) and self.state.revision == self._planner_revision
-                    and accept_plan(self.state, result.value)):
+                    and self._turn_controller().accept(result.value)):
                 self._schedule_ai_run(1)
             elif self._valid_ai_turn(generation, token):
-                self._start_planner()
+                self._resume_bot()
             return
         self._schedule_plan_step()
 
@@ -2173,7 +2218,7 @@ class StrategyGame:
         if not self._valid_ai_turn(generation, token):
             return
         self._ai_after = None
-        if self._setup_dialog is not None or self._io_dialog:
+        if self._setup_dialog is not None or self._io_dialog or self.saving_active:
             self._ai_after = self.root.after(80, lambda: self._run_ai_step(generation=generation, token=token))
             return
         if self.orders.active:
@@ -2182,13 +2227,14 @@ class StrategyGame:
             return
         commands = pending_commands(self.state)
         if not commands:
-            self._finish_actor()
+            self._resume_bot()
             return
         command = commands[0]
         self._applying_action = True
         try:
             result = execute_command(self.state, command, rules=self.rules)
             advance_pending(self.state)
+            self._turn_controller().command_done(command, result)
         finally:
             self._applying_action = False
         self._present_result(command, result)
@@ -2207,6 +2253,7 @@ class StrategyGame:
         if not terminal_lesson and winner is None:
             return False
         if not self.game_over:
+            self._discard_planner("finished")
             self.game_over = True
             self.state.phase = "finished"
             self.ai_busy = False
@@ -2235,6 +2282,8 @@ class StrategyGame:
         return True
 
     def close(self):
+        self._discard_planner("closed")
+        self._ai_controller = self._ai_controller_token = None
         self._detach_autosave()
         self._discard_pending_saves("Сохранение в очереди отменено при закрытии.")
         for name in ("_render_after", "_float_after", "_ai_after", "_pan_after", "_orders_after", "_startup_after"):

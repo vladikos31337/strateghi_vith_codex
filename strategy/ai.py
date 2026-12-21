@@ -137,6 +137,8 @@ class AIPlan:
     work_done: int
     settings_signature: dict
     turn_number: int
+    stop_reason: str = ""
+    bank_goal: dict | None = None
     revision = property(lambda self: self.base_revision)
     actions = property(lambda self: self.commands)
     memory_after = property(lambda self: self.memory)
@@ -214,6 +216,8 @@ def accept_plan(state, plan):
             or _gameplay_settings(state.settings) != plan.settings_signature):
         return False
     memory = copy.deepcopy(plan.memory)
+    if "turn_context" in state.ai_memory.get(plan.actor, {}):
+        memory["turn_context"] = state.ai_memory[plan.actor]["turn_context"]
     memory["pending_plan"] = {
         "actor": plan.actor, "turn_number": state.turn_number,
         "accepted_revision": plan.base_revision, "status": "pending" if plan.commands else "complete",
@@ -294,6 +298,9 @@ def validate_ai_memory(state):
             raise ValueError("Некорректная сторона или память ИИ.")
         if "pending_plan" in memory:
             _validate_pending(state, actor, memory["pending_plan"])
+        if "turn_context" in memory:
+            from .ai_turn import validate_turn_context
+            validate_turn_context(state, actor, memory["turn_context"])
         if "fronts" in memory:
             if not isinstance(memory["fronts"], (tuple, list)):
                 raise ValueError("Некорректный список фронтов ИИ.")
@@ -343,17 +350,28 @@ def execute_command(state, command, rules=None):
 
 
 class _Budget:
-    def __init__(self, maximum):
+    def __init__(self, maximum, progress=None):
         self.maximum, self.done = maximum, 0
+        self.progress = progress
+        if progress is not None:
+            progress.work_done = 0
 
     def take(self):
         if self.done >= self.maximum:
             return False
         self.done += 1
+        if self.progress is not None:
+            self.progress.work_done = self.done
         return True
 
     exhausted = property(lambda self: self.done >= self.maximum)
     yield_now = property(lambda self: self.done % 128 == 0)
+
+
+@dataclass
+class PlannerProgress:
+    """Public caller-owned work meter; it never mutates the planning source."""
+    work_done: int = 0
 
 
 def _path(state, source, target, budget):
@@ -383,20 +401,21 @@ WEIGHTS = {
 }
 
 
-def _enemy_pressure(board, actor, cell):
+def _enemy_pressure(board, actor, cell, ignore_enemy=None):
     return max((board.power[r][c] - 1 for r, c in board.neighbors(*cell)
-                if board.owner[r][c] is not NEUTRAL and board.owner[r][c] != actor), default=0)
+                if (r, c) != ignore_enemy and board.owner[r][c] is not NEUTRAL
+                and board.owner[r][c] != actor), default=0)
 
 
-def _desired(board, actor, cell, personality):
-    pressure = _enemy_pressure(board, actor, cell)
+def _desired(board, actor, cell, personality, ignore_enemy=None):
+    pressure = _enemy_pressure(board, actor, cell, ignore_enemy)
     important = board.terrain[cell[0]][cell[1]] == MINE or cell in board.towers
-    frontier = any(board.owner[r][c] != actor for r, c in board.neighbors(*cell))
-    # Donors obey the same desired frontier garrison as recruitment targets.
-    # Otherwise neutral-border3/1 oscillates into1/3 and back every turn.
-    guard = 3 if important or frontier else 1
+    # Neutral borders are not threats. Recipient needs and donor reserves use
+    # this SAME observed-risk rule, rather than inventing a mandatory guard3.
+    guard = 1
     if pressure:
-        guard = max(guard, pressure + (2 if personality == "defender" else 0))
+        margin = 2 if personality == "defender" else 1 if important else 0
+        guard = max(guard, pressure + margin)
     return guard
 
 
@@ -509,10 +528,12 @@ def _front_memory(snapshot, state, frontier, targets, routes, goals=()):
                               if cell not in frontier and state.board.power[cell[0]][cell[1]] > 1][:32],
                last_routes=routes, refreshed_turn=snapshot.turn_number)
     old.pop("pending_plan", None)
+    old.pop("turn_context", None)
     return old
 
 
-def iter_ai_plan(position, ai_gold=None, *, actor=None, rules=None, rng=None):
+def iter_ai_plan(position, ai_gold=None, *, actor=None, rules=None, rng=None,
+                 work_limit=None, progress=None):
     """Yield deterministic work batches, returning AIPlan (legacy board: tuples)."""
     legacy = isinstance(position, BoardModel)
     if legacy:
@@ -532,13 +553,20 @@ def iter_ai_plan(position, ai_gold=None, *, actor=None, rules=None, rng=None):
     snapshot = position if isinstance(position, AISnapshot) else AISnapshot.from_state(position, actor)
     local_rng = random.Random()
     local_rng.setstate(rng.getstate() if rng is not None else snapshot.rng_state)
-    simulation, budget = _simulation(snapshot), _Budget(snapshot.settings.ai_work_budget)
+    maximum = snapshot.settings.ai_work_budget
+    if work_limit is not None:
+        if type(work_limit) is not int or work_limit < 0:
+            raise ValueError("Planning work limit must be a nonnegative integer.")
+        maximum = min(maximum, work_limit)
+    simulation, budget = _simulation(snapshot), _Budget(maximum, progress)
     board, actor = simulation.board, snapshot.actor
     rules, commands, routes = Rules(snapshot.settings), [], []
     engine = OrdersEngine(simulation, rules)
     frontier, targets, important, owned = set(), set(), set(), []
+    needs = []
     routed_sources, routed_targets, spent_targets = set(), set(), set()
     weights, novice, scanned = WEIGHTS[snapshot.personality], snapshot.difficulty in {"novice", "easy"}, False
+    stop_reason, bank_goal = "no_useful_actions", None
     for cell in sorted(board.territories[actor]):
         if not budget.take():
             break
@@ -576,7 +604,14 @@ def iter_ai_plan(position, ai_gold=None, *, actor=None, rules=None, rng=None):
                     score = (weights["mine"] if board.terrain[r][c] == MINE else weights["expand"]) if kind == "capture" else (
                         weights["attack_mine"] if board.terrain[r][c] == MINE else weights["attack"])
                     if kind == "attack":
-                        action = Action("attack", actor, source=preview.source, target=target, options=options)
+                        guard = _desired(board, actor, preview.source, snapshot.personality, target)
+                        amount = min(engine.available(actor, preview.source),
+                                     board.power[preview.source[0]][preview.source[1]] - guard)
+                        action = Action("attack", actor, source=preview.source, target=target,
+                                        amount=amount, options=options)
+                        preview = rules.forecast(simulation, action)
+                        if not preview.ok or not preview.combat.captured:
+                            continue
                     reward = simulation.ruins.get(target)
                     if reward and not reward["used"]:
                         score += (reward["amount"] * (12 if reward["kind"] == "gold" else 16)
@@ -597,14 +632,15 @@ def iter_ai_plan(position, ai_gold=None, *, actor=None, rules=None, rng=None):
             pressure = _enemy_pressure(board, actor, cell)
             desired = _desired(board, actor, cell, snapshot.personality)
             defensive_need = desired > board.power[cell[0]][cell[1]]
-            if enemies and not defensive_need:
-                desired = max(desired, min(board.power[r][c] + 2 for r, c in enemies))
-            elif any(board.owner[r][c] != actor for r, c in adjacent) and not enemies:
-                desired = max(desired, 3)
+            attack_need = min((board.power[r][c] + 1
+                               + _desired(board, actor, cell, snapshot.personality, (r, c))
+                               for r, c in enemies), default=desired)
+            desired = max(desired, attack_need)
             deficit = desired - board.power[cell[0]][cell[1]]
             if deficit > 0:
-                score = (weights["defend"] + min(30, deficit * 2) if pressure and defensive_need
-                         else weights["defend"] * .3 if cell in important else weights["buildup"])
+                defense_score = weights["defend"] + min(30, deficit * 2) if pressure and defensive_need else 0
+                offense_score = weights["buildup"] if enemies and board.power[cell[0]][cell[1]] < attack_need else 0
+                score = max(defense_score, offense_score)
                 score += _goal_bonus(simulation, actor, cell, goals, site=True)
                 needs.append((score, cell, deficit))
                 action = Action("recruit", actor, target=cell, options={"unit_type": snapshot.unit_type})
@@ -618,8 +654,7 @@ def iter_ai_plan(position, ai_gold=None, *, actor=None, rules=None, rng=None):
                     break
                 if budget.yield_now:
                     yield
-                if (source in routed_sources or source in routed_targets
-                        or _enemy_pressure(board, actor, source) > 0):
+                if source in routed_sources or source in routed_targets:
                     continue
                 surplus = engine.available(actor, source) - max(0, _desired(board, actor, source, snapshot.personality) - 1)
                 if surplus > 0:
@@ -670,8 +705,32 @@ def iter_ai_plan(position, ai_gold=None, *, actor=None, rules=None, rng=None):
         if budget.yield_now:
             yield
     memory = _front_memory(snapshot, simulation, frontier, targets, routes, goals)
+    if budget.exhausted:
+        stop_reason = "work_limit"
+    else:
+        gold = simulation.factions[actor].gold
+        fundable = any(board.base_cell_income(*cell) > 0 for cell in board.territories[actor])
+        neutral = next((cell for cell in sorted(targets)
+                        if board.owner[cell[0]][cell[1]] is NEUTRAL
+                        and board.terrain[cell[0]][cell[1]] != MOUNTAIN
+                        and board.has_adjacent_owner(*cell, actor)), None)
+        if fundable and neutral is not None and gold < snapshot.settings.capture_cost:
+            bank_goal = {"kind": "expand", "target": neutral, "cost": snapshot.settings.capture_cost,
+                         "have": gold, "missing": snapshot.settings.capture_cost - gold}
+            stop_reason = "save_goal"
+        elif fundable and needs:
+            if gold < snapshot.settings.recruit_cost:
+                target = max(needs, key=lambda item: item[0])[1]
+                bank_goal = {"kind": "reinforce", "target": target, "cost": snapshot.settings.recruit_cost,
+                             "have": gold, "missing": snapshot.settings.recruit_cost - gold}
+                stop_reason = "save_goal"
+    if bank_goal is not None:
+        memory["bank_goal"] = bank_goal
+    else:
+        memory.pop("bank_goal", None)
     plan = AIPlan(actor, snapshot.base_revision, tuple(commands), local_rng.getstate(), memory,
-                  budget.done, _gameplay_settings(snapshot.settings), snapshot.turn_number)
+                  budget.done, _gameplay_settings(snapshot.settings), snapshot.turn_number,
+                  stop_reason, bank_goal)
     if legacy:
         return [("attack", command.source, command.target) if command.kind == "attack" else
                 ("reinforce" if command.kind == "recruit" else command.kind, command.target)

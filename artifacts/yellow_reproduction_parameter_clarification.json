@@ -1,0 +1,17 @@
+{
+  "baseline_commit": "ea18e62bb70f779c3797fa72aa93dbd663c56dc3",
+  "original_immutable_report": "artifacts/yellow_reproductions_ea18.json",
+  "original_report_rewritten": false,
+  "clarification": {
+    "original_reproduction_setting_pillage_loot": 5,
+    "original_ai_attacks": 0,
+    "original_C_manual_feasibility_attack_mode": "annex",
+    "original_pillage_loot_actually_awarded": 0,
+    "strict_no_bonus_reproduction_setting_pillage_loot": 0,
+    "original_top_level_matrix": "The original report included unused campaign CLI defaults64/100/seeds101..505 at top level; actual reproduction parameters are the case settings16/32/12, AI RNG17. New reproduction reports identify the actual A/B/C matrix explicitly.",
+    "meaning": "Use a fresh OLD no-bonus0 report and FIXED no-bonus0 report for the exact A/B/C comparison. The first immutable report remains factual; C did not attack and the manual witness annexed, so no loot entered those observations.",
+    "campaign_setting_pillage_loot": 5,
+    "campaign_settings_changed": false,
+    "additional_C_default5": "May legally yield5 after a successful attack and must be labelled separately from the no-bonus proof."
+  }
+}

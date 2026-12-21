@@ -1,0 +1,8 @@
+{
+  "baseline_file": "ai_repro_baseline_ea18e62.json",
+  "baseline_commit": "ea18e62bb70f779c3797fa72aa93dbd663c56dc3",
+  "immutable_original": true,
+  "original_fixture_pillage_loot": 5,
+  "exact_no_bonus_rewards_fixture_pillage_loot": 0,
+  "explanation": "The original observed A/B/C plans are unchanged by this parameter: old A/B never attacked and old C returned no commands. The separate old-rules manual witness annexed without loot. AFTER exact fixtures explicitly set pillage_loot=0 as required by the user. An additional AFTER case retains the default GREEN loot5 and checks its legitimate reward event."
+}

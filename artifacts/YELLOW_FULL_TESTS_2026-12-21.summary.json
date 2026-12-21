@@ -1,0 +1,25 @@
+{
+  "command": "python run_green_tests.py --gui -v",
+  "NEIROSET_GUI_TESTS": "1",
+  "PYTHONIOENCODING": "utf-8",
+  "tests_run": 574,
+  "runtime_seconds": 498.545,
+  "wrapper_seconds": 499.344,
+  "exit_code": 1,
+  "failure_entries": 13,
+  "unique_failed_methods": 6,
+  "passed_methods": 568,
+  "errors": 0,
+  "skipped": 0,
+  "failed_methods": [
+    "test_foundation.StateAndEventTests.test_settings_versions_rng_streams_and_seed_are_owned_by_state.test_settings_versions_rng_streams_and_seed_are_owned_by_state",
+    "test_generation_limits.GenerationLimitTests.test_extreme_density_uses_one_shuffle_and_bounded_repair.test_extreme_density_uses_one_shuffle_and_bounded_repair",
+    "test_neiroset_gui.TkIntegrationTests.test_blind_attack_confirmation_never_calls_authoritative_forecast.test_blind_attack_confirmation_never_calls_authoritative_forecast",
+    "test_neiroset_model.GenerationTests.test_dense_generation_repairs_without_retries.test_dense_generation_repairs_without_retries",
+    "test_scenarios.PreparedScenarioTests.test_save_mine_solution_survives_real_bot_turn_then_wins_with_real_attack.test_save_mine_solution_survives_real_bot_turn_then_wins_with_real_attack",
+    "test_yellow_menu_gui.YellowMenuTests.test_pause_partial_planning_saves_spent_work_without_income_or_rng_commit.test_pause_partial_planning_saves_spent_work_without_income_or_rng_commit"
+  ],
+  "log": "artifacts\\YELLOW_FULL_TESTS_2026-12-21.txt",
+  "status": "failed first full run; preserved diagnostic; subsequent fixes tracked separately",
+  "own_processes_after_run": 0
+}

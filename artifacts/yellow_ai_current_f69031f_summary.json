@@ -1,0 +1,3698 @@
+{
+  "status": "complete",
+  "source_commit": "f69031ffdfadb9222aef3730608e4bfb11c92b60",
+  "source_tree_sha256": "41e8303826a1b54242a6ccf441d7f53193d478ee77954933b086f6b6bc7976f2",
+  "source_unchanged": true,
+  "raw_report": "artifacts/yellow_ai_current_f69031f.json",
+  "raw_report_sha256": "095bcfe9c9e8601365c833095189e28764270a87ef0c1c907e3370de43eeeca6",
+  "runner_version": 5,
+  "runner_sha256": "1755c1f3fb9c3db2070e8e9db13a0b6b8bf3a8bf96d8e7970842fcfdc750e5fd",
+  "started_utc": "2026-12-21T07:48:17.044903+00:00",
+  "finished_utc": "2026-12-21T08:18:53.658284+00:00",
+  "case_count": 10,
+  "actual_own_turns": 370,
+  "end_turn_calls": 366,
+  "terminal_victory_turns_without_end": 4,
+  "wallet_exact_rows": 370,
+  "rejected_commands": 0,
+  "work_conservation_rows": 370,
+  "termination_counts": {
+    "victory": 4,
+    "own_turn_horizon": 6
+  },
+  "actions": {
+    "capture": 5904,
+    "build": 568,
+    "attack": 3154,
+    "move": 4287,
+    "recruit": 6258,
+    "logistics_changed": 425,
+    "shoot": 85
+  },
+  "neutral_captures": 5904,
+  "enemy_captures": 3154,
+  "attacks": 3154,
+  "shots": 85,
+  "damaging_shots": 85,
+  "stop_reasons": {
+    "save_goal": 247,
+    "work_limit": 119,
+    "game_over": 4
+  },
+  "case_elapsed_seconds_total": 1834.079,
+  "timing": {
+    "whole_turn_seconds": {
+      "count": 370,
+      "mean": 4.863519,
+      "median": 0.788114,
+      "max": 65.937314
+    },
+    "first_plan_accepted_seconds": {
+      "count": 370,
+      "mean": 4.506188,
+      "median": 0.600268,
+      "max": 65.820598
+    },
+    "first_planned_command_seconds": {
+      "count": 369,
+      "mean": 4.519825,
+      "median": 0.613691,
+      "max": 65.833029
+    },
+    "max_generator_slice_seconds": {
+      "count": 370,
+      "mean": 0.036797,
+      "median": 0.020722,
+      "max": 0.407571
+    }
+  },
+  "map_summary": {
+    "64": {
+      "participants": 10,
+      "means_at_stop": {
+        "area": 282.4,
+        "mines": 26.4,
+        "base_income": 331,
+        "effective_income": 401.3,
+        "gold": 1784.3,
+        "field_army": 52.5,
+        "troops": 334.9,
+        "combat_losses": 217.3
+      },
+      "contacts": {
+        "first_observed_enemy": {
+          "observed_participants": 10,
+          "mean_global_turn": 16.4,
+          "min_global_turn": 15,
+          "max_global_turn": 19
+        },
+        "first_orthogonal_front_contact": {
+          "observed_participants": 10,
+          "mean_global_turn": 17.4,
+          "min_global_turn": 16,
+          "max_global_turn": 20
+        },
+        "first_battle": {
+          "observed_participants": 10,
+          "mean_global_turn": 17.4,
+          "min_global_turn": 16,
+          "max_global_turn": 20
+        }
+      },
+      "means_last_own_after_actions": {
+        "area": 286.6,
+        "mines": 27.2,
+        "base_income": 336.8,
+        "effective_income": 422.1,
+        "gold": 1742.5,
+        "field_army": 52.8,
+        "troops": 339.4,
+        "combat_losses": 212.8
+      },
+      "mean_captures_per_participant": 278.4,
+      "mean_attacks_per_participant": 135.4,
+      "mean_shots_per_participant": 3.7,
+      "totals": {
+        "neutral_captures": 2784,
+        "enemy_captures": 1354,
+        "attacks": 1354,
+        "shots": 37,
+        "idle_no_actions_turns": 0,
+        "idle_no_physical_progress_turns": 0,
+        "income_on_played_own_begins": 29885,
+        "upkeep_on_played_own_begins": 0,
+        "demobilized_on_played_own_begins": 0
+      },
+      "stop_reasons": {
+        "save_goal": 128,
+        "work_limit": 49,
+        "game_over": 3
+      }
+    },
+    "100": {
+      "participants": 10,
+      "means_at_stop": {
+        "area": 316,
+        "mines": 26.8,
+        "base_income": 365.3,
+        "effective_income": 400.1,
+        "gold": 2316.8,
+        "field_army": 66,
+        "troops": 382,
+        "combat_losses": 300.4
+      },
+      "contacts": {
+        "first_observed_enemy": {
+          "observed_participants": 10,
+          "mean_global_turn": 17.6,
+          "min_global_turn": 14,
+          "max_global_turn": 20
+        },
+        "first_orthogonal_front_contact": {
+          "observed_participants": 10,
+          "mean_global_turn": 19,
+          "min_global_turn": 15,
+          "max_global_turn": 23
+        },
+        "first_battle": {
+          "observed_participants": 10,
+          "mean_global_turn": 19,
+          "min_global_turn": 15,
+          "max_global_turn": 23
+        }
+      },
+      "means_last_own_after_actions": {
+        "area": 323,
+        "mines": 27.1,
+        "base_income": 372.7,
+        "effective_income": 404.4,
+        "gold": 2140.9,
+        "field_army": 66.5,
+        "troops": 389.5,
+        "combat_losses": 292.9
+      },
+      "mean_captures_per_participant": 312,
+      "mean_attacks_per_participant": 180,
+      "mean_shots_per_participant": 4.8,
+      "totals": {
+        "neutral_captures": 3120,
+        "enemy_captures": 1800,
+        "attacks": 1800,
+        "shots": 48,
+        "idle_no_actions_turns": 1,
+        "idle_no_physical_progress_turns": 1,
+        "income_on_played_own_begins": 38585,
+        "upkeep_on_played_own_begins": 0,
+        "demobilized_on_played_own_begins": 0
+      },
+      "stop_reasons": {
+        "save_goal": 119,
+        "work_limit": 70,
+        "game_over": 1
+      }
+    }
+  },
+  "profile_summary": {
+    "aggressor": {
+      "participants": 6,
+      "means_at_stop": {
+        "area": 490.5,
+        "mines": 43.333,
+        "base_income": 570.833,
+        "effective_income": 675.5,
+        "gold": 3303.333,
+        "field_army": 3.667,
+        "troops": 494.167,
+        "combat_losses": 254.333
+      },
+      "contacts": {
+        "first_observed_enemy": {
+          "observed_participants": 6,
+          "mean_global_turn": 17.833,
+          "min_global_turn": 15,
+          "max_global_turn": 20
+        },
+        "first_orthogonal_front_contact": {
+          "observed_participants": 6,
+          "mean_global_turn": 19.167,
+          "min_global_turn": 16,
+          "max_global_turn": 23
+        },
+        "first_battle": {
+          "observed_participants": 6,
+          "mean_global_turn": 19.167,
+          "min_global_turn": 16,
+          "max_global_turn": 23
+        }
+      },
+      "means_last_own_after_actions": {
+        "area": 498.333,
+        "mines": 43.833,
+        "base_income": 579.333,
+        "effective_income": 683,
+        "gold": 3112.5,
+        "field_army": 4.167,
+        "troops": 502.5,
+        "combat_losses": 246
+      },
+      "mean_captures_per_participant": 331.667,
+      "mean_attacks_per_participant": 258.667,
+      "mean_shots_per_participant": 0.5,
+      "totals": {
+        "neutral_captures": 1990,
+        "enemy_captures": 1552,
+        "attacks": 1552,
+        "shots": 3,
+        "idle_no_actions_turns": 0,
+        "idle_no_physical_progress_turns": 0,
+        "income_on_played_own_begins": 24974,
+        "upkeep_on_played_own_begins": 0,
+        "demobilized_on_played_own_begins": 0
+      },
+      "stop_reasons": {
+        "save_goal": 61,
+        "work_limit": 47,
+        "game_over": 3
+      }
+    },
+    "economist": {
+      "participants": 8,
+      "means_at_stop": {
+        "area": 171.5,
+        "mines": 14.625,
+        "base_income": 198.5,
+        "effective_income": 120.5,
+        "gold": 976.125,
+        "field_army": 78.375,
+        "troops": 249.875,
+        "combat_losses": 275.5
+      },
+      "contacts": {
+        "first_observed_enemy": {
+          "observed_participants": 8,
+          "mean_global_turn": 16.625,
+          "min_global_turn": 14,
+          "max_global_turn": 19
+        },
+        "first_orthogonal_front_contact": {
+          "observed_participants": 8,
+          "mean_global_turn": 18,
+          "min_global_turn": 15,
+          "max_global_turn": 23
+        },
+        "first_battle": {
+          "observed_participants": 8,
+          "mean_global_turn": 18,
+          "min_global_turn": 15,
+          "max_global_turn": 23
+        }
+      },
+      "means_last_own_after_actions": {
+        "area": 176,
+        "mines": 15.125,
+        "base_income": 204,
+        "effective_income": 144.625,
+        "gold": 881.25,
+        "field_army": 78.75,
+        "troops": 254.75,
+        "combat_losses": 270.625
+      },
+      "mean_captures_per_participant": 337.375,
+      "mean_attacks_per_participant": 65.5,
+      "mean_shots_per_participant": 6,
+      "totals": {
+        "neutral_captures": 2699,
+        "enemy_captures": 524,
+        "attacks": 524,
+        "shots": 48,
+        "idle_no_actions_turns": 1,
+        "idle_no_physical_progress_turns": 1,
+        "income_on_played_own_begins": 20097,
+        "upkeep_on_played_own_begins": 0,
+        "demobilized_on_played_own_begins": 0
+      },
+      "stop_reasons": {
+        "save_goal": 115,
+        "work_limit": 34
+      }
+    },
+    "defender": {
+      "participants": 6,
+      "means_at_stop": {
+        "area": 278.167,
+        "mines": 25.833,
+        "base_income": 325,
+        "effective_income": 499.5,
+        "gold": 2230.333,
+        "field_army": 89.333,
+        "troops": 367.5,
+        "combat_losses": 241.167
+      },
+      "contacts": {
+        "first_observed_enemy": {
+          "observed_participants": 6,
+          "mean_global_turn": 16.667,
+          "min_global_turn": 14,
+          "max_global_turn": 20
+        },
+        "first_orthogonal_front_contact": {
+          "observed_participants": 6,
+          "mean_global_turn": 17.5,
+          "min_global_turn": 15,
+          "max_global_turn": 20
+        },
+        "first_battle": {
+          "observed_participants": 6,
+          "mean_global_turn": 17.5,
+          "min_global_turn": 15,
+          "max_global_turn": 20
+        }
+      },
+      "means_last_own_after_actions": {
+        "area": 283,
+        "mines": 26.5,
+        "base_income": 331.167,
+        "effective_income": 501.667,
+        "gold": 2184.833,
+        "field_army": 89.667,
+        "troops": 372.667,
+        "combat_losses": 236
+      },
+      "mean_captures_per_participant": 202.5,
+      "mean_attacks_per_participant": 179.667,
+      "mean_shots_per_participant": 5.667,
+      "totals": {
+        "neutral_captures": 1215,
+        "enemy_captures": 1078,
+        "attacks": 1078,
+        "shots": 34,
+        "idle_no_actions_turns": 0,
+        "idle_no_physical_progress_turns": 0,
+        "income_on_played_own_begins": 23399,
+        "upkeep_on_played_own_begins": 0,
+        "demobilized_on_played_own_begins": 0
+      },
+      "stop_reasons": {
+        "save_goal": 71,
+        "work_limit": 38,
+        "game_over": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "campaign_64_seed_101",
+      "size": 64,
+      "seed": 101,
+      "termination": "victory",
+      "winner": 1,
+      "winner_profile": "aggressor",
+      "own_turns": [
+        {
+          "actor": 1,
+          "count": 18
+        },
+        {
+          "actor": 2,
+          "count": 17
+        }
+      ],
+      "sides": [
+        {
+          "size": 64,
+          "seed": 101,
+          "actor": 1,
+          "profile": "aggressor",
+          "own_turns": 18,
+          "at_stop": {
+            "actor": 1,
+            "area": 546,
+            "mines": 43,
+            "base_income": 626,
+            "effective_income": 715,
+            "gold": 3520,
+            "supplied_base_income": 560,
+            "supply_lost": 0,
+            "pillage_lost": 66,
+            "market_bonus": 155,
+            "own_begin_finances": {
+              "global_turn": 35,
+              "initial": false,
+              "income": 680,
+              "eligible_base_used": 528,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 521,
+              "cavalry": 22,
+              "artillery": 11,
+              "archer": 2
+            },
+            "veterans": 24,
+            "ready_shooters": 13,
+            "combat_losses": 129,
+            "buildings": {
+              "market": 23,
+              "barracks": 2,
+              "fort": 5
+            },
+            "permanent_directives": 2,
+            "troops": 556,
+            "field_army": 10,
+            "army_cells_above_garrison": 8,
+            "max_stack": 3,
+            "neutral_frontier_cells": 228,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 228,
+            "physical_sha256": "736318479b5646da6d7973a92219d96773ed2ad630b4525e09de70783ba46588"
+          },
+          "last_own_after_actions": {
+            "actor": 1,
+            "area": 546,
+            "mines": 43,
+            "base_income": 626,
+            "effective_income": 715,
+            "gold": 3520,
+            "supplied_base_income": 560,
+            "supply_lost": 0,
+            "pillage_lost": 66,
+            "market_bonus": 155,
+            "own_begin_finances": {
+              "global_turn": 35,
+              "initial": false,
+              "income": 680,
+              "eligible_base_used": 528,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 521,
+              "cavalry": 22,
+              "artillery": 11,
+              "archer": 2
+            },
+            "veterans": 24,
+            "ready_shooters": 13,
+            "combat_losses": 129,
+            "buildings": {
+              "market": 23,
+              "barracks": 2,
+              "fort": 5
+            },
+            "permanent_directives": 2,
+            "troops": 556,
+            "field_army": 10,
+            "army_cells_above_garrison": 8,
+            "max_stack": 3,
+            "neutral_frontier_cells": 228,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 228,
+            "physical_sha256": "736318479b5646da6d7973a92219d96773ed2ad630b4525e09de70783ba46588"
+          },
+          "contacts": {
+            "actor": 1,
+            "first_observed_enemy": {
+              "global_turn": 15,
+              "round": 8,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                29,
+                33
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 16,
+              "round": 8,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                28,
+                31
+              ]
+            },
+            "first_battle": {
+              "global_turn": 16,
+              "round": 8,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                28,
+                31
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 269,
+          "enemy_captures": 280,
+          "attacks": 280,
+          "shots": 3,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 0,
+          "income_on_played_own_begins": 3979,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": null,
+          "stop_reasons": {
+            "save_goal": 10,
+            "work_limit": 7,
+            "game_over": 1
+          }
+        },
+        {
+          "size": 64,
+          "seed": 101,
+          "actor": 2,
+          "profile": "economist",
+          "own_turns": 17,
+          "at_stop": {
+            "actor": 2,
+            "area": 0,
+            "mines": 0,
+            "base_income": 0,
+            "effective_income": 0,
+            "gold": 0,
+            "supplied_base_income": 0,
+            "supply_lost": 0,
+            "pillage_lost": 0,
+            "market_bonus": 0,
+            "own_begin_finances": {
+              "global_turn": 34,
+              "initial": false,
+              "income": 9,
+              "eligible_base_used": 9,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {},
+            "veterans": 0,
+            "ready_shooters": 0,
+            "combat_losses": 289,
+            "buildings": {},
+            "permanent_directives": 2,
+            "troops": 0,
+            "field_army": 0,
+            "army_cells_above_garrison": 0,
+            "max_stack": 0,
+            "neutral_frontier_cells": 0,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 0,
+            "physical_sha256": "c0cfd0c90586c03c0530206385c6bd4f99c5bda35f78688d0c952c1830ad967a"
+          },
+          "last_own_after_actions": {
+            "actor": 2,
+            "area": 13,
+            "mines": 2,
+            "base_income": 17,
+            "effective_income": 9,
+            "gold": 0,
+            "supplied_base_income": 9,
+            "supply_lost": 8,
+            "pillage_lost": 0,
+            "market_bonus": 0,
+            "own_begin_finances": {
+              "global_turn": 34,
+              "initial": false,
+              "income": 9,
+              "eligible_base_used": 9,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 12,
+              "cavalry": 1
+            },
+            "veterans": 0,
+            "ready_shooters": 0,
+            "combat_losses": 276,
+            "buildings": {
+              "barracks": 1
+            },
+            "permanent_directives": 2,
+            "troops": 13,
+            "field_army": 0,
+            "army_cells_above_garrison": 0,
+            "max_stack": 1,
+            "neutral_frontier_cells": 15,
+            "enemy_frontier_cells": 4,
+            "affordable_neutral_frontier": 0,
+            "physical_sha256": "5e5b7ab461fded7a85ff3f43b9dfc4e728eabb25c32ac79d36063503423e1dd5"
+          },
+          "contacts": {
+            "actor": 2,
+            "first_observed_enemy": {
+              "global_turn": 15,
+              "round": 8,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                29,
+                31
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 16,
+              "round": 8,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                28,
+                32
+              ]
+            },
+            "first_battle": {
+              "global_turn": 16,
+              "round": 8,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                28,
+                31
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 269,
+          "enemy_captures": 7,
+          "attacks": 7,
+          "shots": 1,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 0,
+          "income_on_played_own_begins": 986,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": null,
+          "stop_reasons": {
+            "save_goal": 17
+          }
+        }
+      ],
+      "first_battle": {
+        "global_turn": 16,
+        "round": 8,
+        "current_actor": 2,
+        "phase": "domain_step",
+        "cell": [
+          28,
+          31
+        ],
+        "kind": "attack"
+      },
+      "first_effective_battle": {
+        "global_turn": 16,
+        "round": 8,
+        "current_actor": 2,
+        "phase": "domain_step",
+        "cell": [
+          28,
+          31
+        ],
+        "kind": "attack"
+      },
+      "elapsed_seconds": 76.611,
+      "timing": {
+        "max_whole_turn_seconds": 9.198987,
+        "max_first_plan_accepted_seconds": 8.439416,
+        "max_first_planned_command_seconds": 8.440689,
+        "max_generator_slice_seconds": 0.134788
+      }
+    },
+    {
+      "id": "campaign_64_seed_202",
+      "size": 64,
+      "seed": 202,
+      "termination": "own_turn_horizon",
+      "winner": null,
+      "winner_profile": null,
+      "own_turns": [
+        {
+          "actor": 1,
+          "count": 20
+        },
+        {
+          "actor": 2,
+          "count": 20
+        }
+      ],
+      "sides": [
+        {
+          "size": 64,
+          "seed": 202,
+          "actor": 1,
+          "profile": "economist",
+          "own_turns": 20,
+          "at_stop": {
+            "actor": 1,
+            "area": 252,
+            "mines": 21,
+            "base_income": 293,
+            "effective_income": 383,
+            "gold": 1901,
+            "supplied_base_income": 293,
+            "supply_lost": 0,
+            "pillage_lost": 0,
+            "market_bonus": 90,
+            "own_begin_finances": {
+              "global_turn": 41,
+              "initial": false,
+              "income": 383,
+              "eligible_base_used": 293,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 371,
+              "archer": 139,
+              "cavalry": 13
+            },
+            "veterans": 42,
+            "ready_shooters": 139,
+            "combat_losses": 217,
+            "buildings": {
+              "market": 14,
+              "fort": 12,
+              "barracks": 6
+            },
+            "permanent_directives": 2,
+            "troops": 523,
+            "field_army": 271,
+            "army_cells_above_garrison": 13,
+            "max_stack": 77,
+            "neutral_frontier_cells": 84,
+            "enemy_frontier_cells": 39,
+            "affordable_neutral_frontier": 84,
+            "physical_sha256": "78f81cbcc9e68987b1ca9c4dd83998026c6da0a590ad10e534db1a38b0f74b6c"
+          },
+          "last_own_after_actions": {
+            "actor": 1,
+            "area": 252,
+            "mines": 21,
+            "base_income": 293,
+            "effective_income": 383,
+            "gold": 1518,
+            "supplied_base_income": 293,
+            "supply_lost": 0,
+            "pillage_lost": 0,
+            "market_bonus": 90,
+            "own_begin_finances": {
+              "global_turn": 39,
+              "initial": false,
+              "income": 383,
+              "eligible_base_used": 293,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 371,
+              "archer": 139,
+              "cavalry": 13
+            },
+            "veterans": 42,
+            "ready_shooters": 53,
+            "combat_losses": 217,
+            "buildings": {
+              "market": 14,
+              "fort": 12,
+              "barracks": 6
+            },
+            "permanent_directives": 2,
+            "troops": 523,
+            "field_army": 271,
+            "army_cells_above_garrison": 13,
+            "max_stack": 77,
+            "neutral_frontier_cells": 84,
+            "enemy_frontier_cells": 39,
+            "affordable_neutral_frontier": 84,
+            "physical_sha256": "4e8a91459d834742cd7e37058ea0ea8aa1d79f6ec86ac69d2ffedcf606efc4e4"
+          },
+          "contacts": {
+            "actor": 1,
+            "first_observed_enemy": {
+              "global_turn": 16,
+              "round": 8,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                34,
+                33
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 17,
+              "round": 9,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                33,
+                33
+              ]
+            },
+            "first_battle": {
+              "global_turn": 17,
+              "round": 9,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                34,
+                33
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 370,
+          "enemy_captures": 45,
+          "attacks": 45,
+          "shots": 14,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 0,
+          "income_on_played_own_begins": 3761,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": {
+            "global_turn": 41,
+            "initial": false,
+            "income": 383,
+            "eligible_base_used": 293,
+            "upkeep_paid": 0,
+            "demobilized": 0,
+            "isolation_losses": 0
+          },
+          "stop_reasons": {
+            "save_goal": 12,
+            "work_limit": 8
+          }
+        },
+        {
+          "size": 64,
+          "seed": 202,
+          "actor": 2,
+          "profile": "defender",
+          "own_turns": 20,
+          "at_stop": {
+            "actor": 2,
+            "area": 290,
+            "mines": 37,
+            "base_income": 361,
+            "effective_income": 575,
+            "gold": 4199,
+            "supplied_base_income": 360,
+            "supply_lost": 1,
+            "pillage_lost": 0,
+            "market_bonus": 215,
+            "own_begin_finances": {
+              "global_turn": 40,
+              "initial": false,
+              "income": 575,
+              "eligible_base_used": 360,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 490,
+              "artillery": 10,
+              "cavalry": 14,
+              "archer": 6
+            },
+            "veterans": 49,
+            "ready_shooters": 16,
+            "combat_losses": 215,
+            "buildings": {
+              "market": 36,
+              "barracks": 6,
+              "fort": 9
+            },
+            "permanent_directives": 3,
+            "troops": 520,
+            "field_army": 230,
+            "army_cells_above_garrison": 18,
+            "max_stack": 86,
+            "neutral_frontier_cells": 91,
+            "enemy_frontier_cells": 37,
+            "affordable_neutral_frontier": 91,
+            "physical_sha256": "75ddcfd67b1c0fcff983291fd6c73c9c8f32880f77f1275a46fdf0a61cc6b393"
+          },
+          "last_own_after_actions": {
+            "actor": 2,
+            "area": 290,
+            "mines": 37,
+            "base_income": 361,
+            "effective_income": 575,
+            "gold": 4199,
+            "supplied_base_income": 360,
+            "supply_lost": 1,
+            "pillage_lost": 0,
+            "market_bonus": 215,
+            "own_begin_finances": {
+              "global_turn": 40,
+              "initial": false,
+              "income": 575,
+              "eligible_base_used": 360,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 490,
+              "artillery": 10,
+              "cavalry": 14,
+              "archer": 6
+            },
+            "veterans": 49,
+            "ready_shooters": 16,
+            "combat_losses": 215,
+            "buildings": {
+              "market": 36,
+              "barracks": 6,
+              "fort": 9
+            },
+            "permanent_directives": 3,
+            "troops": 520,
+            "field_army": 230,
+            "army_cells_above_garrison": 18,
+            "max_stack": 86,
+            "neutral_frontier_cells": 91,
+            "enemy_frontier_cells": 37,
+            "affordable_neutral_frontier": 91,
+            "physical_sha256": "75ddcfd67b1c0fcff983291fd6c73c9c8f32880f77f1275a46fdf0a61cc6b393"
+          },
+          "contacts": {
+            "actor": 2,
+            "first_observed_enemy": {
+              "global_turn": 16,
+              "round": 8,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                32,
+                31
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 17,
+              "round": 9,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                34,
+                33
+              ]
+            },
+            "first_battle": {
+              "global_turn": 17,
+              "round": 9,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                34,
+                33
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 164,
+          "enemy_captures": 167,
+          "attacks": 167,
+          "shots": 6,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 5,
+          "income_on_played_own_begins": 5984,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": null,
+          "stop_reasons": {
+            "save_goal": 10,
+            "work_limit": 10
+          }
+        }
+      ],
+      "first_battle": {
+        "global_turn": 17,
+        "round": 9,
+        "current_actor": 1,
+        "phase": "domain_step",
+        "cell": [
+          34,
+          33
+        ],
+        "kind": "attack"
+      },
+      "first_effective_battle": {
+        "global_turn": 17,
+        "round": 9,
+        "current_actor": 1,
+        "phase": "domain_step",
+        "cell": [
+          34,
+          33
+        ],
+        "kind": "attack"
+      },
+      "elapsed_seconds": 485.332,
+      "timing": {
+        "max_whole_turn_seconds": 65.937314,
+        "max_first_plan_accepted_seconds": 65.820598,
+        "max_first_planned_command_seconds": 65.833029,
+        "max_generator_slice_seconds": 0.407571
+      }
+    },
+    {
+      "id": "campaign_64_seed_303",
+      "size": 64,
+      "seed": 303,
+      "termination": "victory",
+      "winner": 2,
+      "winner_profile": "aggressor",
+      "own_turns": [
+        {
+          "actor": 1,
+          "count": 15
+        },
+        {
+          "actor": 2,
+          "count": 15
+        }
+      ],
+      "sides": [
+        {
+          "size": 64,
+          "seed": 303,
+          "actor": 1,
+          "profile": "defender",
+          "own_turns": 15,
+          "at_stop": {
+            "actor": 1,
+            "area": 0,
+            "mines": 0,
+            "base_income": 0,
+            "effective_income": 0,
+            "gold": 2,
+            "supplied_base_income": 0,
+            "supply_lost": 0,
+            "pillage_lost": 0,
+            "market_bonus": 0,
+            "own_begin_finances": {
+              "global_turn": 29,
+              "initial": false,
+              "income": 11,
+              "eligible_base_used": 11,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {},
+            "veterans": 0,
+            "ready_shooters": 0,
+            "combat_losses": 168,
+            "buildings": {},
+            "permanent_directives": 0,
+            "troops": 0,
+            "field_army": 0,
+            "army_cells_above_garrison": 0,
+            "max_stack": 0,
+            "neutral_frontier_cells": 0,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 0,
+            "physical_sha256": "31e5e231752696ee2a80b09c6706df32fb79d9ee524f053568a2fe81bd4752c8"
+          },
+          "last_own_after_actions": {
+            "actor": 1,
+            "area": 8,
+            "mines": 4,
+            "base_income": 16,
+            "effective_income": 16,
+            "gold": 2,
+            "supplied_base_income": 16,
+            "supply_lost": 0,
+            "pillage_lost": 0,
+            "market_bonus": 0,
+            "own_begin_finances": {
+              "global_turn": 29,
+              "initial": false,
+              "income": 11,
+              "eligible_base_used": 11,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 8
+            },
+            "veterans": 0,
+            "ready_shooters": 0,
+            "combat_losses": 160,
+            "buildings": {},
+            "permanent_directives": 0,
+            "troops": 8,
+            "field_army": 0,
+            "army_cells_above_garrison": 0,
+            "max_stack": 1,
+            "neutral_frontier_cells": 12,
+            "enemy_frontier_cells": 1,
+            "affordable_neutral_frontier": 0,
+            "physical_sha256": "837ff51377af1a8d953edc94c59a385d9fdca4dcba21568f15c7fb5bdc564ba0"
+          },
+          "contacts": {
+            "actor": 1,
+            "first_observed_enemy": {
+              "global_turn": 17,
+              "round": 9,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                29,
+                33
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 18,
+              "round": 9,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                27,
+                31
+              ]
+            },
+            "first_battle": {
+              "global_turn": 18,
+              "round": 9,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                27,
+                31
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 138,
+          "enemy_captures": 12,
+          "attacks": 12,
+          "shots": 0,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 0,
+          "income_on_played_own_begins": 563,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": null,
+          "stop_reasons": {
+            "save_goal": 15
+          }
+        },
+        {
+          "size": 64,
+          "seed": 303,
+          "actor": 2,
+          "profile": "aggressor",
+          "own_turns": 15,
+          "at_stop": {
+            "actor": 2,
+            "area": 593,
+            "mines": 73,
+            "base_income": 726,
+            "effective_income": 917,
+            "gold": 1411,
+            "supplied_base_income": 676,
+            "supply_lost": 0,
+            "pillage_lost": 50,
+            "market_bonus": 241,
+            "own_begin_finances": {
+              "global_turn": 30,
+              "initial": false,
+              "income": 871,
+              "eligible_base_used": 639,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 593
+            },
+            "veterans": 12,
+            "ready_shooters": 0,
+            "combat_losses": 87,
+            "buildings": {
+              "market": 34
+            },
+            "permanent_directives": 0,
+            "troops": 593,
+            "field_army": 0,
+            "army_cells_above_garrison": 0,
+            "max_stack": 1,
+            "neutral_frontier_cells": 169,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 169,
+            "physical_sha256": "9d8e831ffa4cd0894501be233484c1d25f3beb87420388cb26ef6f8b9ba4a539"
+          },
+          "last_own_after_actions": {
+            "actor": 2,
+            "area": 593,
+            "mines": 73,
+            "base_income": 726,
+            "effective_income": 917,
+            "gold": 1411,
+            "supplied_base_income": 676,
+            "supply_lost": 0,
+            "pillage_lost": 50,
+            "market_bonus": 241,
+            "own_begin_finances": {
+              "global_turn": 30,
+              "initial": false,
+              "income": 871,
+              "eligible_base_used": 639,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 593
+            },
+            "veterans": 12,
+            "ready_shooters": 0,
+            "combat_losses": 87,
+            "buildings": {
+              "market": 34
+            },
+            "permanent_directives": 0,
+            "troops": 593,
+            "field_army": 0,
+            "army_cells_above_garrison": 0,
+            "max_stack": 1,
+            "neutral_frontier_cells": 169,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 169,
+            "physical_sha256": "9d8e831ffa4cd0894501be233484c1d25f3beb87420388cb26ef6f8b9ba4a539"
+          },
+          "contacts": {
+            "actor": 2,
+            "first_observed_enemy": {
+              "global_turn": 17,
+              "round": 9,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                27,
+                31
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 18,
+              "round": 9,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                27,
+                32
+              ]
+            },
+            "first_battle": {
+              "global_turn": 18,
+              "round": 9,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                27,
+                31
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 447,
+          "enemy_captures": 154,
+          "attacks": 154,
+          "shots": 0,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 0,
+          "income_on_played_own_begins": 2684,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": null,
+          "stop_reasons": {
+            "save_goal": 9,
+            "work_limit": 5,
+            "game_over": 1
+          }
+        }
+      ],
+      "first_battle": {
+        "global_turn": 18,
+        "round": 9,
+        "current_actor": 2,
+        "phase": "domain_step",
+        "cell": [
+          27,
+          31
+        ],
+        "kind": "attack"
+      },
+      "first_effective_battle": {
+        "global_turn": 18,
+        "round": 9,
+        "current_actor": 2,
+        "phase": "domain_step",
+        "cell": [
+          27,
+          31
+        ],
+        "kind": "attack"
+      },
+      "elapsed_seconds": 42.281,
+      "timing": {
+        "max_whole_turn_seconds": 6.925609,
+        "max_first_plan_accepted_seconds": 6.190489,
+        "max_first_planned_command_seconds": 6.191797,
+        "max_generator_slice_seconds": 0.105712
+      }
+    },
+    {
+      "id": "campaign_64_seed_404",
+      "size": 64,
+      "seed": 404,
+      "termination": "victory",
+      "winner": 1,
+      "winner_profile": "aggressor",
+      "own_turns": [
+        {
+          "actor": 1,
+          "count": 18
+        },
+        {
+          "actor": 2,
+          "count": 17
+        }
+      ],
+      "sides": [
+        {
+          "size": 64,
+          "seed": 404,
+          "actor": 1,
+          "profile": "aggressor",
+          "own_turns": 18,
+          "at_stop": {
+            "actor": 1,
+            "area": 555,
+            "mines": 42,
+            "base_income": 634,
+            "effective_income": 712,
+            "gold": 2867,
+            "supplied_base_income": 558,
+            "supply_lost": 0,
+            "pillage_lost": 76,
+            "market_bonus": 154,
+            "own_begin_finances": {
+              "global_turn": 35,
+              "initial": false,
+              "income": 642,
+              "eligible_base_used": 508,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 555
+            },
+            "veterans": 28,
+            "ready_shooters": 0,
+            "combat_losses": 137,
+            "buildings": {
+              "market": 24,
+              "fort": 1
+            },
+            "permanent_directives": 0,
+            "troops": 555,
+            "field_army": 0,
+            "army_cells_above_garrison": 0,
+            "max_stack": 1,
+            "neutral_frontier_cells": 187,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 187,
+            "physical_sha256": "a4b115392dc1e381aff2d09cef63389f6d0030bef5b2cf17052d105cd32eeb68"
+          },
+          "last_own_after_actions": {
+            "actor": 1,
+            "area": 555,
+            "mines": 42,
+            "base_income": 634,
+            "effective_income": 712,
+            "gold": 2867,
+            "supplied_base_income": 558,
+            "supply_lost": 0,
+            "pillage_lost": 76,
+            "market_bonus": 154,
+            "own_begin_finances": {
+              "global_turn": 35,
+              "initial": false,
+              "income": 642,
+              "eligible_base_used": 508,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 555
+            },
+            "veterans": 28,
+            "ready_shooters": 0,
+            "combat_losses": 137,
+            "buildings": {
+              "market": 24,
+              "fort": 1
+            },
+            "permanent_directives": 0,
+            "troops": 555,
+            "field_army": 0,
+            "army_cells_above_garrison": 0,
+            "max_stack": 1,
+            "neutral_frontier_cells": 187,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 187,
+            "physical_sha256": "a4b115392dc1e381aff2d09cef63389f6d0030bef5b2cf17052d105cd32eeb68"
+          },
+          "contacts": {
+            "actor": 1,
+            "first_observed_enemy": {
+              "global_turn": 19,
+              "round": 10,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                27,
+                34
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 20,
+              "round": 10,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                32,
+                31
+              ]
+            },
+            "first_battle": {
+              "global_turn": 20,
+              "round": 10,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                32,
+                31
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 292,
+          "enemy_captures": 262,
+          "attacks": 262,
+          "shots": 0,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 0,
+          "income_on_played_own_begins": 3342,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": null,
+          "stop_reasons": {
+            "save_goal": 10,
+            "work_limit": 7,
+            "game_over": 1
+          }
+        },
+        {
+          "size": 64,
+          "seed": 404,
+          "actor": 2,
+          "profile": "economist",
+          "own_turns": 17,
+          "at_stop": {
+            "actor": 2,
+            "area": 0,
+            "mines": 0,
+            "base_income": 0,
+            "effective_income": 0,
+            "gold": 0,
+            "supplied_base_income": 0,
+            "supply_lost": 0,
+            "pillage_lost": 0,
+            "market_bonus": 0,
+            "own_begin_finances": {
+              "global_turn": 34,
+              "initial": false,
+              "income": 1,
+              "eligible_base_used": 1,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {},
+            "veterans": 0,
+            "ready_shooters": 0,
+            "combat_losses": 268,
+            "buildings": {},
+            "permanent_directives": 0,
+            "troops": 0,
+            "field_army": 0,
+            "army_cells_above_garrison": 0,
+            "max_stack": 0,
+            "neutral_frontier_cells": 0,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 0,
+            "physical_sha256": "c0cfd0c90586c03c0530206385c6bd4f99c5bda35f78688d0c952c1830ad967a"
+          },
+          "last_own_after_actions": {
+            "actor": 2,
+            "area": 3,
+            "mines": 0,
+            "base_income": 3,
+            "effective_income": 2,
+            "gold": 0,
+            "supplied_base_income": 2,
+            "supply_lost": 1,
+            "pillage_lost": 0,
+            "market_bonus": 0,
+            "own_begin_finances": {
+              "global_turn": 34,
+              "initial": false,
+              "income": 1,
+              "eligible_base_used": 1,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 3
+            },
+            "veterans": 0,
+            "ready_shooters": 0,
+            "combat_losses": 265,
+            "buildings": {},
+            "permanent_directives": 0,
+            "troops": 3,
+            "field_army": 0,
+            "army_cells_above_garrison": 0,
+            "max_stack": 1,
+            "neutral_frontier_cells": 7,
+            "enemy_frontier_cells": 2,
+            "affordable_neutral_frontier": 0,
+            "physical_sha256": "087a696e12dc81a90e5c1212c2c0d8c86bd47b3554ca5add213a9d28e6465307"
+          },
+          "contacts": {
+            "actor": 2,
+            "first_observed_enemy": {
+              "global_turn": 19,
+              "round": 10,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                28,
+                32
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 20,
+              "round": 10,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                32,
+                32
+              ]
+            },
+            "first_battle": {
+              "global_turn": 20,
+              "round": 10,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                32,
+                31
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 255,
+          "enemy_captures": 3,
+          "attacks": 3,
+          "shots": 0,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 0,
+          "income_on_played_own_begins": 896,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": null,
+          "stop_reasons": {
+            "save_goal": 17
+          }
+        }
+      ],
+      "first_battle": {
+        "global_turn": 20,
+        "round": 10,
+        "current_actor": 2,
+        "phase": "domain_step",
+        "cell": [
+          32,
+          31
+        ],
+        "kind": "attack"
+      },
+      "first_effective_battle": {
+        "global_turn": 20,
+        "round": 10,
+        "current_actor": 2,
+        "phase": "domain_step",
+        "cell": [
+          32,
+          31
+        ],
+        "kind": "attack"
+      },
+      "elapsed_seconds": 68.348,
+      "timing": {
+        "max_whole_turn_seconds": 8.014021,
+        "max_first_plan_accepted_seconds": 7.555263,
+        "max_first_planned_command_seconds": 7.556379,
+        "max_generator_slice_seconds": 0.140156
+      }
+    },
+    {
+      "id": "campaign_64_seed_505",
+      "size": 64,
+      "seed": 505,
+      "termination": "own_turn_horizon",
+      "winner": null,
+      "winner_profile": null,
+      "own_turns": [
+        {
+          "actor": 1,
+          "count": 20
+        },
+        {
+          "actor": 2,
+          "count": 20
+        }
+      ],
+      "sides": [
+        {
+          "size": 64,
+          "seed": 505,
+          "actor": 1,
+          "profile": "economist",
+          "own_turns": 20,
+          "at_stop": {
+            "actor": 1,
+            "area": 178,
+            "mines": 13,
+            "base_income": 201,
+            "effective_income": 35,
+            "gold": 35,
+            "supplied_base_income": 29,
+            "supply_lost": 172,
+            "pillage_lost": 0,
+            "market_bonus": 6,
+            "own_begin_finances": {
+              "global_turn": 41,
+              "initial": false,
+              "income": 35,
+              "eligible_base_used": 29,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 159,
+              "archer": 8,
+              "cavalry": 8,
+              "artillery": 4
+            },
+            "veterans": 10,
+            "ready_shooters": 12,
+            "combat_losses": 413,
+            "buildings": {
+              "market": 6,
+              "fort": 5,
+              "barracks": 4
+            },
+            "permanent_directives": 6,
+            "troops": 179,
+            "field_army": 1,
+            "army_cells_above_garrison": 1,
+            "max_stack": 2,
+            "neutral_frontier_cells": 88,
+            "enemy_frontier_cells": 38,
+            "affordable_neutral_frontier": 88,
+            "physical_sha256": "71ee5424a7fb7ecd462c8b9adb278de1366529c7527b84f03614bd261b851f61"
+          },
+          "last_own_after_actions": {
+            "actor": 1,
+            "area": 196,
+            "mines": 15,
+            "base_income": 223,
+            "effective_income": 216,
+            "gold": 0,
+            "supplied_base_income": 169,
+            "supply_lost": 54,
+            "pillage_lost": 0,
+            "market_bonus": 47,
+            "own_begin_finances": {
+              "global_turn": 39,
+              "initial": false,
+              "income": 33,
+              "eligible_base_used": 26,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 179,
+              "archer": 9,
+              "cavalry": 8,
+              "artillery": 4
+            },
+            "veterans": 9,
+            "ready_shooters": 7,
+            "combat_losses": 392,
+            "buildings": {
+              "market": 8,
+              "fort": 5,
+              "barracks": 5
+            },
+            "permanent_directives": 6,
+            "troops": 200,
+            "field_army": 4,
+            "army_cells_above_garrison": 3,
+            "max_stack": 3,
+            "neutral_frontier_cells": 92,
+            "enemy_frontier_cells": 32,
+            "affordable_neutral_frontier": 0,
+            "physical_sha256": "e80bd7f99e0455f1f2b3db172db7dd302efd8b8d5eb3d6247488c8b3da33aad8"
+          },
+          "contacts": {
+            "actor": 1,
+            "first_observed_enemy": {
+              "global_turn": 15,
+              "round": 8,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                29,
+                34
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 16,
+              "round": 8,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                26,
+                33
+              ]
+            },
+            "first_battle": {
+              "global_turn": 16,
+              "round": 8,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                27,
+                32
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 450,
+          "enemy_captures": 74,
+          "attacks": 74,
+          "shots": 6,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 0,
+          "income_on_played_own_begins": 1945,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": {
+            "global_turn": 41,
+            "initial": false,
+            "income": 35,
+            "eligible_base_used": 29,
+            "upkeep_paid": 0,
+            "demobilized": 0,
+            "isolation_losses": 0
+          },
+          "stop_reasons": {
+            "save_goal": 17,
+            "work_limit": 3
+          }
+        },
+        {
+          "size": 64,
+          "seed": 505,
+          "actor": 2,
+          "profile": "defender",
+          "own_turns": 20,
+          "at_stop": {
+            "actor": 2,
+            "area": 410,
+            "mines": 35,
+            "base_income": 469,
+            "effective_income": 676,
+            "gold": 3908,
+            "supplied_base_income": 463,
+            "supply_lost": 6,
+            "pillage_lost": 0,
+            "market_bonus": 213,
+            "own_begin_finances": {
+              "global_turn": 40,
+              "initial": false,
+              "income": 644,
+              "eligible_base_used": 443,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 405,
+              "cavalry": 10,
+              "artillery": 5,
+              "archer": 3
+            },
+            "veterans": 20,
+            "ready_shooters": 4,
+            "combat_losses": 250,
+            "buildings": {
+              "market": 35,
+              "fort": 11,
+              "barracks": 5
+            },
+            "permanent_directives": 7,
+            "troops": 423,
+            "field_army": 13,
+            "army_cells_above_garrison": 7,
+            "max_stack": 3,
+            "neutral_frontier_cells": 115,
+            "enemy_frontier_cells": 45,
+            "affordable_neutral_frontier": 115,
+            "physical_sha256": "95bb3c806cc924e038a84a715b777c2af63cbf36af29bd523bd013ed3cebc2ff"
+          },
+          "last_own_after_actions": {
+            "actor": 2,
+            "area": 410,
+            "mines": 35,
+            "base_income": 469,
+            "effective_income": 676,
+            "gold": 3908,
+            "supplied_base_income": 463,
+            "supply_lost": 6,
+            "pillage_lost": 0,
+            "market_bonus": 213,
+            "own_begin_finances": {
+              "global_turn": 40,
+              "initial": false,
+              "income": 644,
+              "eligible_base_used": 443,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 405,
+              "cavalry": 10,
+              "artillery": 5,
+              "archer": 3
+            },
+            "veterans": 20,
+            "ready_shooters": 4,
+            "combat_losses": 250,
+            "buildings": {
+              "market": 35,
+              "fort": 11,
+              "barracks": 5
+            },
+            "permanent_directives": 7,
+            "troops": 423,
+            "field_army": 13,
+            "army_cells_above_garrison": 7,
+            "max_stack": 3,
+            "neutral_frontier_cells": 115,
+            "enemy_frontier_cells": 45,
+            "affordable_neutral_frontier": 115,
+            "physical_sha256": "95bb3c806cc924e038a84a715b777c2af63cbf36af29bd523bd013ed3cebc2ff"
+          },
+          "contacts": {
+            "actor": 2,
+            "first_observed_enemy": {
+              "global_turn": 15,
+              "round": 8,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                27,
+                32
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 16,
+              "round": 8,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                27,
+                33
+              ]
+            },
+            "first_battle": {
+              "global_turn": 16,
+              "round": 8,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                27,
+                32
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 130,
+          "enemy_captures": 350,
+          "attacks": 350,
+          "shots": 7,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 0,
+          "income_on_played_own_begins": 5745,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": null,
+          "stop_reasons": {
+            "save_goal": 11,
+            "work_limit": 9
+          }
+        }
+      ],
+      "first_battle": {
+        "global_turn": 16,
+        "round": 8,
+        "current_actor": 2,
+        "phase": "domain_step",
+        "cell": [
+          27,
+          32
+        ],
+        "kind": "attack"
+      },
+      "first_effective_battle": {
+        "global_turn": 16,
+        "round": 8,
+        "current_actor": 2,
+        "phase": "domain_step",
+        "cell": [
+          27,
+          32
+        ],
+        "kind": "attack"
+      },
+      "elapsed_seconds": 146.448,
+      "timing": {
+        "max_whole_turn_seconds": 9.978843,
+        "max_first_plan_accepted_seconds": 9.710218,
+        "max_first_planned_command_seconds": 9.711399,
+        "max_generator_slice_seconds": 0.062064
+      }
+    },
+    {
+      "id": "campaign_100_seed_101",
+      "size": 100,
+      "seed": 101,
+      "termination": "own_turn_horizon",
+      "winner": null,
+      "winner_profile": null,
+      "own_turns": [
+        {
+          "actor": 1,
+          "count": 20
+        },
+        {
+          "actor": 2,
+          "count": 20
+        }
+      ],
+      "sides": [
+        {
+          "size": 100,
+          "seed": 101,
+          "actor": 1,
+          "profile": "aggressor",
+          "own_turns": 20,
+          "at_stop": {
+            "actor": 1,
+            "area": 256,
+            "mines": 19,
+            "base_income": 293,
+            "effective_income": 325,
+            "gold": 2648,
+            "supplied_base_income": 259,
+            "supply_lost": 31,
+            "pillage_lost": 3,
+            "market_bonus": 66,
+            "own_begin_finances": {
+              "global_turn": 41,
+              "initial": false,
+              "income": 322,
+              "eligible_base_used": 256,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 257
+            },
+            "veterans": 6,
+            "ready_shooters": 0,
+            "combat_losses": 434,
+            "buildings": {
+              "market": 12,
+              "fort": 5
+            },
+            "permanent_directives": 1,
+            "troops": 257,
+            "field_army": 1,
+            "army_cells_above_garrison": 1,
+            "max_stack": 2,
+            "neutral_frontier_cells": 68,
+            "enemy_frontier_cells": 48,
+            "affordable_neutral_frontier": 68,
+            "physical_sha256": "a13e3ba8b0d20be3ec5ef1ea4622f61135fffae317a11149f420224e3948ff23"
+          },
+          "last_own_after_actions": {
+            "actor": 1,
+            "area": 279,
+            "mines": 21,
+            "base_income": 318,
+            "effective_income": 363,
+            "gold": 2326,
+            "supplied_base_income": 285,
+            "supply_lost": 6,
+            "pillage_lost": 27,
+            "market_bonus": 78,
+            "own_begin_finances": {
+              "global_turn": 39,
+              "initial": false,
+              "income": 324,
+              "eligible_base_used": 259,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 283
+            },
+            "veterans": 7,
+            "ready_shooters": 0,
+            "combat_losses": 408,
+            "buildings": {
+              "market": 13,
+              "fort": 8
+            },
+            "permanent_directives": 1,
+            "troops": 283,
+            "field_army": 4,
+            "army_cells_above_garrison": 4,
+            "max_stack": 2,
+            "neutral_frontier_cells": 68,
+            "enemy_frontier_cells": 42,
+            "affordable_neutral_frontier": 68,
+            "physical_sha256": "9735e6f1acf8a404ce946b4cd138a142de4cd5670de647732d5835e9e13bd64f"
+          },
+          "contacts": {
+            "actor": 1,
+            "first_observed_enemy": {
+              "global_turn": 17,
+              "round": 9,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                46,
+                52
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 18,
+              "round": 9,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                46,
+                50
+              ]
+            },
+            "first_battle": {
+              "global_turn": 18,
+              "round": 9,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                46,
+                50
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 198,
+          "enemy_captures": 294,
+          "attacks": 294,
+          "shots": 0,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 0,
+          "income_on_played_own_begins": 3229,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": {
+            "global_turn": 41,
+            "initial": false,
+            "income": 322,
+            "eligible_base_used": 256,
+            "upkeep_paid": 0,
+            "demobilized": 0,
+            "isolation_losses": 0
+          },
+          "stop_reasons": {
+            "save_goal": 11,
+            "work_limit": 9
+          }
+        },
+        {
+          "size": 100,
+          "seed": 101,
+          "actor": 2,
+          "profile": "economist",
+          "own_turns": 20,
+          "at_stop": {
+            "actor": 2,
+            "area": 158,
+            "mines": 14,
+            "base_income": 179,
+            "effective_income": 188,
+            "gold": 294,
+            "supplied_base_income": 140,
+            "supply_lost": 29,
+            "pillage_lost": 10,
+            "market_bonus": 48,
+            "own_begin_finances": {
+              "global_turn": 40,
+              "initial": false,
+              "income": 161,
+              "eligible_base_used": 119,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 147,
+              "cavalry": 17,
+              "archer": 10,
+              "artillery": 7
+            },
+            "veterans": 10,
+            "ready_shooters": 14,
+            "combat_losses": 392,
+            "buildings": {
+              "market": 8,
+              "fort": 19,
+              "barracks": 4
+            },
+            "permanent_directives": 4,
+            "troops": 181,
+            "field_army": 23,
+            "army_cells_above_garrison": 15,
+            "max_stack": 4,
+            "neutral_frontier_cells": 54,
+            "enemy_frontier_cells": 45,
+            "affordable_neutral_frontier": 54,
+            "physical_sha256": "120bc7192845a38b3fdcac17624efcbecf2e3036159d21e6f799e5affa37c951"
+          },
+          "last_own_after_actions": {
+            "actor": 2,
+            "area": 158,
+            "mines": 14,
+            "base_income": 179,
+            "effective_income": 188,
+            "gold": 294,
+            "supplied_base_income": 140,
+            "supply_lost": 29,
+            "pillage_lost": 10,
+            "market_bonus": 48,
+            "own_begin_finances": {
+              "global_turn": 40,
+              "initial": false,
+              "income": 161,
+              "eligible_base_used": 119,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 147,
+              "cavalry": 17,
+              "archer": 10,
+              "artillery": 7
+            },
+            "veterans": 10,
+            "ready_shooters": 14,
+            "combat_losses": 392,
+            "buildings": {
+              "market": 8,
+              "fort": 19,
+              "barracks": 4
+            },
+            "permanent_directives": 4,
+            "troops": 181,
+            "field_army": 23,
+            "army_cells_above_garrison": 15,
+            "max_stack": 4,
+            "neutral_frontier_cells": 54,
+            "enemy_frontier_cells": 45,
+            "affordable_neutral_frontier": 54,
+            "physical_sha256": "120bc7192845a38b3fdcac17624efcbecf2e3036159d21e6f799e5affa37c951"
+          },
+          "contacts": {
+            "actor": 2,
+            "first_observed_enemy": {
+              "global_turn": 17,
+              "round": 9,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                46,
+                50
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 18,
+              "round": 9,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                46,
+                51
+              ]
+            },
+            "first_battle": {
+              "global_turn": 18,
+              "round": 9,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                46,
+                50
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 208,
+          "enemy_captures": 240,
+          "attacks": 240,
+          "shots": 8,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 0,
+          "income_on_played_own_begins": 1946,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": null,
+          "stop_reasons": {
+            "save_goal": 12,
+            "work_limit": 8
+          }
+        }
+      ],
+      "first_battle": {
+        "global_turn": 18,
+        "round": 9,
+        "current_actor": 2,
+        "phase": "domain_step",
+        "cell": [
+          46,
+          50
+        ],
+        "kind": "attack"
+      },
+      "first_effective_battle": {
+        "global_turn": 18,
+        "round": 9,
+        "current_actor": 2,
+        "phase": "domain_step",
+        "cell": [
+          46,
+          50
+        ],
+        "kind": "attack"
+      },
+      "elapsed_seconds": 182.274,
+      "timing": {
+        "max_whole_turn_seconds": 12.729649,
+        "max_first_plan_accepted_seconds": 12.463914,
+        "max_first_planned_command_seconds": 12.465115,
+        "max_generator_slice_seconds": 0.060305
+      }
+    },
+    {
+      "id": "campaign_100_seed_202",
+      "size": 100,
+      "seed": 202,
+      "termination": "victory",
+      "winner": 2,
+      "winner_profile": "defender",
+      "own_turns": [
+        {
+          "actor": 1,
+          "count": 15
+        },
+        {
+          "actor": 2,
+          "count": 15
+        }
+      ],
+      "sides": [
+        {
+          "size": 100,
+          "seed": 202,
+          "actor": 1,
+          "profile": "economist",
+          "own_turns": 15,
+          "at_stop": {
+            "actor": 1,
+            "area": 0,
+            "mines": 0,
+            "base_income": 0,
+            "effective_income": 0,
+            "gold": 1,
+            "supplied_base_income": 0,
+            "supply_lost": 0,
+            "pillage_lost": 0,
+            "market_bonus": 0,
+            "own_begin_finances": {
+              "global_turn": 29,
+              "initial": false,
+              "income": 1,
+              "eligible_base_used": 1,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {},
+            "veterans": 0,
+            "ready_shooters": 0,
+            "combat_losses": 140,
+            "buildings": {},
+            "permanent_directives": 0,
+            "troops": 0,
+            "field_army": 0,
+            "army_cells_above_garrison": 0,
+            "max_stack": 0,
+            "neutral_frontier_cells": 0,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 0,
+            "physical_sha256": "1b9f8047e6ca72eb26592c5cab09aee0e5fdcea684401f0d7b589eb82fe57981"
+          },
+          "last_own_after_actions": {
+            "actor": 1,
+            "area": 2,
+            "mines": 0,
+            "base_income": 2,
+            "effective_income": 1,
+            "gold": 1,
+            "supplied_base_income": 1,
+            "supply_lost": 1,
+            "pillage_lost": 0,
+            "market_bonus": 0,
+            "own_begin_finances": {
+              "global_turn": 29,
+              "initial": false,
+              "income": 1,
+              "eligible_base_used": 1,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 2
+            },
+            "veterans": 0,
+            "ready_shooters": 0,
+            "combat_losses": 138,
+            "buildings": {},
+            "permanent_directives": 0,
+            "troops": 2,
+            "field_army": 0,
+            "army_cells_above_garrison": 0,
+            "max_stack": 1,
+            "neutral_frontier_cells": 4,
+            "enemy_frontier_cells": 3,
+            "affordable_neutral_frontier": 0,
+            "physical_sha256": "9f29684b6daf27036a36467ecf5a104ac291f3417debefc82de87fff489fbb9c"
+          },
+          "contacts": {
+            "actor": 1,
+            "first_observed_enemy": {
+              "global_turn": 14,
+              "round": 7,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                53,
+                48
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 15,
+              "round": 8,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                52,
+                48
+              ]
+            },
+            "first_battle": {
+              "global_turn": 15,
+              "round": 8,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                53,
+                48
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 134,
+          "enemy_captures": 1,
+          "attacks": 1,
+          "shots": 0,
+          "idle_no_actions_turns": 1,
+          "idle_no_physical_progress_turns": 1,
+          "max_no_expansion_or_combat_streak": 1,
+          "income_on_played_own_begins": 465,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": null,
+          "stop_reasons": {
+            "save_goal": 15
+          }
+        },
+        {
+          "size": 100,
+          "seed": 202,
+          "actor": 2,
+          "profile": "defender",
+          "own_turns": 15,
+          "at_stop": {
+            "actor": 2,
+            "area": 518,
+            "mines": 43,
+            "base_income": 599,
+            "effective_income": 994,
+            "gold": 989,
+            "supplied_base_income": 599,
+            "supply_lost": 0,
+            "pillage_lost": 0,
+            "market_bonus": 395,
+            "own_begin_finances": {
+              "global_turn": 30,
+              "initial": false,
+              "income": 978,
+              "eligible_base_used": 584,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 520
+            },
+            "veterans": 12,
+            "ready_shooters": 0,
+            "combat_losses": 71,
+            "buildings": {
+              "market": 69
+            },
+            "permanent_directives": 0,
+            "troops": 520,
+            "field_army": 2,
+            "army_cells_above_garrison": 1,
+            "max_stack": 3,
+            "neutral_frontier_cells": 110,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 110,
+            "physical_sha256": "4ba4c743ba392036d72b0684128f11dec5dbd7f62163fc4073d6270dcc7d4bc6"
+          },
+          "last_own_after_actions": {
+            "actor": 2,
+            "area": 518,
+            "mines": 43,
+            "base_income": 599,
+            "effective_income": 994,
+            "gold": 989,
+            "supplied_base_income": 599,
+            "supply_lost": 0,
+            "pillage_lost": 0,
+            "market_bonus": 395,
+            "own_begin_finances": {
+              "global_turn": 30,
+              "initial": false,
+              "income": 978,
+              "eligible_base_used": 584,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 520
+            },
+            "veterans": 12,
+            "ready_shooters": 0,
+            "combat_losses": 71,
+            "buildings": {
+              "market": 69
+            },
+            "permanent_directives": 0,
+            "troops": 520,
+            "field_army": 2,
+            "army_cells_above_garrison": 1,
+            "max_stack": 3,
+            "neutral_frontier_cells": 110,
+            "enemy_frontier_cells": 0,
+            "affordable_neutral_frontier": 110,
+            "physical_sha256": "4ba4c743ba392036d72b0684128f11dec5dbd7f62163fc4073d6270dcc7d4bc6"
+          },
+          "contacts": {
+            "actor": 2,
+            "first_observed_enemy": {
+              "global_turn": 14,
+              "round": 7,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                51,
+                46
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 15,
+              "round": 8,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                53,
+                48
+              ]
+            },
+            "first_battle": {
+              "global_turn": 15,
+              "round": 8,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                53,
+                48
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 376,
+          "enemy_captures": 139,
+          "attacks": 139,
+          "shots": 0,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 0,
+          "income_on_played_own_begins": 3136,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": null,
+          "stop_reasons": {
+            "save_goal": 13,
+            "work_limit": 1,
+            "game_over": 1
+          }
+        }
+      ],
+      "first_battle": {
+        "global_turn": 15,
+        "round": 8,
+        "current_actor": 1,
+        "phase": "domain_step",
+        "cell": [
+          53,
+          48
+        ],
+        "kind": "attack"
+      },
+      "first_effective_battle": {
+        "global_turn": 15,
+        "round": 8,
+        "current_actor": 1,
+        "phase": "domain_step",
+        "cell": [
+          53,
+          48
+        ],
+        "kind": "attack"
+      },
+      "elapsed_seconds": 42.437,
+      "timing": {
+        "max_whole_turn_seconds": 6.619691,
+        "max_first_plan_accepted_seconds": 6.087448,
+        "max_first_planned_command_seconds": 6.0972,
+        "max_generator_slice_seconds": 0.038861
+      }
+    },
+    {
+      "id": "campaign_100_seed_303",
+      "size": 100,
+      "seed": 303,
+      "termination": "own_turn_horizon",
+      "winner": null,
+      "winner_profile": null,
+      "own_turns": [
+        {
+          "actor": 1,
+          "count": 20
+        },
+        {
+          "actor": 2,
+          "count": 20
+        }
+      ],
+      "sides": [
+        {
+          "size": 100,
+          "seed": 303,
+          "actor": 1,
+          "profile": "defender",
+          "own_turns": 20,
+          "at_stop": {
+            "actor": 1,
+            "area": 174,
+            "mines": 17,
+            "base_income": 205,
+            "effective_income": 283,
+            "gold": 1357,
+            "supplied_base_income": 189,
+            "supply_lost": 16,
+            "pillage_lost": 0,
+            "market_bonus": 94,
+            "own_begin_finances": {
+              "global_turn": 41,
+              "initial": false,
+              "income": 273,
+              "eligible_base_used": 184,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 165,
+              "artillery": 5,
+              "archer": 6,
+              "cavalry": 9
+            },
+            "veterans": 4,
+            "ready_shooters": 11,
+            "combat_losses": 542,
+            "buildings": {
+              "market": 16,
+              "fort": 10,
+              "barracks": 3
+            },
+            "permanent_directives": 4,
+            "troops": 185,
+            "field_army": 11,
+            "army_cells_above_garrison": 6,
+            "max_stack": 4,
+            "neutral_frontier_cells": 88,
+            "enemy_frontier_cells": 24,
+            "affordable_neutral_frontier": 88,
+            "physical_sha256": "33555ad53c87e579507271cf50bd4b7c6ddeffd93ec901d9972e07dab350f7b3"
+          },
+          "last_own_after_actions": {
+            "actor": 1,
+            "area": 195,
+            "mines": 17,
+            "base_income": 226,
+            "effective_income": 280,
+            "gold": 1084,
+            "supplied_base_income": 188,
+            "supply_lost": 24,
+            "pillage_lost": 14,
+            "market_bonus": 92,
+            "own_begin_finances": {
+              "global_turn": 39,
+              "initial": false,
+              "income": 261,
+              "eligible_base_used": 176,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 178,
+              "archer": 8,
+              "artillery": 8,
+              "cavalry": 14
+            },
+            "veterans": 5,
+            "ready_shooters": 15,
+            "combat_losses": 519,
+            "buildings": {
+              "market": 18,
+              "barracks": 4,
+              "fort": 13
+            },
+            "permanent_directives": 4,
+            "troops": 208,
+            "field_army": 13,
+            "army_cells_above_garrison": 7,
+            "max_stack": 4,
+            "neutral_frontier_cells": 91,
+            "enemy_frontier_cells": 27,
+            "affordable_neutral_frontier": 91,
+            "physical_sha256": "e7ae613e2b58bec4b8c70ad1d4450b43036350c5bcf698bd7062bf64d36842b9"
+          },
+          "contacts": {
+            "actor": 1,
+            "first_observed_enemy": {
+              "global_turn": 20,
+              "round": 10,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                49,
+                50
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 20,
+              "round": 10,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                46,
+                49
+              ]
+            },
+            "first_battle": {
+              "global_turn": 20,
+              "round": 10,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                46,
+                49
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 249,
+          "enemy_captures": 251,
+          "attacks": 251,
+          "shots": 11,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 0,
+          "income_on_played_own_begins": 3264,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": {
+            "global_turn": 41,
+            "initial": false,
+            "income": 273,
+            "eligible_base_used": 184,
+            "upkeep_paid": 0,
+            "demobilized": 0,
+            "isolation_losses": 0
+          },
+          "stop_reasons": {
+            "save_goal": 11,
+            "work_limit": 9
+          }
+        },
+        {
+          "size": 100,
+          "seed": 303,
+          "actor": 2,
+          "profile": "aggressor",
+          "own_turns": 20,
+          "at_stop": {
+            "actor": 2,
+            "area": 411,
+            "mines": 34,
+            "base_income": 473,
+            "effective_income": 547,
+            "gold": 3265,
+            "supplied_base_income": 422,
+            "supply_lost": 3,
+            "pillage_lost": 48,
+            "market_bonus": 125,
+            "own_begin_finances": {
+              "global_turn": 40,
+              "initial": false,
+              "income": 521,
+              "eligible_base_used": 405,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 416,
+              "cavalry": 1,
+              "archer": 5
+            },
+            "veterans": 8,
+            "ready_shooters": 5,
+            "combat_losses": 514,
+            "buildings": {
+              "market": 23,
+              "fort": 14,
+              "barracks": 1
+            },
+            "permanent_directives": 1,
+            "troops": 422,
+            "field_army": 11,
+            "army_cells_above_garrison": 5,
+            "max_stack": 6,
+            "neutral_frontier_cells": 153,
+            "enemy_frontier_cells": 25,
+            "affordable_neutral_frontier": 153,
+            "physical_sha256": "6fcccc43424b5e0016c3e61334f20e52191fac454bf61691344349a30a0ae442"
+          },
+          "last_own_after_actions": {
+            "actor": 2,
+            "area": 411,
+            "mines": 34,
+            "base_income": 473,
+            "effective_income": 547,
+            "gold": 3265,
+            "supplied_base_income": 422,
+            "supply_lost": 3,
+            "pillage_lost": 48,
+            "market_bonus": 125,
+            "own_begin_finances": {
+              "global_turn": 40,
+              "initial": false,
+              "income": 521,
+              "eligible_base_used": 405,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 416,
+              "cavalry": 1,
+              "archer": 5
+            },
+            "veterans": 8,
+            "ready_shooters": 5,
+            "combat_losses": 514,
+            "buildings": {
+              "market": 23,
+              "fort": 14,
+              "barracks": 1
+            },
+            "permanent_directives": 1,
+            "troops": 422,
+            "field_army": 11,
+            "army_cells_above_garrison": 5,
+            "max_stack": 6,
+            "neutral_frontier_cells": 153,
+            "enemy_frontier_cells": 25,
+            "affordable_neutral_frontier": 153,
+            "physical_sha256": "6fcccc43424b5e0016c3e61334f20e52191fac454bf61691344349a30a0ae442"
+          },
+          "contacts": {
+            "actor": 2,
+            "first_observed_enemy": {
+              "global_turn": 20,
+              "round": 10,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                47,
+                48
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 20,
+              "round": 10,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                46,
+                50
+              ]
+            },
+            "first_battle": {
+              "global_turn": 20,
+              "round": 10,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                46,
+                49
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 328,
+          "enemy_captures": 330,
+          "attacks": 330,
+          "shots": 0,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 0,
+          "income_on_played_own_begins": 5184,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": null,
+          "stop_reasons": {
+            "save_goal": 9,
+            "work_limit": 11
+          }
+        }
+      ],
+      "first_battle": {
+        "global_turn": 20,
+        "round": 10,
+        "current_actor": 2,
+        "phase": "domain_step",
+        "cell": [
+          46,
+          49
+        ],
+        "kind": "attack"
+      },
+      "first_effective_battle": {
+        "global_turn": 20,
+        "round": 10,
+        "current_actor": 2,
+        "phase": "domain_step",
+        "cell": [
+          46,
+          49
+        ],
+        "kind": "attack"
+      },
+      "elapsed_seconds": 181.691,
+      "timing": {
+        "max_whole_turn_seconds": 10.253428,
+        "max_first_plan_accepted_seconds": 9.910857,
+        "max_first_planned_command_seconds": 9.912026,
+        "max_generator_slice_seconds": 0.066598
+      }
+    },
+    {
+      "id": "campaign_100_seed_404",
+      "size": 100,
+      "seed": 404,
+      "termination": "own_turn_horizon",
+      "winner": null,
+      "winner_profile": null,
+      "own_turns": [
+        {
+          "actor": 1,
+          "count": 20
+        },
+        {
+          "actor": 2,
+          "count": 20
+        }
+      ],
+      "sides": [
+        {
+          "size": 100,
+          "seed": 404,
+          "actor": 1,
+          "profile": "aggressor",
+          "own_turns": 20,
+          "at_stop": {
+            "actor": 1,
+            "area": 582,
+            "mines": 49,
+            "base_income": 673,
+            "effective_income": 837,
+            "gold": 6109,
+            "supplied_base_income": 633,
+            "supply_lost": 1,
+            "pillage_lost": 39,
+            "market_bonus": 204,
+            "own_begin_finances": {
+              "global_turn": 41,
+              "initial": false,
+              "income": 823,
+              "eligible_base_used": 622,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 582
+            },
+            "veterans": 8,
+            "ready_shooters": 0,
+            "combat_losses": 225,
+            "buildings": {
+              "market": 29
+            },
+            "permanent_directives": 0,
+            "troops": 582,
+            "field_army": 0,
+            "army_cells_above_garrison": 0,
+            "max_stack": 1,
+            "neutral_frontier_cells": 150,
+            "enemy_frontier_cells": 27,
+            "affordable_neutral_frontier": 150,
+            "physical_sha256": "109c391de8ea1872698292b308d41ca9c923152310ec1eebdc96c5526ada91ac"
+          },
+          "last_own_after_actions": {
+            "actor": 1,
+            "area": 606,
+            "mines": 50,
+            "base_income": 699,
+            "effective_income": 844,
+            "gold": 5286,
+            "supplied_base_income": 636,
+            "supply_lost": 0,
+            "pillage_lost": 63,
+            "market_bonus": 208,
+            "own_begin_finances": {
+              "global_turn": 39,
+              "initial": false,
+              "income": 789,
+              "eligible_base_used": 600,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 606
+            },
+            "veterans": 9,
+            "ready_shooters": 0,
+            "combat_losses": 201,
+            "buildings": {
+              "market": 31,
+              "fort": 3
+            },
+            "permanent_directives": 0,
+            "troops": 606,
+            "field_army": 0,
+            "army_cells_above_garrison": 0,
+            "max_stack": 1,
+            "neutral_frontier_cells": 154,
+            "enemy_frontier_cells": 25,
+            "affordable_neutral_frontier": 154,
+            "physical_sha256": "d988111ad7b86ee10b8bf65ca60cb00f7dee9b742427618cf0472ac9af0f1001"
+          },
+          "contacts": {
+            "actor": 1,
+            "first_observed_enemy": {
+              "global_turn": 19,
+              "round": 10,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                47,
+                51
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 23,
+              "round": 12,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                49,
+                48
+              ]
+            },
+            "first_battle": {
+              "global_turn": 23,
+              "round": 12,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                50,
+                48
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 456,
+          "enemy_captures": 232,
+          "attacks": 232,
+          "shots": 0,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 0,
+          "income_on_played_own_begins": 6556,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": {
+            "global_turn": 41,
+            "initial": false,
+            "income": 823,
+            "eligible_base_used": 622,
+            "upkeep_paid": 0,
+            "demobilized": 0,
+            "isolation_losses": 0
+          },
+          "stop_reasons": {
+            "save_goal": 12,
+            "work_limit": 8
+          }
+        },
+        {
+          "size": 100,
+          "seed": 404,
+          "actor": 2,
+          "profile": "economist",
+          "own_turns": 20,
+          "at_stop": {
+            "actor": 2,
+            "area": 520,
+            "mines": 49,
+            "base_income": 615,
+            "effective_income": 17,
+            "gold": 3722,
+            "supplied_base_income": 11,
+            "supply_lost": 604,
+            "pillage_lost": 0,
+            "market_bonus": 6,
+            "own_begin_finances": {
+              "global_turn": 40,
+              "initial": false,
+              "income": 17,
+              "eligible_base_used": 11,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 490,
+              "cavalry": 30,
+              "archer": 1,
+              "artillery": 2
+            },
+            "veterans": 9,
+            "ready_shooters": 3,
+            "combat_losses": 288,
+            "buildings": {
+              "market": 36,
+              "fort": 13,
+              "barracks": 1
+            },
+            "permanent_directives": 1,
+            "troops": 523,
+            "field_army": 3,
+            "army_cells_above_garrison": 2,
+            "max_stack": 3,
+            "neutral_frontier_cells": 147,
+            "enemy_frontier_cells": 31,
+            "affordable_neutral_frontier": 147,
+            "physical_sha256": "1795c51ed3e162ca944f5c7bf1e8af1d1730c6244667a153f425e2049f164d35"
+          },
+          "last_own_after_actions": {
+            "actor": 2,
+            "area": 520,
+            "mines": 49,
+            "base_income": 615,
+            "effective_income": 17,
+            "gold": 3722,
+            "supplied_base_income": 11,
+            "supply_lost": 604,
+            "pillage_lost": 0,
+            "market_bonus": 6,
+            "own_begin_finances": {
+              "global_turn": 40,
+              "initial": false,
+              "income": 17,
+              "eligible_base_used": 11,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 490,
+              "cavalry": 30,
+              "archer": 1,
+              "artillery": 2
+            },
+            "veterans": 9,
+            "ready_shooters": 3,
+            "combat_losses": 288,
+            "buildings": {
+              "market": 36,
+              "fort": 13,
+              "barracks": 1
+            },
+            "permanent_directives": 1,
+            "troops": 523,
+            "field_army": 3,
+            "army_cells_above_garrison": 2,
+            "max_stack": 3,
+            "neutral_frontier_cells": 147,
+            "enemy_frontier_cells": 31,
+            "affordable_neutral_frontier": 147,
+            "physical_sha256": "1795c51ed3e162ca944f5c7bf1e8af1d1730c6244667a153f425e2049f164d35"
+          },
+          "contacts": {
+            "actor": 2,
+            "first_observed_enemy": {
+              "global_turn": 19,
+              "round": 10,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                46,
+                49
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 23,
+              "round": 12,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                50,
+                48
+              ]
+            },
+            "first_battle": {
+              "global_turn": 23,
+              "round": 12,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                50,
+                48
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 638,
+          "enemy_captures": 110,
+          "attacks": 110,
+          "shots": 2,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 0,
+          "income_on_played_own_begins": 6460,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": null,
+          "stop_reasons": {
+            "save_goal": 12,
+            "work_limit": 8
+          }
+        }
+      ],
+      "first_battle": {
+        "global_turn": 23,
+        "round": 12,
+        "current_actor": 1,
+        "phase": "domain_step",
+        "cell": [
+          50,
+          48
+        ],
+        "kind": "attack"
+      },
+      "first_effective_battle": {
+        "global_turn": 23,
+        "round": 12,
+        "current_actor": 1,
+        "phase": "domain_step",
+        "cell": [
+          50,
+          48
+        ],
+        "kind": "attack"
+      },
+      "elapsed_seconds": 167.566,
+      "timing": {
+        "max_whole_turn_seconds": 10.241157,
+        "max_first_plan_accepted_seconds": 9.635071,
+        "max_first_planned_command_seconds": 9.636741,
+        "max_generator_slice_seconds": 0.160577
+      }
+    },
+    {
+      "id": "campaign_100_seed_505",
+      "size": 100,
+      "seed": 505,
+      "termination": "own_turn_horizon",
+      "winner": null,
+      "winner_profile": null,
+      "own_turns": [
+        {
+          "actor": 1,
+          "count": 20
+        },
+        {
+          "actor": 2,
+          "count": 20
+        }
+      ],
+      "sides": [
+        {
+          "size": 100,
+          "seed": 505,
+          "actor": 1,
+          "profile": "economist",
+          "own_turns": 20,
+          "at_stop": {
+            "actor": 1,
+            "area": 264,
+            "mines": 20,
+            "base_income": 300,
+            "effective_income": 341,
+            "gold": 1856,
+            "supplied_base_income": 248,
+            "supply_lost": 52,
+            "pillage_lost": 0,
+            "market_bonus": 93,
+            "own_begin_finances": {
+              "global_turn": 41,
+              "initial": false,
+              "income": 341,
+              "eligible_base_used": 248,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 538,
+              "cavalry": 8,
+              "artillery": 22,
+              "archer": 25
+            },
+            "veterans": 34,
+            "ready_shooters": 47,
+            "combat_losses": 197,
+            "buildings": {
+              "market": 15,
+              "barracks": 3,
+              "fort": 8
+            },
+            "permanent_directives": 2,
+            "troops": 593,
+            "field_army": 329,
+            "army_cells_above_garrison": 8,
+            "max_stack": 118,
+            "neutral_frontier_cells": 93,
+            "enemy_frontier_cells": 40,
+            "affordable_neutral_frontier": 93,
+            "physical_sha256": "aa2184cef250ea3d4221ea0af97f77da877fd7ee579c460babecf7a981d09d68"
+          },
+          "last_own_after_actions": {
+            "actor": 1,
+            "area": 264,
+            "mines": 20,
+            "base_income": 300,
+            "effective_income": 341,
+            "gold": 1515,
+            "supplied_base_income": 248,
+            "supply_lost": 52,
+            "pillage_lost": 0,
+            "market_bonus": 93,
+            "own_begin_finances": {
+              "global_turn": 39,
+              "initial": false,
+              "income": 341,
+              "eligible_base_used": 248,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 538,
+              "cavalry": 8,
+              "artillery": 22,
+              "archer": 25
+            },
+            "veterans": 34,
+            "ready_shooters": 47,
+            "combat_losses": 197,
+            "buildings": {
+              "market": 15,
+              "barracks": 3,
+              "fort": 8
+            },
+            "permanent_directives": 2,
+            "troops": 593,
+            "field_army": 329,
+            "army_cells_above_garrison": 8,
+            "max_stack": 118,
+            "neutral_frontier_cells": 93,
+            "enemy_frontier_cells": 40,
+            "affordable_neutral_frontier": 93,
+            "physical_sha256": "10c0706a39bc09dfc11303b25ddf02a4c892b48eb1d9fea795c99aeac8228e93"
+          },
+          "contacts": {
+            "actor": 1,
+            "first_observed_enemy": {
+              "global_turn": 18,
+              "round": 9,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                50,
+                50
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 19,
+              "round": 10,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                47,
+                50
+              ]
+            },
+            "first_battle": {
+              "global_turn": 19,
+              "round": 10,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                44,
+                51
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 375,
+          "enemy_captures": 44,
+          "attacks": 44,
+          "shots": 17,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 2,
+          "income_on_played_own_begins": 3638,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": {
+            "global_turn": 41,
+            "initial": false,
+            "income": 341,
+            "eligible_base_used": 248,
+            "upkeep_paid": 0,
+            "demobilized": 0,
+            "isolation_losses": 0
+          },
+          "stop_reasons": {
+            "save_goal": 13,
+            "work_limit": 7
+          }
+        },
+        {
+          "size": 100,
+          "seed": 505,
+          "actor": 2,
+          "profile": "defender",
+          "own_turns": 20,
+          "at_stop": {
+            "actor": 2,
+            "area": 277,
+            "mines": 23,
+            "base_income": 316,
+            "effective_income": 469,
+            "gold": 2927,
+            "supplied_base_income": 316,
+            "supply_lost": 0,
+            "pillage_lost": 0,
+            "market_bonus": 153,
+            "own_begin_finances": {
+              "global_turn": 40,
+              "initial": false,
+              "income": 469,
+              "eligible_base_used": 316,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 542,
+              "cavalry": 3,
+              "artillery": 12
+            },
+            "veterans": 26,
+            "ready_shooters": 12,
+            "combat_losses": 201,
+            "buildings": {
+              "market": 26,
+              "fort": 9,
+              "barracks": 6
+            },
+            "permanent_directives": 6,
+            "troops": 557,
+            "field_army": 280,
+            "army_cells_above_garrison": 11,
+            "max_stack": 106,
+            "neutral_frontier_cells": 87,
+            "enemy_frontier_cells": 31,
+            "affordable_neutral_frontier": 87,
+            "physical_sha256": "1dc59bca424b45c8aca7c3cfd54fc627c3756a8d073bc8a74be07440ae1bd561"
+          },
+          "last_own_after_actions": {
+            "actor": 2,
+            "area": 277,
+            "mines": 23,
+            "base_income": 316,
+            "effective_income": 469,
+            "gold": 2927,
+            "supplied_base_income": 316,
+            "supply_lost": 0,
+            "pillage_lost": 0,
+            "market_bonus": 153,
+            "own_begin_finances": {
+              "global_turn": 40,
+              "initial": false,
+              "income": 469,
+              "eligible_base_used": 316,
+              "upkeep_paid": 0,
+              "demobilized": 0,
+              "isolation_losses": 0
+            },
+            "composition": {
+              "infantry": 542,
+              "cavalry": 3,
+              "artillery": 12
+            },
+            "veterans": 26,
+            "ready_shooters": 12,
+            "combat_losses": 201,
+            "buildings": {
+              "market": 26,
+              "fort": 9,
+              "barracks": 6
+            },
+            "permanent_directives": 6,
+            "troops": 557,
+            "field_army": 280,
+            "army_cells_above_garrison": 11,
+            "max_stack": 106,
+            "neutral_frontier_cells": 87,
+            "enemy_frontier_cells": 31,
+            "affordable_neutral_frontier": 87,
+            "physical_sha256": "1dc59bca424b45c8aca7c3cfd54fc627c3756a8d073bc8a74be07440ae1bd561"
+          },
+          "contacts": {
+            "actor": 2,
+            "first_observed_enemy": {
+              "global_turn": 18,
+              "round": 9,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                48,
+                48
+              ]
+            },
+            "first_orthogonal_front_contact": {
+              "global_turn": 19,
+              "round": 10,
+              "current_actor": 2,
+              "phase": "domain_step",
+              "cell": [
+                47,
+                51
+              ]
+            },
+            "first_battle": {
+              "global_turn": 19,
+              "round": 10,
+              "current_actor": 1,
+              "phase": "domain_step",
+              "cell": [
+                44,
+                51
+              ],
+              "kind": "attack"
+            }
+          },
+          "neutral_captures": 158,
+          "enemy_captures": 159,
+          "attacks": 159,
+          "shots": 10,
+          "idle_no_actions_turns": 0,
+          "idle_no_physical_progress_turns": 0,
+          "max_no_expansion_or_combat_streak": 5,
+          "income_on_played_own_begins": 4707,
+          "upkeep_on_played_own_begins": 0,
+          "demobilized_on_played_own_begins": 0,
+          "trailing_unplayed_own_begin": null,
+          "stop_reasons": {
+            "save_goal": 11,
+            "work_limit": 9
+          }
+        }
+      ],
+      "first_battle": {
+        "global_turn": 19,
+        "round": 10,
+        "current_actor": 1,
+        "phase": "domain_step",
+        "cell": [
+          44,
+          51
+        ],
+        "kind": "attack"
+      },
+      "first_effective_battle": {
+        "global_turn": 19,
+        "round": 10,
+        "current_actor": 1,
+        "phase": "domain_step",
+        "cell": [
+          44,
+          51
+        ],
+        "kind": "attack"
+      },
+      "elapsed_seconds": 441.091,
+      "timing": {
+        "max_whole_turn_seconds": 57.57092,
+        "max_first_plan_accepted_seconds": 57.444204,
+        "max_first_planned_command_seconds": 57.447278,
+        "max_generator_slice_seconds": 0.378076
+      }
+    }
+  ],
+  "qualification": [
+    "Descriptive current YELLOW sample; rules/terrain/placement/profiles differ from OLD/FIXED. No isolated causal AI or global balance claim.",
+    "At-stop means include defeated sides with area0; trailing next incoming income/upkeep may already have run after the diagnostic horizon.",
+    "last_own_after_actions means are reported separately; paid played-own-begin finances exclude explicitly listed trailing unplayed receipts.",
+    "First plan acceptance, total turn and generator slices are different measurements. Headless generator slices are not measured Tk heartbeat.",
+    "All completed turns respect the50k shared work ledger. High remaining gold may coincide with work_limit and is not proof of idle planning.",
+    "Late planning latency remains a limitation; the observed maximum first plan is65.821s. No universal speed guarantee."
+  ]
+}

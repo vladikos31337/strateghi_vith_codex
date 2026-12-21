@@ -15,7 +15,8 @@ from strategy.scenarios import (
     HUMAN, OPPONENT, build_scenario, evaluate_scenario, restart_scenario,
     scenario_catalog, scenario_status, validate_scenario,
 )
-from strategy.settings import GameSettings, MINE, MOUNTAIN
+from strategy.settings import CURRENT_RULES_VERSION, GameSettings, MINE, MOUNTAIN
+from strategy.configuration import NewGameConfig
 
 
 def bot_turn(state, case):
@@ -59,6 +60,13 @@ class PreparedScenarioTests(unittest.TestCase):
             self.assertEqual(state.current_actor, HUMAN)
             self.assertEqual(state.scenario["status"], "running")
             self.assertFalse(state.settings.fog_enabled)
+            self.assertEqual(state.settings.rules_version, 1)
+            self.assertEqual((state.settings.capture_cost, state.settings.recruit_cost,
+                              state.settings.plain_income, state.settings.mine_income), (3, 2, 1, 3))
+            self.assertFalse(state.settings.supply_enabled or state.settings.upkeep_enabled
+                             or state.settings.isolation_attrition)
+            self.assertEqual((state.settings.forest_density, state.settings.swamp_density,
+                              state.settings.river_density), (0, 0, 0))
             self.assertEqual(state.settings.ruin_density, 0)
             self.assertFalse(state.ruins)
             self.assertEqual(state.turn_number, 1)
@@ -68,6 +76,10 @@ class PreparedScenarioTests(unittest.TestCase):
             self.assertIn(state.board.starts[OPPONENT], reached)
         catalog[0]["parameters"]["mine"] = (0, 0)
         self.assertEqual(build_scenario("save_mine").scenario["parameters"]["mine"], (3, 3))
+        # Pinning basic lessons must never downgrade the ordinary NEW factory.
+        current = NewGameConfig().settings()
+        self.assertEqual(current.rules_version, CURRENT_RULES_VERSION)
+        self.assertTrue(current.supply_enabled and current.upkeep_enabled)
 
     def test_save_mine_solution_survives_real_bot_turn_then_wins_with_real_attack(self):
         state, rules = build_scenario("save_mine"), Rules()
@@ -226,6 +238,7 @@ class ScenarioClockAndPersistenceTests(unittest.TestCase):
              patch("strategy.ai.iter_ai_plan", side_effect=AssertionError("load planned a bot")):
             restored = loads_game(text).state
         self.assertEqual(restored.scenario, state.scenario)
+        self.assertEqual(restored.settings, state.settings)
         self.assertEqual(restored.events, state.events)
         self.assertEqual(restored.board.power[3][1:4], [3, 9, 2])
         self.assertEqual(restored.factions[HUMAN].gold, state.factions[HUMAN].gold)

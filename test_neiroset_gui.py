@@ -1776,13 +1776,24 @@ class TkIntegrationTests(unittest.TestCase):
         self.assertIsNone(self.app._view().power[10][12])
         board.set_power(10, 12, 50000)
         refresh_intel(self.app.state)
-        with patch.object(self.app.rules, "forecast", side_effect=AssertionError("Hidden forecast")), \
+        before_cancel = saves.dumps_game(self.app.state)
+        forbidden = []
+        real_forecast = self.app.rules.forecast
+        def guarded_forecast(state, action):
+            if (action.kind in {"attack", "shoot"} and action.target is not None
+                    and not self.app._view().is_visible(action.target)):
+                forbidden.append((action.kind, action.target))
+                raise AssertionError("Authoritative forecast of a hidden target")
+            return real_forecast(state, action)
+        with patch.object(self.app.rules, "forecast", side_effect=guarded_forecast), \
                 patch.object(game.messagebox, "askyesno", return_value=False) as confirm:
             self.assertIsNone(self.app.confirm_attack((10, 11), (10, 12)))
             message = confirm.call_args.args[1]
             self.assertIn("Нет сведений", message)
             self.assertNotIn("50000", message)
             self.assertNotIn("19", message)
+            self.assertEqual(forbidden, [])
+        self.assertEqual(saves.dumps_game(self.app.state), before_cancel)
         self.assertEqual(board.power[10][11], 7)
         with patch.object(game.messagebox, "askyesno", return_value=True):
             self.assertTrue(self.app.confirm_attack((10, 11), (10, 12)).ok)

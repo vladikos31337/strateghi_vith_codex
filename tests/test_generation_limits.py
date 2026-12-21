@@ -2,6 +2,7 @@
 
 import random
 import unittest
+from unittest.mock import patch
 
 from strategy.model import BoardModel, GameState
 from strategy.settings import GENERATOR_VERSION, MINE, MOUNTAIN, GameSettings
@@ -40,7 +41,7 @@ class GenerationLimitTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "версия"):
             board.setup()
 
-    def test_extreme_density_uses_one_shuffle_and_bounded_repair(self):
+    def test_extreme_density_uses_bounded_placement_layers_and_single_repair(self):
         class CountingRandom(random.Random):
             shuffles = 0
             def shuffle(self, sequence):
@@ -51,8 +52,20 @@ class GenerationLimitTests(unittest.TestCase):
                 rng = CountingRandom(128)
                 board = BoardModel(64, faction_ids=tuple(range(8)), mountain_density=mountains,
                                    mine_density=mines, rng=rng)
-                board.setup()
-                self.assertEqual(rng.shuffles, 1)
+                layers = {"soft_calls": 0}
+                real_soft = board._generate_soft_terrain
+                def soft_layer(protected):
+                    layers["soft_calls"] += 1
+                    layers["base_shuffles"] = rng.shuffles
+                    before = rng.shuffles
+                    real_soft(protected)
+                    layers["soft_shuffles"] = rng.shuffles - before
+                with patch.object(board, "_generate_soft_terrain", side_effect=soft_layer), \
+                        patch.object(board, "_repair_connectivity", wraps=board._repair_connectivity) as repair:
+                    board.setup()
+                self.assertEqual(layers, {"soft_calls": 1, "base_shuffles": 1, "soft_shuffles": 1})
+                self.assertEqual(repair.call_count, 1)
+                self.assertEqual(rng.shuffles, 2, "GEN5 placement and soft terrain are separate bounded layers")
                 self.assertLessEqual(board.repaired_mountains, 64 * 64)
                 self.assertEqual(len(board.reachable()),
                                  sum(cell != MOUNTAIN for row in board.terrain for cell in row))

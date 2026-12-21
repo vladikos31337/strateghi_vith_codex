@@ -226,9 +226,10 @@ class StateAndEventTests(unittest.TestCase):
         one.board.rng.random()
         self.assertEqual(one.rng_ai.getstate(), old_ai)
         self.assertIs(one.settings, one.board.settings)
-        self.assertEqual(one.settings.rules_version, 1)
+        from strategy.settings import RULES_VERSION, SAVE_VERSION
+        self.assertEqual(one.settings.rules_version, RULES_VERSION)
         self.assertEqual(one.settings.world_version, one.settings.generator_version)
-        self.assertEqual(one.settings.save_version, 1)
+        self.assertEqual(one.settings.save_version, SAVE_VERSION)
 
     def test_invalid_factions_or_queue_are_rejected(self):
         board = BoardModel(8)

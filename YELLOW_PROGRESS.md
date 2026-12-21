@@ -1,40 +1,41 @@
 # YELLOW_PROGRESS — 15 механик, деятельный ИИ и главное меню
 
 Обновлено:21.12.2026. Задание:YELLOW_SPEC.md. Прежняя база:GREEN_PROGRESS.md.
-Git:main,origin vladikos31337/strateghi_vith_codex,ea18e62bb70f779c3797fa72aa93dbd663c56dc3.
+Исходная Git-база: main, origin vladikos31337/strateghi_vith_codex,
+ea18e62bb70f779c3797fa72aa93dbd663c56dc3 (не текущий HEAD).
 Рабочая копия первоначально чистая;fetchподтвердилтотжеremoteSHA,новыхAGENTS.mdнет.
 ЭкспортдляOLDсравнения:.local/yellow_baseline_ea18(неоткатрабочейкопии,непубликуется).
 Сохраненияsaves/неизменять/непубликовать. Важныеисторическиелогина18/19непереписывать.
 
-Текущий этап:7 — prototype69732aeRUN прерван по фактическимдефектам;
-READY3fixes проверены вmodel/actualTk; готовимновыйimmutableSHAдляФИНАЛЬНОГО10caseRUN.
-Stage5закреплёнca209b9; stage6 прошёл functional/schema/actualTk/strictperfgates.
-Stage6закреплён9fd0ace, GO7 выдан. Следующий шаг:AIstrategy/API→fixedposition
-checks→UIqueue/privacy/heartbeat→immutable sourcefreeze→CURRENTcampaign,
-затемфинальныесценарныепрогоны/измерения/документация/публикация.
-Все15механик реализованы в правилах/UI/save, но основной критерий поведения
-ИИ на жёлтых правилах и общий финальный прогон пока НЕ завершены.
+Текущий этап:8 — реализация и проверки завершены; commit/push/SHA ещё ожидаются.
+574/574 функциональных теста PASS (0 ошибок/пропусков), FINAL10cases370Own,
+limited150×8/24Own и GEN5/18timed samples завершены. Отрисовка/камера/меню/
+сохранения/приватность проверены в настоящем Tk. Root просмотрел6final PNG.
+В I/Obenchmark функциональное восстановление точно, но отзывчивостьзагрузки
+FAIL0.719>0.5 с; ручная запись блокирует15.328 с. Эти ограничения сохранены,
+невыдаютсязаустранённые. Позднийпервыйпланвпартиидо65.821с.
+Остаётся публикация: итоговыйdiff/secret+ignorecheck/commit/fetch/push/remoteSHA.
 
 | ID | Этап | Задача | Состояние | Реализация | Проверка |
 |---|---|---|---|---|---|
-| ИИ | 1,2,7 | Развитие/разведка/концентрация/новые правила | старые правила проверены; жёлтая интеграция в работе | strategy/ai.py,ai_turn.py,settings.py,ui.py; tools/yellow_ai_behavior.py | A/B/C+threat/budget+15GUI+paired10cases/400own пройдены |
-| Главное меню | 3 | Нетскрытойпартии,config/pause/load/privacy | проверено; жёлтые опции добавляются в следующих этапах | strategy/main_menu.py,new_game.py,configuration.py,placement.py,ui.py | domain9 + GEN4 independent63/5 + backend6 + UI20 actualTk |
-| Размещение сторон | 3 | Реальныеclose/normal/far2–8 | проверено; жёлтые опции добавляются в следующих этапах | strategy/main_menu.py,new_game.py,configuration.py,placement.py,ui.py | domain9 + GEN4 independent63/5 + backend6 + UI20 actualTk |
-| 13 | 4 | Лес0доход/+25%def | проверено на этапе4; сквозные проверки после5–7 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
-| 14 | 4 | Болотоneutralcapture×2 | проверено на этапе4; сквозные проверки после5–7 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
-| 15 | 4 | Реки/проходимыепереправы | проверено на этапе4; сквозные проверки после5–7 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
-| 53 | 4 | Столица/снабжение/изоляция/attritionOFF | проверено на этапе4; сквозные проверки после5–7 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
-| 59 | 4 | Форт8/def25% | проверено на этапе4; сквозные проверки после5–7 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
-| 60 | 4 | Казарма8/discount1 | проверено на этапе5; интеграция ИИ на этапе7 | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
-| 62 | 4 | Рынок10/baseincome×2once | проверено на этапе4; сквозные проверки после5–7 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
-| 43 | 5 | Кавалерия4/натиск | проверено на этапе5; интеграция ИИ на этапе7 | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
-| 44 | 5 | Лучники4/артиллерия8/shots | проверено на этапе5; интеграция ИИ на этапе7 | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
-| 47 | 5 | XP/veteran3marks/10% | проверено на этапе5; интеграция ИИ на этапе7 | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
-| 49 | 5 | Триточныхфланга25% | проверено на этапе5; интеграция ИИ на этапе7 | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
-| 54 | 6 | Содержание/дефицит | проверено на этапе6; итоговая интеграция ИИ на этапе7 | strategy/settings.py,model.py,economy.py,rules.py,orders.py,reports.py,persistence.py,ui.py,panels.py | Logistics20+Upkeep10+stream7/37PASS; actualGUI44+reports18+old5/strict PASS; см. gate6 |
-| 64 | 6 | Бесплатнаяпостояннаялогистика | проверено на этапе6; итоговая интеграция ИИ на этапе7 | strategy/settings.py,model.py,economy.py,rules.py,orders.py,reports.py,persistence.py,ui.py,panels.py | Logistics20+Upkeep10+stream7/37PASS; actualGUI44+reports18+old5/strict PASS; см. gate6 |
-| 28 | 6 | Контекстныеклавиши | проверено на этапе6; итоговая интеграция ИИ на этапе7 | strategy/settings.py,model.py,economy.py,rules.py,orders.py,reports.py,persistence.py,ui.py,panels.py | Logistics20+Upkeep10+stream7/37PASS; actualGUI44+reports18+old5/strict PASS; см. gate6 |
-| 29 | 6 | Точнаяотменанеприменённогонайма | проверено на этапе6; итоговая интеграция ИИ на этапе7 | strategy/settings.py,model.py,economy.py,rules.py,orders.py,reports.py,persistence.py,ui.py,panels.py | Logistics20+Upkeep10+stream7/37PASS; actualGUI44+reports18+old5/strict PASS; см. gate6 |
+| ИИ | 1,2,7 | Развитие/разведка/концентрация/новые правила | проверено в описанном функциональном scope | strategy/ai.py,ai_turn.py,settings.py,ui.py; tools/yellow_ai_behavior.py | 17+9semantic, naturalTk/rich64/150, FINAL10cases370Own370wallet/work/sourceExact |
+| Главное меню | 3 | Нетскрытойпартии,config/pause/load/privacy | проверено в описанном функциональном scope | strategy/main_menu.py,new_game.py,configuration.py,placement.py,ui.py | domain9 + GEN4 independent63/5 + backend6 + UI20 actualTk |
+| Размещение сторон | 3 | Реальныеclose/normal/far2–8 | проверено в описанном функциональном scope | strategy/main_menu.py,new_game.py,configuration.py,placement.py,ui.py | domain9 + GEN4 independent63/5 + backend6 + UI20 actualTk |
+| 13 | 4 | Лес0доход/+25%def | проверено в описанном функциональном scope | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
+| 14 | 4 | Болотоneutralcapture×2 | проверено в описанном функциональном scope | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
+| 15 | 4 | Реки/проходимыепереправы | проверено в описанном функциональном scope | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
+| 53 | 4 | Столица/снабжение/изоляция/attritionOFF | проверено в описанном функциональном scope | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
+| 59 | 4 | Форт8/def25% | проверено в описанном функциональном scope | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
+| 60 | 4 | Казарма8/discount1 | проверено в описанном функциональном scope | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
+| 62 | 4 | Рынок10/baseincome×2once | проверено в описанном функциональном scope | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
+| 43 | 5 | Кавалерия4/натиск | проверено в описанном функциональном scope | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
+| 44 | 5 | Лучники4/артиллерия8/shots | проверено в описанном функциональном scope | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
+| 47 | 5 | XP/veteran3marks/10% | проверено в описанном функциональном scope | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
+| 49 | 5 | Триточныхфланга25% | проверено в описанном функциональном scope | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
+| 54 | 6 | Содержание/дефицит | проверено в описанном функциональном scope | strategy/settings.py,model.py,economy.py,rules.py,orders.py,reports.py,persistence.py,ui.py,panels.py | Logistics20+Upkeep10+stream7/37PASS; actualGUI44+reports18+old5/strict PASS; см. gate6 |
+| 64 | 6 | Бесплатнаяпостояннаялогистика | проверено в описанном функциональном scope | strategy/settings.py,model.py,economy.py,rules.py,orders.py,reports.py,persistence.py,ui.py,panels.py | Logistics20+Upkeep10+stream7/37PASS; actualGUI44+reports18+old5/strict PASS; см. gate6 |
+| 28 | 6 | Контекстныеклавиши | проверено в описанном функциональном scope | strategy/settings.py,model.py,economy.py,rules.py,orders.py,reports.py,persistence.py,ui.py,panels.py | Logistics20+Upkeep10+stream7/37PASS; actualGUI44+reports18+old5/strict PASS; см. gate6 |
+| 29 | 6 | Точнаяотменанеприменённогонайма | проверено в описанном функциональном scope | strategy/settings.py,model.py,economy.py,rules.py,orders.py,reports.py,persistence.py,ui.py,panels.py | Logistics20+Upkeep10+stream7/37PASS; actualGUI44+reports18+old5/strict PASS; см. gate6 |
 
 ## Последовательность
 
@@ -584,3 +585,158 @@ Runnerv5passivetimingdelegates confirmedSAMEworld/RNG/commands/work+methodsresto
 1/1PASS.033s; добавляетwholeOwn vsfirstPlanAccepted/firstPlannedCommand/maxslice.
 Rootcommit/archiveсейчас; full10casefinalsampleдолженновыйsource/report, старый
 93rowdiagnostic неcriterion. Веса/priority/формулынеизмененыэтимfix.
+
+### Этап7 — FINALALL10RUN START
+
+Commitf69031ffdfadb9222aef3730608e4bfb11c92b60/main;
+Gitarchive .local/yellow_current_f69031f, exactmarker/28strategyfiles,
+внутренниеarchivepaths проверены, старыеархивы/историясохранены.
+RenderCPUэксклюзивно: explicitYELLOW/domain5seeds101/202/303/404/505×64/100,
+≤20own/side/2bots/work50000, passivev5timings, NEWoutput
+artifacts/yellow_ai_current_f69031f.json. Измененияcore/тяжёлыеGUI/IObenchHELD.
+ALL10критерийобязателен. ДолгийwholeOwnсампосебенесбойеслиfirstqueuequick,
+UIresponsive,workmeterfinite/usefulactions; неувеличиватьtestsdeadlines.
+Completed400максимум(earlyvictoryменьше), everywalletexact/sourceunchanged
+проверяетсяпослефинала. Ниnewmatrix,ни8suite,ниpushпокаНЕDONE.
+
+### FINALf69031fmatrix — промежуточныефакты, НЕDONE
+
+64/101 COMPLETEvictory35ownrows(Aggro18/Econ17),case76.611s;
+maxwhole9.20s/maxfirst8.44s/maxslice.135s/walletallExact.
+64/202 COMPLETE40ownhorizonбезпобедителя,case485.332s. Maximumwhole65.94s,
+first65.82s/maxslice.408s на20Ownside1; earlierfirst24.279s/slice.090.
+Naturalowned≈250–300/known<4096 нижеcomplexitythreshold,поэтомуодинbigpass;
+этоФАКТИЧЕСКАЯlatencyLIMITATION, некраш/денежнаяпорча. Rootexplicitрешил
+FINALALL10неостанавливатьснова/неподниматьthresholds/необещатьвездеquickresponse.
+КороткиеgeneratorсрезыотделеныотWHOLE/firstmetrics. В202 zero idle-noActions/physical,
+Defender5ownбезcapture/battle,носреальнымarmydevelopment (неприсваиватьnastuplenie).
+64/303 COMPLETEvictory30ownrows/case42.281s;64/404 COMPLETEAggrovictory;
+64/505впроцессе/realattacksboth. Пока4/10DONE, исключений/walletfailнет.
+Немаркироватьsamplefinishedилибалансcharactersподтвержденнымпоэтоймалойвыборке.
+
+## Этап7 — FINALALL10 COMPLETE / этап8 START
+
+RenderprocessEXIT0/CPUreleased. Frozenf69031ffdfadb9222aef3730608e4bfb11c92b60:
+10/10complete/370actualOwn/4victory+6horizon;366endcalls (4winningterminalOwnне
+вызываютend/noextracash). All370walletExact/allwork+remaining50000/rejected0/
+sourceUnchangedTRUE. CaseelapsedSUM1834.079s inclobserver/reportJSON,
+maximumwhole65.937s/firstaccepted65.821s/generatorslice.408s. НеSLAнеFPS.
+RootотдалCPUModelFULLexistingunittestdiscoverсNEIROSET_GUI_TESTS1+UTF8,
+новыйлогartifacts/YELLOW_FULL_TESTS_2026-12-21.txt. СтарыеGreenлогиНЕпереписывать.
+Renderlightsummary/AI_BEHAVIOR_REPORT; UII/OtoolHELD. ПотомотдельныеCPUокна:
+CURRENTlimited1508(нетпокаRUN),genall3/save-loadlateactual/IObench,
+finaldocs/commit/fetchmergeifneeded/push/remoteSHA. ДоихвыполнениянеDONEtask.
+
+### Этап8 — полныйCURRENTsuite1 COMPLETE/нужны6узкихисправлений
+
+Commandpython run_green_tests.py --gui -v/NEIROSET_GUI_TESTS1/UTF8,
+artifacts/YELLOW_FULL_TESTS_2026-12-21.txt. 574tests/498.545s wrapper499.344,
+568successfulmethods/6failedmethods=13failureentries(subcases),0ERROR/0skip,
+exit1. OldofficialGreenнепереписаны. Ownprocess56306closed/noownedwindows.
+SAME150strict3.422s/gap.406,1000routes8.359/gap.172,AIautosavegap.078PASS.
+Known6(traceconfirmed):
+- blindGUI broadspy запрещалOWNundo forecastизpendingHUD, неhiddenattack;
+- denseGENroot6sub+generation_limits3sub:shuffle2GEN5vsoldassert1;
+- MenuPausedB fixture inheritedRules2, actual27territoryvsold31 (markets),
+  всеpause/budget/RNG/incomeasserts ДОhardcountпрошли;
+- foundationexpectedversion1/save1vsCURRENT2/2;
+- baselineSaveMine lesson inheritednewYELLOWbrain/actions[] пристаромучебномконтракте.
+RootGOfileowners: UItestsblindspyownUndoallowed/hiddentargetstillforbidden+
+legacyBexplicitRULE1; Model3testoracles constants/layers+allstronggenerationproofs;
+RenderpreparedBASICLESSONSexplicitRULE1/disablednewsystems (реальныйбот/расход/
+настоящийбой/цели/сейвобязательны), невымышленныйscript. CoreAI/prices/GEN5RNG
+неизменять.Толькоtargetedfixchecksпараллельнолёгкие, затемFULL574сновавчистомокне.
+ПервыйFULLлогНЕзатирать, новыйпослеправокдругойимя. I/O/1508ещёHELD.
+
+### Этап8 — 6fix-targetsGREEN / полныйATTEMPT2RUN
+
+UI TESTONLY2files: hiddenattack/shoottargetspyforbids(ownUndoRealallowed),
+No50000/19/source7/YESreal49994/hints/cardsNoLeak+ADDEDserializedcancelunchanged;
+pausedBexplicitRULE1/allnewdisabled,31/ledger/RNG/remaining/statusassertsunchanged.
+TargetactualTk5/5PASS6.452s/cb-shutdown-owned0.
+Model3oraclefiles: currentRULES_VERSION/SAVE_VERSIONcentralconstants;
+dense2filesseparatebaseShuffle1/softCalls1/softShuffle1/repairCalls1/total2,
+connectivity/symmetry/resources/boundedremovalallretained;7targetPASS2.073s.
+ProductionGEN5/RNG/AIsettingsUNCHANGED.
+Renderlessonproduction7lines preparedclassicalrules1/costs3/2/income1/3/noYellow,
+all3realobjectives/paidbot/realbattles/restart/deadline/save15/15PASS.221s.
+SavegameLoadedsettingsнепереписывать; NEWfactoryCURRENT2/supply/upkeepTruechecked.
+RootreviewedDiff/whitespace; all6uniquefailingmethodsзакрытыпоtargetрезультатам.
+NOWModelCPUFULLpython run_green_tests.py --gui -v/UTF8,
+NEWartifacts/YELLOW_FULL_TESTS_2026-12-21_ATTEMPT2.txt; oldFAIL1preserved.
+ДосводкиATTEMPT2НЕобъявлять574green. UIIO/limited1508HELD, Corefrozenagain.
+
+### Этап8 — полныйATTEMPT2 PASS574/574
+
+Currentpython run_green_tests.py --gui -v/NEIROSET_GUI_TESTS1/UTF8:
+574/574PASS494.912s(wrapper495.597)/0fail0ERROR0skip/exit0.
+UTF8 artifacts/YELLOW_FULL_TESTS_2026-12-21_ATTEMPT2.txt +machine.summary.json;
+первыйFAIL1+summaryНЕзатёрты/GreenofficialлогиНЕпереписаны.
+SAME1503.282/gap.407;SAME10008.328/gap.172; allcallback/shutdown/ownedcleanupPASS,
+process12753closed/Get-Cimrun_green_testsPython0/ownwindows0, sourceunchangedRUN.
+
+RootвыдалCPUwindowRenderNOW:limitedCURRENT150×8/seed606/≤3ownperSide
+explicitYELLOW/domain/f690immutable,NEWartifacts/yellow_ai_150x8_f69031f.json;
+затемGEN5freshNEW3trialsper(64/100/150×2/8sides), scopegenerationотдельноот
+observerBFS,actualenv/hash/bands/resources,никакихреальныхplayersaves.
+UIlateIObenchHELDследом, RootдастCPU. Limited/gen/IO/finaldocs/finalpush
+ещёНЕDONEдоихфактическихотчётов. Fullsuiteдоповторятьбезизмененийне надо.
+
+## Этап8 — измерения/GUI/документация завершены
+
+Limited150×8/seed606:24/24Own+end, allwallet/workexact, rejected0/sourceunchanged;
+area12/15/11/15/14/15/14/11, боёвза3Ownнет. Maxwhole/first/slice.120/.062/.013s,
+НЕпоздняявойна. artifacts/yellow_ai_150x8_f69031f.json +summary.md.
+GEN5actualfreshNEW18/18timedsamples(3seeds×64/100/150×2/8), независимыеBFS/
+ресурсы/симметрия/старт/плотностьPASS. MedianNEWfactory2/8sides:
+64=.091189/.116306s,100=.309227/.364414s,150=.688671/.801233s.
+artifacts/yellow_gen5_f69031f.json/.md содержатscope/env/hash/bands.
+
+ACTUALCURRENTauthoredrich150×8tempIObenchmark:
+manualSYNC15.328s/30,791,339B/maxTkGap15.328s (knownblockinglimitation),
+background16.062s/30,791,361B/maxgap.234s/107camera changes/PASS.5,
+asyncLOAD8.953s/maxgap.719> .5 FAIL responsiveness. Artifact
+artifacts/yellow/rich_io_CURRENT_stage8.json PRESERVEDpassedfalse/exit1;
+functionalworld/RNG/camera/geometryexact, persistentmutationsblocked,
+cb-shutdown-owned0, всефайлыTO_TEMPONLY. ProductionIOнепереписывался,
+порогнеповышался, 'allIOresponsive'неутверждается. Userexplicitknownsyncpause
+необъявляетсяустраненной. BENCHMARKS_YELLOW.md даётметрикииограничения.
+
+6finalscreenshotsиз3OWN HWND/PID-проверкаbeforePrintWindow:
+final_main_menu/new_map/new_rules/game_map/mixed_inspector/network.png
++final_screenshots.json. Rootвсе6просмотрел: footerStartBack/EndTurn/HUD/мини,
+читабельныеRussianlabels/mixedXP-ready/networkreserve/scroll; чужойдесктопнеcaptured.
+Manualphysicalmouse/touchpad/keylayout/DPI/multimonitors/audio/otherOSещёнужны.
+
+## Необходимые технические исправления
+
+- СтарыйAIповторныйзахват: spenttargets/commonRules+freshhonestsnapshot; earlyguard1
+  безneutral3, finiteconcentration/cycle/bank/currentremainingbudget.
+- Владельцы/terrainпалитрыотдельны; boundCanvaspool/raster/traitlocalupdate.
+- Старыеcallbacks/plan/IOstate послеnew/load/reset generation+serialguards;
+  hotseatReadyrevealonly+privateclear/textUndoHistoryclear.
+- Cachelive/loadintelrevision doublebump исправленбезослабленияsnapshotproof.
+- Exactcohortcoverage/casualty/readymerge: неperwarrior; lotindexвместоworldscan;
+  exactorderscached/indexed, missingIDstopбезreplacement.
+- Candidate-onlyJSONcoordinatealiases canonical, malformedphase/receipt/fakehire
+  rejectsBEFOREinstall; actualeventbirthID/paid/refundonce.
+- Retainedrestorefront duplicateIDs corrected+objectiveslinks; complex64batch
+  responseboundaryсsameOwnremaining, безgameorder/APcaps.
+- СтарыеtestoraclesприведеныкCURRENTversions/GEN5layers, oldBexplicitrules1;
+  базовыеlessons сохраненыclassical1снастоящимиботами/боями.
+
+## Осталось до закрытия пользовательской задачи
+
+Finalreview/ignore/secrets, commit, directremotefetch/reconcileifneeded,
+pushWITHOUTforce, fullSHAremoteMAIN==localverification. Доэтогопубликациюнеобъявлять.
+
+### Финальный light audit перед Git
+
+Root+modelread-only сверили Markdownlinks/fences0missing; 574/494.912/exit0,
+GEN18/6medians, campaign10/sourceunchanged370+limited24, IOactualnumbers/falseflag
+совпадают сJSON. Rootпросмотрелвсе6own-windowPNG. 3originalusersavesfinalSHA
+receiptunchanged. Changed/newprojectfiles121 перечисленыYELLOW_CHANGED_FILES.md;
+Token/keypatternscan новыхфайлов0matches(valuesнепечатались), gitignore excludes
+saves/.env/venv/cache/.local, resources/settings.json+tests/fixture.jsonнеигнорируются.
+ЛокальныеJSONпартии/секреты/кэшинеподготовленыккоммиту. Finalcommit/push/remoteSHA
+остаётсяпоследнимшагом; доегоtoolproofпубликацияНЕзаявлена.

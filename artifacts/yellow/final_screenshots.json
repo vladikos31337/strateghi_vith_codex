@@ -1,0 +1,55 @@
+{
+  "captures": [
+    {
+      "path": "artifacts\\yellow\\final_main_menu.png",
+      "width": 1260,
+      "height": 820,
+      "pid_verified": true,
+      "capture": "own-window PrintWindow client area"
+    },
+    {
+      "path": "artifacts\\yellow\\final_new_map.png",
+      "width": 850,
+      "height": 650,
+      "pid_verified": true,
+      "capture": "own-window PrintWindow client area"
+    },
+    {
+      "path": "artifacts\\yellow\\final_new_rules.png",
+      "width": 850,
+      "height": 650,
+      "pid_verified": true,
+      "capture": "own-window PrintWindow client area"
+    },
+    {
+      "path": "artifacts\\yellow\\final_game_map.png",
+      "width": 1260,
+      "height": 820,
+      "pid_verified": true,
+      "capture": "own-window PrintWindow client area"
+    },
+    {
+      "path": "artifacts\\yellow\\final_mixed_inspector.png",
+      "width": 790,
+      "height": 910,
+      "pid_verified": true,
+      "capture": "own-window PrintWindow client area"
+    },
+    {
+      "path": "artifacts\\yellow\\final_network.png",
+      "width": 790,
+      "height": 910,
+      "pid_verified": true,
+      "capture": "own-window PrintWindow client area"
+    }
+  ],
+  "callback_errors": [],
+  "temporary_files_only": true,
+  "screen": [
+    1680,
+    1050
+  ],
+  "tk": "8.6.15",
+  "scaling": 1.3318352059925094,
+  "shutdown_callbacks": 0
+}

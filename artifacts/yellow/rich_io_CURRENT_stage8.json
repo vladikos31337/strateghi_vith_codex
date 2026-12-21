@@ -1,0 +1,339 @@
+{
+  "fixture": {
+    "settings": {
+      "map_size": 150,
+      "capture_cost": 3,
+      "recruit_cost": 2,
+      "cavalry_cost": 4,
+      "archer_cost": 4,
+      "artillery_cost": 8,
+      "archer_range": 2,
+      "artillery_range": 3,
+      "veteran_xp": 3,
+      "veteran_bonus": 0.1,
+      "cavalry_charge_bonus": 0.25,
+      "cavalry_fort_penalty": 0.25,
+      "flank_bonus": 0.25,
+      "archer_damage": 0.5,
+      "artillery_damage": 1,
+      "plain_income": 1,
+      "mine_income": 3,
+      "initial_gold": 6,
+      "initial_power": 3,
+      "unit_type": "infantry",
+      "min_garrison": 1,
+      "mountain_density": 0.09375,
+      "mine_density": 0.0625,
+      "forest_density": 0.08,
+      "swamp_density": 0.04,
+      "river_density": 0.015,
+      "forest_income": 0,
+      "swamp_income": 1,
+      "start_clear_radius": 2,
+      "min_start_distance": 1,
+      "start_mode": "district",
+      "placement_mode": "close",
+      "district_size": 4,
+      "start_mine_count": 2,
+      "resource_radius": 6,
+      "ruin_density": 0.01,
+      "ruin_gold": 5,
+      "ruin_reinforcements": 2,
+      "ruin_intel_radius": 1,
+      "pillage_loot": 5,
+      "pillage_turns": 3,
+      "tower_cost": 6,
+      "fort_cost": 8,
+      "barracks_cost": 8,
+      "market_cost": 10,
+      "forest_defense_bonus": 0.25,
+      "fort_defense_bonus": 0.25,
+      "swamp_capture_multiplier": 2,
+      "supply_enabled": true,
+      "isolation_attrition": false,
+      "upkeep_enabled": true,
+      "upkeep_base_free": 10,
+      "upkeep_income_factor": 2,
+      "upkeep_divisor": 5,
+      "tower_radius": 3,
+      "base_vision_radius": 2,
+      "fog_enabled": true,
+      "spy_cost": 4,
+      "spy_radius": 1,
+      "seed": "yellow-rich-io-v1",
+      "rules_version": 2,
+      "generator_version": 5,
+      "save_version": 2,
+      "ai_difficulty": "tactician",
+      "ai_personality": "aggressor",
+      "ai_work_budget": 50000,
+      "ai_max_fronts": 3,
+      "ai_attention_sites": 96,
+      "ai_market_payback_turns": 4,
+      "ai_bank_horizon": 4,
+      "display_speed": "normal",
+      "sound_enabled": true
+    },
+    "factions": [
+      {
+        "actor": 1,
+        "controller": "human",
+        "profile": "balanced",
+        "area": 4313,
+        "mines": 305,
+        "troops": 12653,
+        "cohorts": 4335,
+        "income": 4533,
+        "gold": 8225,
+        "supplied": 4313,
+        "capital": [
+          60,
+          60
+        ],
+        "memory_cells": 22500,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 2,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 881,
+        "mines": 61,
+        "troops": 4081,
+        "cohorts": 904,
+        "income": 937,
+        "gold": 2125,
+        "supplied": 881,
+        "capital": [
+          60,
+          74
+        ],
+        "memory_cells": 22500,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 3,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 4300,
+        "mines": 306,
+        "troops": 12602,
+        "cohorts": 4324,
+        "income": 4530,
+        "gold": 8250,
+        "supplied": 4300,
+        "capital": [
+          60,
+          89
+        ],
+        "memory_cells": 22500,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 4,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 550,
+        "mines": 31,
+        "troops": 3250,
+        "cohorts": 574,
+        "income": 580,
+        "gold": 1375,
+        "supplied": 550,
+        "capital": [
+          74,
+          89
+        ],
+        "memory_cells": 22500,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 5,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 4316,
+        "mines": 306,
+        "troops": 12684,
+        "cohorts": 4338,
+        "income": 4538,
+        "gold": 8250,
+        "supplied": 4316,
+        "capital": [
+          89,
+          89
+        ],
+        "memory_cells": 22500,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 6,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 879,
+        "mines": 60,
+        "troops": 4069,
+        "cohorts": 902,
+        "income": 933,
+        "gold": 2100,
+        "supplied": 879,
+        "capital": [
+          89,
+          75
+        ],
+        "memory_cells": 22500,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 7,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 4299,
+        "mines": 306,
+        "troops": 12655,
+        "cohorts": 4323,
+        "income": 4529,
+        "gold": 8250,
+        "supplied": 4299,
+        "capital": [
+          89,
+          60
+        ],
+        "memory_cells": 22500,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 8,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 550,
+        "mines": 31,
+        "troops": 3241,
+        "cohorts": 574,
+        "income": 580,
+        "gold": 1375,
+        "supplied": 550,
+        "capital": [
+          75,
+          60
+        ],
+        "memory_cells": 22500,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      }
+    ],
+    "world_sha256": "be38a8f17e4eb3a6f7ea2efdab9dccecef71530dcc1a86d56631b861838fb6d1",
+    "world_rng_sha256": "fa61d7e959c74c640c7d88edf360e844e7395306c121a0db6c6e9fbdbbfa53a6",
+    "ai_rng_sha256": "440da486df28ec967ff9b1639ea5972889552be0baf0863f2183ba5250002226",
+    "fixture": "prepared-rich-yellow-v1",
+    "seed_type": "str",
+    "seed": "yellow-rich-io-v1",
+    "fixture_sha256": "aa2138d71967f115f390bfe4c3d6aeade93caf4288d30de48a6115ac16f9ae40",
+    "full_memory": true,
+    "generated_terrain_sha256": "26299e9bb096306bb786faeeb16e01158106a00e1155630fe4ca0c66b3fdaa5a",
+    "history": "Authored QA position, not an observed campaign; prior reconnaissance stores static memory only."
+  },
+  "scope": "Authored CURRENT YELLOW rich position, not campaign/balance/FPS evidence",
+  "setup_and_baseline_digest_seconds": 29.280999999959022,
+  "manual_save": {
+    "elapsed_seconds": 15.328000000212342,
+    "maximum_heartbeat_seconds": 15.328000000212342,
+    "heartbeat_samples": 2,
+    "camera_changes": 0,
+    "ok": true,
+    "bytes": 30791339,
+    "synchronous": true,
+    "responsive": false
+  },
+  "manual_state_unchanged": true,
+  "background_save": {
+    "elapsed_seconds": 16.061999999918044,
+    "maximum_heartbeat_seconds": 0.23400000017136335,
+    "heartbeat_samples": 431,
+    "camera_changes": 107,
+    "started": true,
+    "timed_out": false,
+    "gameplay_blocked": true,
+    "bytes": 30791361
+  },
+  "background_state_unchanged": true,
+  "background_rng_unchanged": true,
+  "background_geometry_unchanged": true,
+  "application_load": {
+    "elapsed_seconds": 8.952999999979511,
+    "maximum_heartbeat_seconds": 0.7189999998081475,
+    "heartbeat_samples": 89,
+    "camera_changes": 0,
+    "ok": true,
+    "timed_out": false,
+    "paused": true,
+    "actor": 1
+  },
+  "loaded_state_equal": true,
+  "loaded_rng_equal": true,
+  "loaded_camera_equal": true,
+  "environment": {
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "os": "Windows-11-10.0.22631-SP0",
+    "tk": "8.6.15",
+    "tcl": "8.6.15",
+    "windowing_system": "win32",
+    "screen": [
+      1680,
+      1050
+    ],
+    "scaling": 1.3318352059925094,
+    "window": "1100x760+40+40",
+    "display_speed": "fast"
+  },
+  "callback_errors": [],
+  "temporary_files_only": true,
+  "passed": false,
+  "shutdown_callbacks": 0
+}

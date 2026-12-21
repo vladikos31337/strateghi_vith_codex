@@ -49,3 +49,9 @@ the original ordinary combat math still resolves the attack.
 All bots use ordinary shared snapshot AI/Rules, no scripted mutation/cheats.
 Prepared settings explicitly disable fog and random ruins for clarity. Terrain,
 money, infantry, recruitment, movement, routes and combat are the existing ones.
+Fresh basic lessons explicitly pin rules1 and classical capture/recruit costs3/2
+(plain1/mine3 income); forest/swamp/river, supply, attrition
+and upkeep are disabled. They teach the published infantry/fixed-N solution,
+including a real funded legacy snapshot bot turn. The ordinary NEW factory stays
+on CURRENT YELLOW rules. Loading preserves saved settings; it never reinterprets
+an existing lesson checkpoint under another ruleset.

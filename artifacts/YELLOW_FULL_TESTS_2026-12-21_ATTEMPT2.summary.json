@@ -1,0 +1,18 @@
+{
+  "command": "python run_green_tests.py --gui -v",
+  "NEIROSET_GUI_TESTS": "1",
+  "PYTHONIOENCODING": "utf-8",
+  "tests_run": 574,
+  "passed": 574,
+  "runtime_seconds": 494.912,
+  "wrapper_seconds": 495.597,
+  "exit_code": 0,
+  "failure_entries": 0,
+  "errors": 0,
+  "skipped": 0,
+  "status": "PASS",
+  "log": "artifacts\\YELLOW_FULL_TESTS_2026-12-21_ATTEMPT2.txt",
+  "own_processes_after_run": 0,
+  "own_windows_after_run": 0,
+  "cleanup": "All test-owned Python/Tk roots ended; cleanup/callback tests passed."
+}

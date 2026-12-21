@@ -1,4 +1,4 @@
-"""Три подготовленных урока на существующих правилах; обычная партия без лимита."""
+"""Базовые уроки классической пехоты (rules1); обычная новая партия использует CURRENT."""
 
 from __future__ import annotations
 
@@ -65,6 +65,11 @@ def build_scenario(identifier):
     definition = copy.deepcopy(_CATALOG[identifier])
     settings = GameSettings(
         map_size=definition["map_size"], seed=definition["seed"], fog_enabled=False,
+        rules_version=1, capture_cost=3, recruit_cost=2, plain_income=1, mine_income=3,
+        unit_type="infantry", min_garrison=1, initial_power=3,
+        start_mode="single", placement_mode="legacy",
+        forest_density=0, swamp_density=0, river_density=0,
+        supply_enabled=False, isolation_attrition=False, upkeep_enabled=False,
         ruin_density=0, mountain_density=0, mine_density=0, start_clear_radius=0,
         start_mine_count=0, initial_gold=10 if identifier == "reinforce_route" else 6,
         ai_difficulty="tactician", ai_personality="aggressor", sound_enabled=False)

@@ -5,6 +5,7 @@ import importlib.util
 import math
 import random
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import neiroset as game
@@ -66,10 +67,22 @@ class GenerationTests(unittest.TestCase):
                 with self.subTest(size=n, density=density):
                     rng = CountingRandom(612)
                     board = game.BoardModel(n, mountain_density=density, mine_density=mines, rng=rng)
-                    board.setup()
+                    layers = {"soft_calls": 0}
+                    real_soft = board._generate_soft_terrain
+                    def soft_layer(protected):
+                        layers["soft_calls"] += 1
+                        layers["base_shuffles"] = rng.shuffles
+                        before = rng.shuffles
+                        real_soft(protected)
+                        layers["soft_shuffles"] = rng.shuffles - before
+                    with patch.object(board, "_generate_soft_terrain", side_effect=soft_layer), \
+                            patch.object(board, "_repair_connectivity", wraps=board._repair_connectivity) as repair:
+                        board.setup()
+                    self.assertEqual(layers, {"soft_calls": 1, "base_shuffles": 1, "soft_shuffles": 1})
+                    self.assertEqual(repair.call_count, 1, "Connectivity is repaired once, without regenerating the world")
                     self.assert_world(board)
                     self.assertGreater(board.repaired_mountains, 0)
-                    self.assertEqual(rng.shuffles, 1)
+                    self.assertEqual(rng.shuffles, 2, "GEN5 base and soft layers each shuffle once")
                     self.assertLessEqual(board.repaired_mountains, n * n)
 
     def test_restart_replaces_every_array_and_clears_state(self):

@@ -70,6 +70,8 @@ class YellowMenuTests(unittest.TestCase):
     def bot_state():
         settings = GameSettings(map_size=32, seed="paused-bot", mountain_density=0, mine_density=0,
                                 ruin_density=0, fog_enabled=True, pillage_loot=0,
+                                rules_version=1, forest_density=0, swamp_density=0, river_density=0,
+                                supply_enabled=False, upkeep_enabled=False, isolation_attrition=False,
                                 display_speed="fast", sound_enabled=False)
         board = BoardModel(settings=settings, faction_ids=(0, "bot"))
         board.starts = {0: (31, 31), "bot": (3, 3)}

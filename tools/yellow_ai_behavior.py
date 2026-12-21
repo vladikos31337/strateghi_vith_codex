@@ -18,6 +18,7 @@ import platform
 import random
 from collections import Counter
 from collections.abc import Mapping
+from contextlib import contextmanager
 import sys
 from dataclasses import asdict, replace
 from datetime import datetime, timezone
@@ -25,7 +26,7 @@ from time import perf_counter
 from types import SimpleNamespace
 
 
-RUNNER_VERSION = 4
+RUNNER_VERSION = 5
 DEFAULT_SEEDS = (101, 202, 303, 404, 505)
 PROFILES = ("aggressor", "economist", "defender")
 PRIMARY = {"capture", "recruit", "move", "attack", "shoot", "build", "spy", "refund",
@@ -281,24 +282,33 @@ def execute_domain_turn(api, state, tracker):
     generator = api.ai_turn.iter_ai_turn(state, end_turn=True)
     cursor, yields = len(state.events), 0
     started = perf_counter()
+    maximum_slice = 0.0
     bound = state.settings.ai_work_budget * 3 + state.board.size ** 2 + 1000
-    for _ in range(bound):
-        try:
-            next(generator)
-            yields += 1
-        except StopIteration as result:
-            summary = result.value
+    with observe_turn_timing(api, state, actor, started) as timing:
+        for _ in range(bound):
+            slice_started = perf_counter()
+            try:
+                next(generator)
+                yields += 1
+            except StopIteration as result:
+                maximum_slice = max(maximum_slice, perf_counter() - slice_started)
+                summary = result.value
+                actual_events(api, state, cursor, tracker, "domain_step")
+                break
+            maximum_slice = max(maximum_slice, perf_counter() - slice_started)
             actual_events(api, state, cursor, tracker, "domain_step")
-            break
-        actual_events(api, state, cursor, tracker, "domain_step")
-        cursor = len(state.events)
-    else:
-        raise RuntimeError("Shared AI-turn driver exceeded deterministic harness bound")
+            cursor = len(state.events)
+        else:
+            raise RuntimeError("Shared AI-turn driver exceeded deterministic harness bound")
     spent, remaining = summary.work_spent, summary.remaining_work
     if spent < 0 or remaining < 0 or spent + remaining != state.settings.ai_work_budget:
         raise RuntimeError("Whole-own-turn work ledger does not conserve its budget")
     return {
         "planning_seconds": None, "whole_turn_seconds": round(perf_counter() - started, 6),
+        "first_plan_accepted_seconds": timing["first_plan_accepted_seconds"],
+        "first_planned_command_seconds": timing["first_planned_command_seconds"],
+        "max_generator_slice_seconds": round(maximum_slice, 6),
+        "plan_accept_trace": timing["plans"],
         "work": spent, "remaining_work": remaining, "budget": state.settings.ai_work_budget,
         "yields": yields, "passes": summary.passes, "planned_commands": None,
         "attempted_commands": len(summary.commands), "failures": list(summary.failures),
@@ -307,6 +317,49 @@ def execute_domain_turn(api, state, tracker):
         "end_turn_committed": summary.end_turn_committed,
         "ledger": dict(state.ai_memory.get(actor, {}).get("turn_context", {})),
     }
+
+
+@contextmanager
+def observe_turn_timing(api, state, actor, started):
+    """Timing-only delegates; never score, accept, execute or replan independently."""
+    cls = api.ai_turn.AITurn
+    original_start, original_accept, original_done = cls.start_planning, cls.accept, cls.command_done
+    trace = {"plans": [], "first_plan_accepted_seconds": None, "first_planned_command_seconds": None}
+    latest = None
+
+    def selected(controller):
+        return controller.state is state and controller.actor == actor
+
+    def start(controller):
+        nonlocal latest
+        stamp = perf_counter() - started
+        result = original_start(controller)
+        if selected(controller):
+            latest = {"started_seconds": round(stamp, 6)}
+            trace["plans"].append(latest)
+        return result
+
+    def accept(controller, plan):
+        result = original_accept(controller, plan)
+        if selected(controller):
+            stamp = round(perf_counter() - started, 6)
+            if latest is not None:
+                latest.update(finished_seconds=stamp, accepted=bool(result), commands=len(plan.commands))
+            if result and trace["first_plan_accepted_seconds"] is None:
+                trace["first_plan_accepted_seconds"] = stamp
+        return result
+
+    def done(controller, command, result):
+        returned = original_done(controller, command, result)
+        if selected(controller) and trace["first_planned_command_seconds"] is None:
+            trace["first_planned_command_seconds"] = round(perf_counter() - started, 6)
+        return returned
+
+    cls.start_planning, cls.accept, cls.command_done = start, accept, done
+    try:
+        yield trace
+    finally:
+        cls.start_planning, cls.accept, cls.command_done = original_start, original_accept, original_done
 
 
 def summarize_events(events, actor):
@@ -477,6 +530,10 @@ def describe_case(state, identifier):
 
 def summarize_case(case):
     rows = case["turns"]
+    plans = [plan for row in rows for plan in row["plans"]]
+    def largest(field):
+        values = [plan[field] for plan in plans if plan.get(field) is not None]
+        return max(values) if values else None
     def streak(actor, field):
         best = current = 0
         for row in rows:
@@ -493,6 +550,10 @@ def summarize_case(case):
         "upkeep_paid_on_completed_own_begins": sum(row["before"]["own_begin_finances"]["upkeep_paid"] for row in rows),
         "demobilized_on_completed_own_begins": sum(row["before"]["own_begin_finances"]["demobilized"] for row in rows),
         "wallet_accounting_exact": all(row["wallet_accounting_exact"] for row in rows),
+        "timing": {"max_whole_turn_seconds": largest("whole_turn_seconds"),
+                   "max_first_plan_accepted_seconds": largest("first_plan_accepted_seconds"),
+                   "max_first_planned_command_seconds": largest("first_planned_command_seconds"),
+                   "max_generator_slice_seconds": largest("max_generator_slice_seconds")},
         "stop_reasons": dict(Counter(plan["observed_stop_reason"] for row in rows for plan in row["plans"])),
         "idle_streaks": [{"actor": actor, "no_actions": streak(actor, "idle_no_actions"),
                           "no_physical_progress": streak(actor, "idle_no_physical_progress"),
@@ -703,6 +764,7 @@ def main(argv=None):
             "decisions": "No GUI, timers, animation RNG or wall-clock cutoff. "
                          + ("One old accepted plan per turn." if args.controller == "baseline" else
                             "Production shared whole-own-turn driver, persisted common budget."),
+            "timing": "whole_turn includes production execution/end transition and observer overhead; first_plan_accepted is a timing-only delegate around production accept, first_planned_command excludes pre-existing route dispatch; generator slice is not a measured Tk heartbeat.",
         },
         "cases": [],
     }

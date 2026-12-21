@@ -62,8 +62,10 @@ def main(argv=None):
             game = app.session
             game.autosave_enabled = False
             root.geometry("1100x760+40+40")
+            root.update_idletasks()
             game.set_display_options(speed="fast", sound=False)
-            game.camera.zoom = max(MIN_ZOOM, .10)
+            game.camera.zoom = max(MIN_ZOOM, .10, game.camera.width * 1.2 / (args.size * 68),
+                                   game.camera.height * 1.2 / (args.size * 68))
             game.camera.center_on(args.size / 2, args.size / 2)
             camera_updates = [0]
             def heartbeat():

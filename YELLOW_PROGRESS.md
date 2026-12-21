@@ -6,7 +6,8 @@ Git:main,origin vladikos31337/strateghi_vith_codex,ea18e62bb70f779c3797fa72aa93d
 ЭкспортдляOLDсравнения:.local/yellow_baseline_ea18(неоткатрабочейкопии,непубликуется).
 Сохраненияsaves/неизменять/непубликовать. Важныеисторическиелогина18/19непереписывать.
 
-Текущий этап:7 — код ИИ и naturalGUI проверены; впереди CURRENTcampaign.
+Текущий этап:7 — prototype69732aeRUN прерван по фактическимдефектам;
+READY3fixes проверены вmodel/actualTk; готовимновыйimmutableSHAдляФИНАЛЬНОГО10caseRUN.
 Stage5закреплёнca209b9; stage6 прошёл functional/schema/actualTk/strictperfgates.
 Stage6закреплён9fd0ace, GO7 выдан. Следующий шаг:AIstrategy/API→fixedposition
 checks→UIqueue/privacy/heartbeat→immutable sourcefreeze→CURRENTcampaign,
@@ -519,3 +520,67 @@ SAMEoriginal150strictAFTER PASS3.266s/work12414/maxgap.391<.5,test6.109s;
 порог8000msнеизменён. Smallnatural2/Scripted2/oldlegacy3 отдельныеgatesпрошли.
 Source7FROZEN передRootcommit/archive, всеCPUосвобожденыдляRenderCURRENT400maxOWN.
 Полнуюmatrix/огранич1508/fullsuite/finalbench/pushещёНЕзасчитыватьDONE.
+
+### Этап7 — immutableCURRENTmatrix RUN
+
+Sourcecommit69732ae3ffbc07c08430f257f3717ff888bc47e2 (main).
+Gitarchive .local/yellow_current_69732ae, markerполныйSHA/28strategyfiles,
+всеarchivepathsпроверенывнутридиректории.Никакогооткатарабочейкопии.
+RenderполучилCPUэксклюзивно: explicitYELLOW/domain5seeds101/202/303/404/505 ×
+64/100 ×≤20own/side/2bots/work50000, output artifacts/yellow_ai_current_69732ae.json.
+РежимdiagnosticALLbotsнеявляетсяновымпользовательскимменю/турниром.
+Core/model/UI/sourceFROZEN; heavysuite/GUI/latebench НЕзапускатьпараллельно.
+ПрогонещёнеDONE; доsuccess+statsнеобъявлятьвсе400turns/первыйконтакт/бой/баланс.
+Послеcurrentmatrix — limited1508/fullsuite/gen/save-loadlateperf/docs/finalcommit/pushSHA.
+
+### Этап7 — matrixещёвпроцессе, postmatrixfixобязателен
+
+Первый64/101 COMPLETEvictory:Aggressor19own/Economist18own=37turns,
+288meleeattacks+4shots,walletallrowsExact,case88.092s включаяobserver/JSON.
+64/202к17own/sideпоздниеходы17–31s; реальныеrecruit/routes/build/shots,
+work50k/Exactwallet,неhung. ЭтоДОзавершения10cases, неагрегированныйбаланс.
+
+Read-onlymodelmicroнаIMMUTABLE69732ae0.0487sподтвердилdefectDUPFRONT:
+map8PLAINown0 capital(3,1)1+isolatedMINE(3,3)1,red(7,7)1,gold0,supplyTrue/fogFalse;
+validmemoryfront[{id11,anchor(3,1),target(3,3),since1,kindrestore}]/objectivefront11.
+BeforevalidatePASS; plancommands0→fronts[(11,restore),(11,attack)],acceptTRUE;
+AFTERvalidateAIrejectduplicateIDs. _front_memory переиспользовалrestoreIDдляregular,
+_memory prependoldrestoreID. Сохранениетакойпамятиможетотклоняться. CoreFROZEN
+доmatrixDONE; ПОСЛЕсразуисправить+micro/save/invariance+нужныедальнейшиеchecks.
+Userслышитчестныйblocker, ане'всёdone'. Smallproofисходникине менял/heavyнет.
+UIподготовливаетONLYtestdriver ioChecktempdirдля8, heavybenchawaitCPUrelease.
+
+### Этап7 — prototype остановлен, FINALmatrixещёобязателен
+
+RenderостановилТОЛЬКОсвойsampler61110, Pythonfinallyнеуспелиз-заWindowsconsole
+interrupt. Raw69732ae.json НЕпереписан (rawSHA29dffab3...вsidecar), отдельный
+artifacts/yellow_ai_current_69732ae_INTERRUPTED.json помеченinterrupted+Rootreason,
+source_unchangedTRUE. Успели2complete(64/10137own;64/20240own) +partial64/30316own,
+всего93строки. ЭтоНЕ10case400sampleDONE.
+
+Причиныстопа:savecriticalduplicatefrontID иДОКАЗАННЫЙlate64firstSINGLEpass57–64
+commands31–42s изsize>=100batchgate. Modelпоказалminimalfixcomplexityна64с
+темижепорогамиown512/known4096/visible2048,small32rich80непопадает; noAP/noOwncap.
+84/91affordablefrontНЕавтоматическаяошибка:priorityтребуетknownthreat/actualbenefit,
+слепойboostнейтралейНЕразрешён. RootNOWдалCPUmodeltолько2узкихfix+regressions,
+затемUIaffected64+saveproof, новыйcommit/archive→ПОЛНАЯ5×2≤400ownmatrixЗАНОВО.
+Предыдущие93/partialrowsнельзявыдаватьзаокончательныйsample.
+UIlateI/Ohelperподготовлен/compiledonly,HELDдоCPUокна8,actualsavesTO_TEMPONLY.
+
+### Этап7 — READY3fixes ПРОВЕРЕНЫ, новыйfinalRUNещёненачат
+
+CorefixТОЛЬКОstrategy/ai_yellow.py: restoreIDstable/regularcollisionfresh+objective
+links; complexitybatchsize>=64 (own512/known4096/visible2048 прежние), noAPcap.
+9modelcasesGREEN1.657s, affected61/61PASS15.246s(old15/ledger14/RULE1legacy5/
+ind17/model9/tuple1). Current64richheadlessfirst8=2.560s/max.115/work5392left44608.
+ActualTkREADY3 NEWartifact rich_ui_stage7_READY3_64x8_AFTER.json:
+64×8/known4096/fixed20/.5:firstqueue3.797s, dispatch/startplanning.359,
+firstplan3.438(CPU2.613,maxslice.110),8commands(shoot6/buildbar2),
+work5392remaining44608; UImaxgap.110,38realcamera changes,OV9Canvas/0tiles0pool,
+actualFAST/runtimeenvrecorded, callback/shutdown0/ownwindows-workers0.
+Exactrestore/save/replan+complex64wholeOwn>8/multipass/speed backend2/2PASS.721s.
+150неповторялся (тотжепредикатTrueбылраньше), currentIObenchHELDnotRUN.
+Runnerv5passivetimingdelegates confirmedSAMEworld/RNG/commands/work+methodsrestore
+1/1PASS.033s; добавляетwholeOwn vsfirstPlanAccepted/firstPlannedCommand/maxslice.
+Rootcommit/archiveсейчас; full10casefinalsampleдолженновыйsource/report, старый
+93rowdiagnostic неcriterion. Веса/priority/формулынеизмененыэтимfix.

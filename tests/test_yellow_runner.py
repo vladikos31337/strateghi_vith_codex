@@ -6,18 +6,35 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 
-from strategy import configuration, intel, model, rules, settings
+from strategy import ai, ai_turn, configuration, intel, model, rules, settings
 from strategy.orders import prepare_logistics
 from strategy.rules import Action, Rules
 from test_yellow_combat import A, battle, set_army
+from test_yellow_ai_strategy import tactical
 from tools import yellow_ai_behavior as runner
 from tools.yellow_fixtures import build_rich_yellow
 
 
-API = SimpleNamespace(configuration=configuration, intel=intel, model=model, rules=rules, settings=settings)
+API = SimpleNamespace(ai=ai, ai_turn=ai_turn, configuration=configuration, intel=intel, model=model, rules=rules, settings=settings)
 
 
 class DiagnosticPresetTests(unittest.TestCase):
+    def test_passive_timing_delegates_preserve_world_rng_commands_and_restore_methods(self):
+        direct, observed = tactical(gold=6, fog=True), tactical(gold=6, fog=True)
+        runner.ContactTracker(API, direct)
+        tracker = runner.ContactTracker(API, observed)
+        original = ai_turn.AITurn.accept
+        expected = ai_turn.run_ai_turn(direct, end_turn=True)
+        measured = runner.execute_domain_turn(API, observed, tracker)
+        self.assertIs(ai_turn.AITurn.accept, original)
+        self.assertEqual(runner.full_game_signature(direct), runner.full_game_signature(observed))
+        self.assertEqual((measured["work"], measured["attempted_commands"]),
+                         (expected.work_spent, len(expected.commands)))
+        self.assertIsNotNone(measured["first_plan_accepted_seconds"])
+        self.assertLessEqual(measured["first_plan_accepted_seconds"], measured["first_planned_command_seconds"])
+        self.assertLessEqual(measured["first_planned_command_seconds"], measured["whole_turn_seconds"])
+        self.assertLessEqual(measured["max_generator_slice_seconds"], measured["whole_turn_seconds"])
+
     def test_explicit_legacy_ignores_current_default_rule_two_and_yellow_uses_fresh_factory(self):
         args = SimpleNamespace(preset="legacy", factions=2, seeds=list(runner.DEFAULT_SEEDS), work_budget=12345)
         old = runner.campaign_state(API, 64, 101, args)

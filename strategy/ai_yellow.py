@@ -292,8 +292,18 @@ def _memory(snapshot, state, frontier, targets, routes, goals):
                                   target=goal["target"], since_turn=old["since_turn"] if old else snapshot.turn_number,
                                   kind="restore"))
         memory["fronts"] = [*extra, *memory["fronts"]][:snapshot.settings.ai_max_fronts]
-        memory["objectives"] = [dict(front_id=item["id"], target=item["target"], kind=item["kind"])
-                                for item in memory["fronts"]]
+        # A regular nearby front may have inherited the retained restore ID
+        # through anchor matching. Preserve the still-active restore identity;
+        # renumber only colliding regular fronts and rebuild their references.
+        next_id = max([item["id"] for item in previous] + [item["id"] for item in memory["fronts"]] + [0]) + 1
+        used = set()
+        for item in memory["fronts"]:
+            if item["id"] in used:
+                item["id"] = next_id
+                next_id += 1
+            used.add(item["id"])
+    memory["objectives"] = [dict(front_id=item["id"], target=item["target"], kind=item["kind"])
+                            for item in memory["fronts"]]
     return memory
 
 
@@ -463,7 +473,7 @@ def plan_yellow(snapshot, state, budget, rng):
     # executes it and replans in the SAME own turn with the remaining ledger.
     large_perception = (len(owned) >= 512 or len(snapshot.known_cells) >= 4096
                         or len(snapshot.armies or {}) >= 2048)
-    batch_limit = 8 if snapshot.size >= 100 and large_perception else None
+    batch_limit = 8 if snapshot.size >= 64 and large_perception else None
     while (not budget.exhausted and len(state.alive_ids) > 1
            and (batch_limit is None or len(commands) < batch_limit)):
         candidates, needs = [], []

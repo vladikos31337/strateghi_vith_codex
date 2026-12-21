@@ -1,0 +1,96 @@
+{
+  "scope": "CURRENT64x8 same authored rich fixture; no UI; first response+initial dispatch",
+  "finished": true,
+  "seconds": 2.56,
+  "dispatch_seconds": 0.015,
+  "work": 5392,
+  "remaining": 44608,
+  "slices": 163,
+  "max_slice_ms": 114.962,
+  "accepted": true,
+  "stop_reason": "batch_ready",
+  "commands": [
+    [
+      "shoot",
+      [
+        20,
+        39
+      ],
+      [
+        20,
+        40
+      ]
+    ],
+    [
+      "shoot",
+      [
+        17,
+        24
+      ],
+      [
+        18,
+        23
+      ]
+    ],
+    [
+      "shoot",
+      [
+        7,
+        25
+      ],
+      [
+        7,
+        24
+      ]
+    ],
+    [
+      "shoot",
+      [
+        11,
+        38
+      ],
+      [
+        11,
+        39
+      ]
+    ],
+    [
+      "shoot",
+      [
+        1,
+        38
+      ],
+      [
+        1,
+        39
+      ]
+    ],
+    [
+      "shoot",
+      [
+        26,
+        26
+      ],
+      [
+        26,
+        25
+      ]
+    ],
+    [
+      "build_barracks",
+      null,
+      [
+        18,
+        24
+      ]
+    ],
+    [
+      "build_barracks",
+      null,
+      [
+        25,
+        25
+      ]
+    ]
+  ]
+}

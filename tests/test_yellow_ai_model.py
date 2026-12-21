@@ -13,6 +13,74 @@ from strategy.settings import MINE
 
 
 class YellowAIModelTests(unittest.TestCase):
+    def test_retained_restore_id_collision_saves_loads_and_replans_with_consistent_links(self):
+        from strategy.ai import accept_plan, validate_ai_memory
+        from strategy.model import BoardModel, GameState, Faction
+        from strategy.settings import GameSettings
+        from strategy.statistics import ensure_stats
+        board = BoardModel(settings=GameSettings(map_size=8, seed=17, supply_enabled=True,
+                           fog_enabled=False, ruin_density=0), faction_ids=(BOT, ENEMY))
+        board.starts = {BOT: (3, 1), ENEMY: (7, 7)}
+        board.start_cells = {who: (cell,) for who, cell in board.starts.items()}
+        for who, cells in ((BOT, ((3, 1), (3, 3))), (ENEMY, ((7, 7),))):
+            for cell in cells:
+                board.set_owner(*cell, who)
+                board.set_power(*cell, 1)
+        board.set_terrain(3, 3, MINE)
+        board.rebuild_statistics()
+        state = GameState(board, factions=[Faction(BOT, "Bot", "bot", gold=0),
+                          Faction(ENEMY, "Enemy", "bot", gold=0)])
+        ensure_stats(state, game_id="restore-collision-repro")
+        state.ai_memory[BOT] = {
+            "fronts": [dict(id=11, anchor=(3, 1), target=(3, 3), since_turn=1, kind="restore")],
+            "objectives": [dict(front_id=11, target=(3, 3), kind="restore")]}
+        validate_ai_memory(state)
+        world_before = copy.deepcopy((board.owner, board.power, board.armies))
+        plan = plan_ai_actions(state)
+        self.assertEqual(plan.commands, ())
+        fronts = plan.memory["fronts"]
+        self.assertEqual(len({front["id"] for front in fronts}), len(fronts))
+        self.assertEqual(next(front["id"] for front in fronts if front["kind"] == "restore"), 11)
+        by_id = {front["id"]: front for front in fronts}
+        for goal in plan.memory["objectives"]:
+            self.assertEqual((goal["target"], goal["kind"]),
+                             (by_id[goal["front_id"]]["target"], by_id[goal["front_id"]]["kind"]))
+        self.assertTrue(accept_plan(state, plan))
+        validate_ai_memory(state)
+        loaded = loads_game(dumps_game(state)).state
+        self.assertEqual(loaded.ai_memory, state.ai_memory)
+        self.assertEqual(loaded.board.next_lot_ids, board.next_lot_ids)
+        self.assertEqual(loaded.rng_ai.getstate(), state.rng_ai.getstate())
+        self.assertEqual((board.owner, board.power, board.armies), world_before)
+        again, restored = plan_ai_actions(state), plan_ai_actions(loaded)
+        self.assertEqual((again.commands, again.rng_after, again.memory),
+                         (restored.commands, restored.rng_after, restored.memory))
+        self.assertEqual({(front["id"], front["kind"]) for front in again.memory["fronts"]},
+                         {(front["id"], front["kind"]) for front in fronts})
+
+    def test_complex64_first_batch_and_whole_turn_remain_unlimited_and_speed_invariant(self):
+        from test_ai import fixture
+        from strategy.events import freeze
+        results = []
+        for speed in ("normal", "fast"):
+            state = fixture(size=64, gold=60, owned={(32, 32): 3}, enemies={(0, 0): 3},
+                            personality="economist", display_speed=speed)
+            world_rng = state.board.rng.getstate()
+            first = plan_ai_actions(state)
+            self.assertEqual((len(first.commands), first.stop_reason), (8, "batch_ready"))
+            self.assertLess(first.work_done, 50000)
+            result = run_ai_turn(state, end_turn=False)
+            self.assertFalse(result.failures)
+            self.assertGreater(len(result.commands), 8)
+            self.assertGreater(result.passes, 1)
+            self.assertEqual(result.work_spent + result.remaining_work, 50000)
+            self.assertEqual((state.current_actor, state.turn_number), ("bot", 1))
+            self.assertEqual(state.board.rng.getstate(), world_rng)
+            self.assertEqual(state.factions["bot"].gold, 0)
+            results.append((result.commands, freeze(state.board.armies), freeze(state.ai_memory),
+                            state.rng_ai.getstate(), tuple(state.events), result.work_spent, result.remaining_work))
+        self.assertEqual(results[0], results[1])
+
     def test_trait_summary_keeps_shared_strength_capture_and_count_losses_exact(self):
         from strategy.ai_yellow import _trait_estimate
         from strategy.rules import calculate_mixed_combat

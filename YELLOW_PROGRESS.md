@@ -7,14 +7,15 @@ ea18e62bb70f779c3797fa72aa93dbd663c56dc3 (не текущий HEAD).
 ЭкспортдляOLDсравнения:.local/yellow_baseline_ea18(неоткатрабочейкопии,непубликуется).
 Сохраненияsaves/неизменять/непубликовать. Важныеисторическиелогина18/19непереписывать.
 
-Текущий этап:8 — реализация и проверки завершены; commit/push/SHA ещё ожидаются.
+Текущий этап:8 завершён — реализация, функциональные проверки и публикация подтверждены.
 574/574 функциональных теста PASS (0 ошибок/пропусков), FINAL10cases370Own,
 limited150×8/24Own и GEN5/18timed samples завершены. Отрисовка/камера/меню/
 сохранения/приватность проверены в настоящем Tk. Root просмотрел6final PNG.
 В I/Obenchmark функциональное восстановление точно, но отзывчивостьзагрузки
 FAIL0.719>0.5 с; ручная запись блокирует15.328 с. Эти ограничения сохранены,
 невыдаютсязаустранённые. Позднийпервыйпланвпартиидо65.821с.
-Остаётся публикация: итоговыйdiff/secret+ignorecheck/commit/fetch/push/remoteSHA.
+Код и результаты опубликованы в main; local/remote SHA проверены после push.
+Подтверждённый кодовый коммит: d804f3f74ec8202fa7f0eed6eb56bd3ca2863dd5.
 
 | ID | Этап | Задача | Состояние | Реализация | Проверка |
 |---|---|---|---|---|---|
@@ -740,3 +741,24 @@ Token/keypatternscan новыхфайлов0matches(valuesнепечаталис
 saves/.env/venv/cache/.local, resources/settings.json+tests/fixture.jsonнеигнорируются.
 ЛокальныеJSONпартии/секреты/кэшинеподготовленыккоммиту. Finalcommit/push/remoteSHA
 остаётсяпоследнимшагом; доегоtoolproofпубликацияНЕзаявлена.
+
+## Публикация подтверждена
+
+2026-12-21T09:02:21.403788+00:00
+
+Repository: https://github.com/vladikos31337/strateghi_vith_codex
+Branch: main → origin/main. Передpushfetchподтвердилremoteea18; чужихновых
+commitsнет, историяпродолженаобычнымfastforward.Безforce/deletedbranches.
+Кодовыйcommit: `d804f3f74ec8202fa7f0eed6eb56bd3ca2863dd5`
+Message: `Verify yellow campaigns, preserve classic lessons and document measured limits`.
+`git push -u origin main` EXIT0; последующий `git ls-remote origin refs/heads/main`
+далТОТЖЕполныйSHAчтоlocalHEAD. Workingtreeпослепроверкиclean.
+Этотзакрывающийmetadataдокументфиксируетужефактическуюпроверкукодовогоcommit,
+неподменяетmeasurement/sourceversionsизотчётов. Егоотдельныйcommitтакжепроверяется
+наremoteRootпередфинальнымответом.
+
+Итог: все15selectedID/меню/AIimplemented+functionaltested; CURRENTsample10/370,
+574/574tests, limited1508/24, GEN18. Exactmeasurementlimitations MANUALSYNC15.328s,
+ASYNCLOADpeak.719>.5FAIL иlatefirstplan65.821s НЕ'исправлены'словами; rawFAIL
+иисторическиелогисохранены. PhysicalmanualchecksперечисленывBENCHMARKS_YELLOW.md.
+3userSavesSHAunchanged, excludedfromGit. No outstanding implementationID.

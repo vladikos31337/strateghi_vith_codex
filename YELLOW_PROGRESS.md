@@ -6,16 +6,17 @@ Git:main,origin vladikos31337/strateghi_vith_codex,ea18e62bb70f779c3797fa72aa93d
 ЭкспортдляOLDсравнения:.local/yellow_baseline_ea18(неоткатрабочейкопии,непубликуется).
 Сохраненияsaves/неизменять/непубликовать. Важныеисторическиелогина18/19непереписывать.
 
-Текущий этап:2,исправление деятельного ИИ на прежних правилах. Этап1 завершён; A/B/C подтверждены.
-Следующий шаг:исправитьoldrulesAIdevelopment/replanning/concentration с sharedremainingbudget;старыйcampaign
-baselineидётвотдельномэкспортеподтемижеseed/settings. Послеэтогоэтап3menu/config.
-Незавершённое:ИИ(этап2),потомвсе15yellowID.
+Текущий этап:4,рельеф/снабжение/здания13/14/15/53/59/60/62.
+Этапы1–3проверены;послеsourcefreeze3коммитаRootразрешитproductionstage4.
+Менюужеentrydefaultбезмира,конфигурацияcurrentGREENпокаYellowнеimplemented.
+Следующий шаг:CONTRACTS_YELLOW_WORLD→model/settings/supply/terrain/data→Rules/econ→UI.
+Незавершённое:7механикэтапа4,потомсоставы/классы/содержание/логистика/undo/клавиши.
 
 | ID | Этап | Задача | Состояние | Реализация | Проверка |
 |---|---|---|---|---|---|
-| ИИ | 1,2,7 | Развитие/разведка/концентрация/новые правила | в работе | strategy/ai.py,ui.py | OLD3reproподтверждены,AFTERожидается |
-| Главное меню | 3 | Нетскрытойпартии,config/pause/load/privacy | не начато | strategy/ui.py,domainconfig | обзорготовится |
-| Размещение сторон | 3 | Реальныеclose/normal/far2–8 | не начато | model/generator/settings | ожидается |
+| ИИ | 1,2,7 | Развитие/разведка/концентрация/новые правила | старые правила проверены; интеграция жёлтых правил не начата | strategy/ai.py,ai_turn.py,ui.py | A/B/C+threat/budget+15GUI+paired10cases/400own пройдены |
+| Главное меню | 3 | Нетскрытойпартии,config/pause/load/privacy | проверено; жёлтые опции добавляются в следующих этапах | strategy/main_menu.py,new_game.py,configuration.py,placement.py,ui.py | domain9 + GEN4 independent63/5 + backend6 + UI20 actualTk |
+| Размещение сторон | 3 | Реальныеclose/normal/far2–8 | проверено; жёлтые опции добавляются в следующих этапах | strategy/main_menu.py,new_game.py,configuration.py,placement.py,ui.py | domain9 + GEN4 independent63/5 + backend6 + UI20 actualTk |
 | 13 | 4 | Лес0доход/+25%def | не начато | — | ожидается |
 | 14 | 4 | Болотоneutralcapture×2 | не начато | — | ожидается |
 | 15 | 4 | Реки/проходимыепереправы | не начато | — | ожидается |
@@ -118,3 +119,58 @@ OLDcampaign:10cases/400ownturns42.46s,0attacks/0orthfrontcontactв20turnsample;
 Этоbaselineнеотсутствиеexpansionвообще,адолгийконтакт+неэффективностьраннегобюджета.
 FIXEDматрицасТЕМИЖЕseed/settings/placementзапускаетсяизпоследующегокоммита,
 толькоdomaincontrollerreplan,безharness-ownedдопприказов.
+
+## Этап2 — завершён сравнением партий
+
+Immutablefixedcommit70c5901340c08bfb634ad36f861e5cdab71ca379.
+Строгаясверка10/10settings/factions/world/RNG/startsOLDvsFIXEDexact.
+400ownturns/400endonce,wallet400exact,0rejected,sourceunchanged,129.29s.
+64meanarea152.8→1194.1,mines17.1→85,income187→1364.1,fieldarmy166→7.3;
+100area124.2→1123.7,mines11.8→73.8,income147.8→1271.3,field129.5→12.8.
+Меньшаяfieldarmy—НЕдоказательствоухудшения/роста:ботменьшетратитнасейфгарнизоны,
+ноoffensivethreatдолженподтвердитьсядругимипоказателями.
+64battles4/5cases31attacksvs0,firstbattleslate global39–40;
+100battles0/5вобеихверсияхпристарыхдалёкихуглах—неприписыватьулучшениеконтактов.
+336stop_save_goal/64work_limit,небесконечныеметадатныециклы;каждыйspent≤50000.
+
+## Владельцы этапа3
+
+model_checks:configuration/settings/modelGEN4placement+tests.
+ui_checks:startup/menu/newgame/pause/load/privacy+GUItests.
+render_checks:pairedreports,independentconfig/placementtests.
+Root:YELLOW_PROGRESS/Git/scope;неделатьunittestperfподпараллельнымCPUheavy.
+
+### Этап3 — разделение и первые проверки
+
+ПослеразблокировкиDomainconfigпринадлежитrender_checks(configuration.py+contract),
+model_checksтолькoGEN4settings/model/placement.py,ui_checksGameApplication/main_menu.py.
+NewGameConfigготоввнеTk:строгие1/2humanmodes,3botprofiles,typedseed,ApplyAllbots,
+freshCURRENTfactory,подготовкаcandidateнепринимаетoldsession.
+ПерваяматрицаGEN4seed17:63/63(64/100/150×2..8×3presets)13.6с,
+resourcequota2/side,BFSвbands. Close12–14orthstepsнаразныхразмерах;
+8sides64close12–13/normal19–20/far26–27;150close12–13/normal41–42/far69–70.
+ЭтоДИСТАНЦИИнеобещанныйномерcontact/battle. НезависимыеBFS/configtestsиGUIещёидут.
+Defaultentryпокане switched,bigpartysavedontouched,менюнепубликуетсяпокане запуск.
+
+## Этап3 — завершён
+
+GEN4:63cases +6backendregressions;typedseeds/replay/rollback/oldgen2–4inertload.
+Configuration9casesреальнаяподготовка4допустимыхсоставов+2полныхраунданакаждый;
+strictcounts/applyall/loaded4humanpreserved. Independentplacement5cases19.261s,
+внутри63terrainBFSкомбинации+6repeatseeds:quota/connectivity/nooverlap/samefullsize.
+2sidesdistances64close12/normal64/far112;100close12/normal100/far184;
+150close12/normal148/far284. Для8:64(12–13)/(19–20)/(26–27),
+100(12–13)/(28–29)/(44–45),150(12–13)/(41–42)/(69–70).
+ЭтоorthDISTANCES,contact/battleturnнеобещаются.
+
+ActualGUI20/20targeted26.250s,newmenu14+4legacyReadysemanticcases+2deepprivacy;
+предыдущийполный94cases138.479s90pass/4Readyexpectationsисправленыпозаданнойсемантике.
+Defaultmain.subprocess0Board/Session;4modesrealStart;newformcancel/failpreservesold;
+pausedpartialplanning+routes.saveimmediate/remaining/RNG,IOconsultresumeintention;
+humanloadcurtainBEFOREprivate.Map,noauthorityphase/index/turn/gold/RNG/orderchangesReady.
+Сохранёнtop-levelviewerprofileпередprivatesceneclearдляcamera/layers/attackmode.
+СтарыйGREENloaded4humansостался4humans,NEWmax2валидируетсяdomain.
+Mainloopодин,ownworkers/windows0.Снимкисвоихоконartifacts/yellow_*pngпросмотреныRoot.
+ProductionlegacyBoardtupleAIadaptercompatfix:partialamountтеряласьприtuple3,
+теперьlegacyветкасимулируетfullattack,modernAIPlanpartialunchanged;
+new+legacy280+AITurn/repro19/19PASS15.2s.

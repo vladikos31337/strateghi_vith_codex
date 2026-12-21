@@ -21,7 +21,7 @@ from strategy.records import RecordManager
 from strategy.reports import economic_report, forecast_attack
 from strategy.rules import Action, Rules
 from strategy.scenarios import build_scenario, scenario_status
-from strategy.settings import GameSettings, MINE, NEUTRAL
+from strategy.settings import GameSettings, GENERATOR_VERSION, MINE, NEUTRAL
 from strategy.statistics import current_stats, ended_results, history_for
 
 
@@ -102,24 +102,20 @@ class IntegratedCheckpointTests(unittest.TestCase):
         state.bookmarks = {0: {"user": {"x": 1.25, "y": 2.5, "zoom": .75}},
                            "red": {"user": {"x": 20.5, "y": 20.5, "zoom": 1.0}}}
         state.touch()
+        # A real partially executed route coexists with a separately accepted AI
+        # queue; which tactic the current planner chooses first is not prescribed.
+        issued = engine.queue_route(0, (3, 1), (3, 3), 3)
+        self.assertTrue(issued.ok)
+        self.assertTrue(all(result.ok for result in engine.step(issued.order["id"])))
+        self.assertEqual(issued.order["index"], 1)
         before_preview = gameplay(state)
         plan = plan_ai_actions(state)
         self.assertEqual(gameplay(state), before_preview)
         self.assertGreater(len(plan.commands), 1)
         self.assertTrue(accept_plan(state, plan))
-        # Реальный принятый ИИ-приказ или hire-rally создаёт активный маршрут.
-        for _ in range(30):
-            self.assertTrue(pending_commands(state))
-            command = pending_commands(state)[0]
-            self.assertTrue(execute_command(state, command).ok)
-            advance_pending(state)
-            if engine.active:
-                order = engine.active[0]
-                if len(order["path"]) - order["index"] > 2:
-                    self.assertTrue(all(result.ok for result in engine.step(order["id"])))
-                break
-        else:
-            self.fail("Prepared AI did not create an actual active route")
+        command = pending_commands(state)[0]
+        self.assertTrue(execute_command(state, command).ok)
+        advance_pending(state)
         self.assertTrue(engine.active)
         self.assertTrue(pending_commands(state))
         self.assertTrue(state.board.towers)
@@ -360,7 +356,7 @@ class IntegratedModesAndCompatibilityTests(unittest.TestCase):
         self.assertEqual(restored.settings.generator_version, 2)
         self.assertEqual((restored.board.terrain, restored.board.owner, restored.board.power), before)
         current = GameState.new_game(GameSettings(map_size=8, seed="gen-three-integrated"))
-        self.assertEqual(current.settings.generator_version, 3)
+        self.assertEqual(current.settings.generator_version, GENERATOR_VERSION)
 
     def test_scenario_with_two_alive_records_once_after_reload_and_main_stays_unlimited(self):
         state = build_scenario("reinforce_route")

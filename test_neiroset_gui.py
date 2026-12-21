@@ -1110,6 +1110,18 @@ class TkIntegrationTests(unittest.TestCase):
         if self.app.handoff_active:
             self.app.ready_handoff()
 
+    def acknowledge_loaded_view(self):
+        self.assertTrue(self.app.handoff_active)
+        state = self.app.state
+        before = (state.current_index, state.turn_number, state.round_number, state.phase,
+                  {who: faction.gold for who, faction in state.factions.items()},
+                  state.rng_ai.getstate(), copy.deepcopy(state.orders), copy.deepcopy(state.ai_memory))
+        self.app.ready_handoff()
+        self.assertFalse(self.app.handoff_active)
+        self.assertEqual((state.current_index, state.turn_number, state.round_number, state.phase,
+                          {who: faction.gold for who, faction in state.factions.items()},
+                          state.rng_ai.getstate(), state.orders, state.ai_memory), before)
+
     def wait_autosave(self, timeout=15):
         deadline = time.monotonic() + timeout
         while self.app.saving_active and time.monotonic() < deadline:
@@ -1735,6 +1747,7 @@ class TkIntegrationTests(unittest.TestCase):
         path = self.app.save_dir / "active-spy.json"
         self.assertTrue(self.app.request_save(path), self.app.save_status.get())
         self.assertTrue(self.app.load_game(path))
+        self.acknowledge_loaded_view()
         self.end_turn()
         self.assertEqual(self.app.actor, 2)
         self.assertEqual(view_for(self.app.state, 1).power[40][40], 50000)
@@ -1842,6 +1855,10 @@ class TkIntegrationTests(unittest.TestCase):
         self.root.update_idletasks()
         self.assertEqual(self.app._view().power[40][40], 50000)
         self.assertTrue(self.app.load_game(path))
+        self.assertIsNone(self.app._mini_photo)
+        with self.assertRaises(RuntimeError):
+            self.app._view()
+        self.acknowledge_loaded_view()
         self.root.update_idletasks()
         self.assertIsNone(self.app._view().power[40][40])
         self.assertEqual(self.app._minimap_raster.rows[40][40], b"\0\0\0")
@@ -1926,6 +1943,7 @@ class TkIntegrationTests(unittest.TestCase):
         path = self.app.save_dir / "used-ruin.json"
         self.assertTrue(self.app.request_save(path), self.app.save_status.get())
         self.assertTrue(self.app.load_game(path))
+        self.acknowledge_loaded_view()
         self.end_turn()
         self.assertTrue(self.app.confirm_attack((10, 12), cell).ok)
         self.end_turn()
@@ -1966,10 +1984,14 @@ class TkIntegrationTests(unittest.TestCase):
         report = economic_report(self.app.state, 1)
         self.assertEqual((report.next_income, report.lost_income), (2, 3))
         path = self.app.save_dir / "pillage.json"
+        saved_camera = self.app._view_snapshot()
         self.assertTrue(self.app.request_save(path), self.app.save_status.get())
         self.app._attack_mode_var.set("annex")
         self.assertTrue(self.app.load_game(path))
+        self.assertEqual(self.app._attack_mode_var.get(), "annex")
+        self.acknowledge_loaded_view()
         self.assertEqual(self.app._attack_mode_var.get(), "pillage")
+        self.assertEqual(self.app._view_snapshot(), saved_camera)
         self.end_turn()
         self.assertEqual(self.app._attack_mode_var.get(), "annex")
         opponent_gold = self.app.state.factions[2].gold

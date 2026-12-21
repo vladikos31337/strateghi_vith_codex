@@ -48,18 +48,23 @@ def play_sound(kind: str) -> None:
 
 class StrategyGame:
     def __init__(self, root: tk.Tk, *, prompt_new_game=True, maximize=True,
-                 save_dir=None, autosave=True, records_path=None):
+                 save_dir=None, autosave=True, records_path=None, initial_state=None,
+                 initial_presentation=None, application=None, manage_window=True,
+                 require_ready=False, initial_mode="running"):
         self.root = root
+        self.application = application
+        self.presentation_mode = initial_mode
         root.title("Захват территорий — большая карта")
         root.configure(bg="#1e1e2e")
         root.resizable(True, True)
         root.minsize(min(860, root.winfo_screenwidth()), min(560, root.winfo_screenheight()))
-        root.geometry(f"{int(root.winfo_screenwidth() * .92)}x{int(root.winfo_screenheight() * .88)}")
+        if manage_window:
+            root.geometry(f"{int(root.winfo_screenwidth() * .92)}x{int(root.winfo_screenheight() * .88)}")
         self._fullscreen = False
         self._window_state, self._window_geometry = "normal", ""
         if maximize:
             self._maximize_window()
-        self.state = GameState(BoardModel())
+        self.state = initial_state if initial_state is not None else GameState(BoardModel())
         self.rules = Rules(self.state.settings)
         self.camera = Camera(self.board.size)
         self.selected = self.hover_cell = None
@@ -111,7 +116,12 @@ class StrategyGame:
         self.panels = PanelController(self)
         self.stats_panel = StatisticsPanel(self)
         self._bind_input()
-        self.reset_game()
+        if initial_state is None:
+            self.reset_game()
+        else:
+            if not self._install_loaded(saves.LoadedGame(initial_state, initial_presentation or {}),
+                                        require_ready=require_ready, presentation_mode=initial_mode):
+                raise ValueError(self.save_status.get())
         self._refresh_continue()
         root.protocol("WM_DELETE_WINDOW", self.close)
         if prompt_new_game:
@@ -176,6 +186,41 @@ class StrategyGame:
     def saving_active(self):
         return self._save_future is not None and self._save_state is self.state
 
+    @property
+    def paused(self):
+        return self.presentation_mode != "running"
+
+    def pause_session(self, *, mode="paused"):
+        if mode not in {"paused", "menu"}:
+            raise ValueError("Некорректный режим меню.")
+        self.presentation_mode = mode
+        self._handoff_ready_requested = False
+        for name in ("_ai_after", "_orders_after"):
+            self._cancel_after(name)
+        if not self.saving_active:
+            planner, self._planner = self._planner, None
+            if planner is not None:
+                planner.pause()
+        self._clear_keys()
+        if self.panels.window is not None:
+            self.panels.window.withdraw()
+        self.stats_panel.close()
+        self.end_turn_btn.config(state=tk.DISABLED)
+        self._flush_pending_saves()
+
+    def resume_session(self):
+        if not self.paused:
+            return
+        self.presentation_mode = "running"
+        if not self.saving_active:
+            self._begin_actor()
+
+    def pause_game(self):
+        self.pause_session()
+        if self.application is not None:
+            self.application.show_pause()
+        return "break"
+
     def _default_viewer(self):
         return next((f.id for f in self.state.factions.values() if f.controller == "human"),
                     next(iter(self.state.factions)))
@@ -194,9 +239,13 @@ class StrategyGame:
         self._root_menu = menu
         self.file_menu = tk.Menu(menu, tearoff=False)
         self.file_menu.add_command(label="Сохранить…", command=self.request_save)
-        self.file_menu.add_command(label="Загрузить…", command=self.load_game)
-        self.file_menu.add_command(label="Продолжить последнее", command=self.continue_game,
+        self.file_menu.add_command(label="Загрузить…", command=(self.application.load_catalog if self.application else self.load_game))
+        self.file_menu.add_command(label="Продолжить последнее", command=(self.application.continue_game if self.application else self.continue_game),
                                    state=tk.DISABLED)
+        self.file_menu.add_separator()
+        self.file_menu.add_command(label="Пауза", command=self.pause_game)
+        if self.application is not None:
+            self.file_menu.add_command(label="Главное меню", command=self.application.show_main)
         menu.add_cascade(label="Файл", menu=self.file_menu)
         controls = tk.Menu(menu, tearoff=False)
         controls.add_command(label="Инспектор / количество войск", command=lambda: self.panels.show_inspector())
@@ -343,9 +392,11 @@ class StrategyGame:
         self.root.bind("<KeyRelease>", self._on_key_release)
         self.root.bind("<FocusOut>", self._on_focus_out)
         self.root.bind("<F11>", self.toggle_fullscreen)
-        self.root.bind("<Escape>", self.exit_fullscreen)
+        self.root.bind("<Escape>", self._on_escape)
 
     def new_game_dialog(self):
+        if self.application is not None:
+            return self.application.new_game()
         if self.handoff_active:
             return
         if self._setup_dialog and self._setup_dialog.winfo_exists():
@@ -765,12 +816,11 @@ class StrategyGame:
         humans = sum(f.controller == "human" for f in self.state.factions.values())
         if faction.controller != "human" or humans < 2:
             return False
-        if self.state.phase != "handoff" and incoming == self.viewer_id:
+        if not self.handoff_active and incoming == self.viewer_id:
             return False
         if self._handoff_pending is None:
             self._remember_player_view()
             self._handoff_pending = {"target": incoming, "previous_viewer": self.viewer_id}
-        self.state.phase = "handoff"
         self.ai_busy = False
         self._show_handoff()
         return True
@@ -824,7 +874,6 @@ class StrategyGame:
             return
         self.viewer_id = target
         self._dismiss_handoff()
-        self.state.phase = "human"
         self._restore_player_view(target)
         self.seed_var.set(self.format_seed(self.state.settings.seed))
         self.save_status.set("")
@@ -975,7 +1024,7 @@ class StrategyGame:
         return True
 
     def confirm_attack(self, source, target, amount=None):
-        if self.handoff_active or self.saving_active or self.ai_busy or self.game_over or self.state.current_faction.controller != "human":
+        if self.paused or self.handoff_active or self.saving_active or self.ai_busy or self.game_over or self.state.current_faction.controller != "human":
             return None
         options = self.attack_options()
         action = Action("attack", self.actor, source=source, target=target, amount=amount, options=options)
@@ -1035,7 +1084,7 @@ class StrategyGame:
         return result
 
     def issue_route(self, source, target, amount=None):
-        if self.handoff_active or self.saving_active or self.ai_busy or self.game_over:
+        if self.paused or self.handoff_active or self.saving_active or self.ai_busy or self.game_over:
             return None
         if not self.board.in_bounds(source) or not self.board.in_bounds(target):
             return self._publish_order_result(self.orders.queue_route(self.actor, source, target, amount))
@@ -1044,7 +1093,7 @@ class StrategyGame:
         return self._publish_order_result(self.orders.queue_route(self.actor, source, target, amount))
 
     def issue_selection_route(self, target, amount=None):
-        if self.handoff_active or self.saving_active:
+        if self.paused or self.handoff_active or self.saving_active:
             return None
         sources = sorted(self.selected_cells) if self.selected_cells else ([self.selected] if self.selected else [])
         if len(sources) == 1:
@@ -1052,7 +1101,7 @@ class StrategyGame:
         return self._publish_order_result(self.orders.batch_group(self.actor, sources, target, amount))
 
     def save_selected_group(self, name=None):
-        if self.handoff_active or self.saving_active or self.ai_busy or not (self.selected_cells or self.selected):
+        if self.paused or self.handoff_active or self.saving_active or self.ai_busy or not (self.selected_cells or self.selected):
             self.status_lbl.config(text="Выберите свои армии через Ctrl + ЛКМ.")
             return None
         if name is None:
@@ -1067,7 +1116,7 @@ class StrategyGame:
         return self._publish_order_result(self.orders.save_group(self.actor, name, sources))
 
     def choose_group_target(self, name=None):
-        if self.handoff_active or self.saving_active or self.ai_busy:
+        if self.paused or self.handoff_active or self.saving_active or self.ai_busy:
             return
         groups = self.state.groups.get(self.actor, {})
         if not groups:
@@ -1085,19 +1134,19 @@ class StrategyGame:
             self.status_lbl.config(text="Щёлкните свою клетку назначения для группы.")
 
     def choose_rally(self, source):
-        if self.handoff_active or self.saving_active or self.ai_busy or self._view().owner[source[0]][source[1]] != self.actor:
+        if self.paused or self.handoff_active or self.saving_active or self.ai_busy or self._view().owner[source[0]][source[1]] != self.actor:
             return False
         self._rally_source, self._group_target = source, None
         self.status_lbl.config(text="Точка сбора: щёлкните свою клетку назначения.")
         return True
 
     def cancel_rally(self, source):
-        if not self.handoff_active and not self.saving_active and not self.ai_busy:
+        if not self.paused and not self.handoff_active and not self.saving_active and not self.ai_busy:
             return self._publish_order_result(self.orders.cancel_rally(self.actor, source))
         return None
 
     def choose_spy(self):
-        if self.handoff_active or self.saving_active or self.ai_busy or self.game_over or self.actor != self.viewer_id:
+        if self.paused or self.handoff_active or self.saving_active or self.ai_busy or self.game_over or self.actor != self.viewer_id:
             return False
         cfg = self.state.settings
         if self.state.factions[self.viewer_id].gold < cfg.spy_cost:
@@ -1112,13 +1161,15 @@ class StrategyGame:
         return True
 
     def spy_at(self, cell):
-        if self.handoff_active or self.saving_active or self.ai_busy or self.game_over or self.actor != self.viewer_id:
+        if self.paused or self.handoff_active or self.saving_active or self.ai_busy or self.game_over or self.actor != self.viewer_id:
             return None
         self._spy_target_mode = False
         self.request_render("overlay")
         return self._apply_action(Action("spy", self.actor, target=cell))
 
     def _start_orders(self):
+        if self.paused:
+            return
         self._orders_busy = bool(self.orders.active)
         if not self._orders_busy:
             return
@@ -1132,6 +1183,8 @@ class StrategyGame:
         if generation != self._generation or state is not self.state:
             return
         self._orders_after = None
+        if self.paused:
+            return
         if self.game_over or self.state.winner is not None:
             self.check_winner()
             self._orders_busy = False
@@ -1164,7 +1217,7 @@ class StrategyGame:
                 self._resume_bot()
 
     def cancel_orders(self):
-        if self.saving_active:
+        if self.paused or self.saving_active:
             return
         if self.game_over:
             self._cancel_after("_orders_after")
@@ -1189,6 +1242,7 @@ class StrategyGame:
 
     def _presentation(self):
         return {"camera": {"x": self.camera.x, "y": self.camera.y, "zoom": self.camera.zoom},
+                "session_mode": self.presentation_mode,
                 "viewer_id": getattr(self, "viewer_id", self.actor), "layers": dict(self.map_layers),
                 "attack_mode": self._attack_mode_var.get(), "handoff": self._handoff_pending,
                 "player_views": [{"viewer": viewer, "profile": profile}
@@ -1225,13 +1279,16 @@ class StrategyGame:
         if not path:
             return False
         path = Path(path).expanduser()
-        if self.saving_active or self.ai_busy or self._applying_action or self._has_active_orders():
+        if (self.saving_active or self._applying_action or
+                (not self.paused and (self.ai_busy or self._has_active_orders()))):
             self._pending_saves.append((self._generation, path))
             self.save_status.set("Сохранение в очереди: после шага маршрута или завершения хода ИИ.")
             return True
         return self._write_manual_save(path)
 
     def _write_manual_save(self, path):
+        self.save_status.set("Сохранение…")
+        self.root.update_idletasks()
         try:
             saves.save_game(path, self.state, self._presentation())
         except (saves.SaveError, OSError) as error:
@@ -1241,8 +1298,9 @@ class StrategyGame:
         return True
 
     def _flush_pending_saves(self, *, turn_boundary=False, order_boundary=False):
-        if (self.saving_active or self._applying_action or (self._has_active_orders() and not order_boundary)
-                or (self.ai_busy and not turn_boundary)):
+        if (self.saving_active or self._applying_action or
+                (not self.paused and ((self._has_active_orders() and not order_boundary)
+                                      or (self.ai_busy and not turn_boundary)))):
             return
         pending, self._pending_saves = self._pending_saves, deque()
         for generation, path in pending:
@@ -1306,13 +1364,17 @@ class StrategyGame:
         if pending:
             self.set_display_options(speed=pending.get("display_speed"), sound=pending.get("sound_enabled"))
         self._flush_pending_saves(turn_boundary=True)
-        if self._handoff_ready_requested and self.handoff_active:
+        if not self.paused and self._handoff_ready_requested and self.handoff_active:
             self._handoff_ready_requested = False
             self.ready_handoff()
         else:
             self._begin_actor()
 
     def _refresh_continue(self):
+        if self.application is not None:
+            self._continue_available = self.application._save_exists()
+            self.file_menu.entryconfigure(2, state=tk.NORMAL if self._continue_available else tk.DISABLED)
+            return
         try:
             available = self._autosaves.load_latest() is not None
         except (saves.SaveError, OSError):
@@ -1366,22 +1428,31 @@ class StrategyGame:
         self.save_status.set(f"Загружено: {Path(path).name}; {phase}.")
         return True
 
-    def _install_loaded(self, loaded):
+    @classmethod
+    def validate_loaded_presentation(cls, loaded, width=1, height=1, *, presentation_mode=None):
+        camera = Camera(loaded.state.board.size, width, height)
+        profiles = cls._decode_player_views(loaded.presentation.get("player_views", []), loaded.state)
+        if loaded.phase == "handoff" and loaded.state.current_faction.controller != "human":
+            raise ValueError("Передача хода возможна только игроку-человеку.")
+        pending_commands(loaded.state)
+        saved_mode = loaded.presentation.get("session_mode", "running")
+        mode = saved_mode if presentation_mode is None else presentation_mode
+        if saved_mode not in {"running", "paused", "menu"} or mode not in {"running", "paused", "menu"}:
+            raise ValueError("Некорректный режим меню в сохранении.")
+        for name in ("x", "y", "zoom"):
+            value = loaded.camera.get(name, getattr(camera, name))
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                raise ValueError("Некорректная камера в сохранении.")
+            setattr(camera, name, float(value))
+        camera.zoom = max(MIN_ZOOM, min(MAX_ZOOM, camera.zoom))
+        camera.clamp()
+        return camera, profiles, mode
+
+    def _install_loaded(self, loaded, *, require_ready=True, presentation_mode=None):
         # Validate presentation before changing any live state or timer.
-        camera = Camera(loaded.state.board.size, self.camera.width, self.camera.height)
         try:
-            profiles = self._decode_player_views(loaded.presentation.get("player_views", []), loaded.state)
-            if loaded.phase == "handoff" and loaded.state.current_faction.controller != "human":
-                raise ValueError("Передача хода возможна только игроку-человеку.")
-            pending_commands(loaded.state)
-            values = loaded.camera
-            for name in ("x", "y", "zoom"):
-                value = values.get(name, getattr(camera, name))
-                if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-                    raise ValueError("Некорректная камера в сохранении.")
-                setattr(camera, name, float(value))
-            camera.zoom = max(MIN_ZOOM, min(MAX_ZOOM, camera.zoom))
-            camera.clamp()
+            camera, profiles, mode = self.validate_loaded_presentation(
+                loaded, self.camera.width, self.camera.height, presentation_mode=presentation_mode)
         except (TypeError, ValueError, AttributeError, KeyError, IndexError, OverflowError) as error:
             self.save_status.set(f"Загрузка отменена: {error}")
             return False
@@ -1410,14 +1481,19 @@ class StrategyGame:
         self._ai_controller = self._ai_controller_token = None
         self._planning_serial += 1
         self.state, self.camera = loaded.state, camera
+        self.presentation_mode = mode
         self._player_views = profiles
         handoff = loaded.presentation.get("handoff")
-        if self.state.phase == "handoff":
+        if (self.state.phase == "handoff" or
+                require_ready and self.state.current_faction.controller == "human" and
+                sum(f.controller == "human" for f in self.state.factions.values()) >= 2):
             self._handoff_pending = {"target": self.state.current_actor,
                                      "previous_viewer": loaded.presentation.get("viewer_id", self._default_viewer())}
             if (isinstance(handoff, dict) and type(handoff.get("target")) in (str, int)
                     and handoff.get("target") == self.state.current_actor):
                 self._handoff_pending = dict(handoff)
+            if self.state.phase == "handoff":
+                self.state.phase = "human"  # Normalize a legacy UI phase before Ready, without income.
         mode = loaded.presentation.get("attack_mode", "annex")
         self.rules = Rules(self.state.settings)
         self.orders = OrdersEngine(self.state, self.rules)
@@ -1442,7 +1518,11 @@ class StrategyGame:
         self.seed_var.set(self.format_seed(self.state.settings.seed))
         self._invalidate_projection()
         self.game_over = self.ai_busy = False
-        self.request_render("view", "world", "overlay", "hud", "floats")
+        if self.handoff_active:
+            self._remember_player_view()
+            self._show_handoff()
+        else:
+            self.request_render("view", "world", "overlay", "hud", "floats")
         # Income is already part of the saved state. Do not call end_turn here.
         self._begin_actor()
         return True
@@ -1481,6 +1561,7 @@ class StrategyGame:
             self.canvas.delete(item["id"])
         self.float_texts.clear()
         self.state = candidate
+        self.presentation_mode = "running"
         self.viewer_id = self._default_viewer()
         ensure_intel(self.state)
         self.seed_var.set(self.format_seed(self.state.settings.seed))
@@ -1536,7 +1617,7 @@ class StrategyGame:
     def _render(self):
         self._render_after = None
         flags, self._render_flags = self._render_flags, set()
-        if self.handoff_active:
+        if self.handoff_active or self.paused:
             return
         with self.renderer.canvas_batch():
             self._render_frame(flags)
@@ -1648,7 +1729,7 @@ class StrategyGame:
         self.request_render("view")
 
     def _keyboard_allowed(self, event):
-        return (not self.handoff_active and event.widget in (self.root, self.canvas)
+        return (not self.handoff_active and not self.paused and event.widget in (self.root, self.canvas)
                 and self.root.focus_get() in (self.root, self.canvas)
                 and self.root.grab_current() is None)
 
@@ -1674,6 +1755,22 @@ class StrategyGame:
             if self._pan_after is None:
                 self._pan_tick()
             return "break"
+
+    def _on_escape(self, _event=None):
+        if self.application is not None and self.application._dialog is not None:
+            return self.application._close_dialog()
+        if self._setup_dialog is not None or self._io_dialog:
+            return "break"
+        if self._fullscreen:
+            return self.exit_fullscreen()
+        if self._attack_preview or self._rally_source or self._group_target or self._spy_target_mode:
+            self._attack_preview = self._rally_source = self._group_target = None
+            self._spy_target_mode = False
+            self.request_render("overlay", "orders")
+            return "break"
+        if self.application is not None:
+            return self.application.on_escape()
+        return self.pause_game()
 
     def _on_key_release(self, event):
         key = self._camera_key(event)
@@ -1765,7 +1862,7 @@ class StrategyGame:
         self._set_hover(None)
 
     def on_wheel(self, event):
-        if self._drag:
+        if self._drag or self.handoff_active or self.paused:
             return "break"
         number = getattr(event, "num", None)
         delta = getattr(event, "delta", 0)
@@ -1885,6 +1982,8 @@ class StrategyGame:
 
     def _apply_action(self, action, *, animate=True):
         """All mutations go through the same rules as bots and forecasts."""
+        if self.paused:
+            return ActionResult(False, "Партия на паузе.", [], code="paused")
         if self.saving_active:
             return ActionResult(False, "Автосохранение: дождитесь завершения записи.", [], code="saving")
         if self.handoff_active:
@@ -1937,6 +2036,9 @@ class StrategyGame:
         return result
 
     def on_left_click(self, event):
+        if self.paused:
+            self.status_lbl.config(text="Партия на паузе.")
+            return
         if self.saving_active:
             self.status_lbl.config(text="Автосохранение… Камерой и масштабом можно пользоваться.")
             return
@@ -2022,6 +2124,8 @@ class StrategyGame:
             self.confirm_attack(source, cell, amount)
 
     def on_right_click(self, event):
+        if self.paused:
+            return
         if self.saving_active:
             return
         if self.handoff_active:
@@ -2090,7 +2194,7 @@ class StrategyGame:
         self._ai_after = self.root.after(1, lambda: self._plan_ai_step(generation, token, serial))
 
     def _resume_bot(self):
-        if not self._valid_ai_turn(self._generation, self._ai_turn_token):
+        if self.paused or not self._valid_ai_turn(self._generation, self._ai_turn_token):
             return
         if self._setup_dialog is not None or self._io_dialog or self.saving_active:
             self._schedule_ai_run(80)
@@ -2109,13 +2213,13 @@ class StrategyGame:
             self.check_winner()
 
     def _begin_actor(self):
-        if self.saving_active:
+        if self.saving_active or self.paused:
             return
         self._cancel_after("_ai_after")
         self._cancel_after("_orders_after")
         if self.check_winner():
             return
-        if self.state.phase == "handoff":
+        if self.handoff_active:
             self._show_handoff()
             return
         if self._prepare_handoff():
@@ -2150,7 +2254,7 @@ class StrategyGame:
             self._resume_bot()
 
     def end_turn(self):
-        if self.handoff_active or self.saving_active or self.game_over or self.ai_busy:
+        if self.paused or self.handoff_active or self.saving_active or self.game_over or self.ai_busy:
             return
         if self.orders.active:
             self.status_lbl.config(text="Завершите или отмените активные маршруты.")
@@ -2158,7 +2262,7 @@ class StrategyGame:
         self._finish_actor()
 
     def _finish_actor(self):
-        if self.saving_active:
+        if self.saving_active or self.paused:
             return
         if self.orders.active:
             self._ai_waiting_for_orders = self.ai_busy
@@ -2187,7 +2291,7 @@ class StrategyGame:
     def _plan_ai_step(self, generation, token=None, serial=None):
         token = self._ai_turn_token if token is None else token
         serial = self._planning_serial if serial is None else serial
-        if not self._valid_ai_turn(generation, token) or serial != self._planning_serial:
+        if self.paused or not self._valid_ai_turn(generation, token) or serial != self._planning_serial:
             return
         if self._planner is None:
             return
@@ -2215,7 +2319,7 @@ class StrategyGame:
         # actions is retained only for old callers; accepted queues live in ai_memory.
         generation = self._generation if generation is None else generation
         token = self._ai_turn_token if token is None else token
-        if not self._valid_ai_turn(generation, token):
+        if self.paused or not self._valid_ai_turn(generation, token):
             return
         self._ai_after = None
         if self._setup_dialog is not None or self._io_dialog or self.saving_active:
@@ -2297,6 +2401,7 @@ class StrategyGame:
 
 
 def main():
+    from .main_menu import GameApplication
     root = tk.Tk()
-    StrategyGame(root)
+    GameApplication(root)
     root.mainloop()

@@ -22,8 +22,8 @@ FACTION_COLORS = ("#3b82f6", "#ef4444", "#22c55e", "#c084fc",
 MOUNTAIN_COLOR = "#181825"
 BACKGROUND = "#11111b"
 RULES_VERSION = SAVE_VERSION = 1
-GENERATOR_VERSION = 3
-SUPPORTED_GENERATOR_VERSIONS = (2, 3)
+GENERATOR_VERSION = 4
+SUPPORTED_GENERATOR_VERSIONS = (2, 3, 4)
 INFANTRY = "infantry"
 UNIT_TYPES = (INFANTRY,)
 
@@ -44,6 +44,7 @@ class GameSettings:
     start_clear_radius: int = START_CLEAR_RADIUS
     min_start_distance: int = 1
     start_mode: str = "single"
+    placement_mode: str = "legacy"
     district_size: int = 4
     start_mine_count: int = 2
     resource_radius: int = 6
@@ -107,6 +108,8 @@ class GameSettings:
             raise ValueError("Поддерживается только базовая пехота.")
         if not isinstance(self.start_mode, str) or self.start_mode not in {"single", "district"}:
             raise ValueError("Неизвестный тип стартовой территории.")
+        if not isinstance(self.placement_mode, str) or self.placement_mode not in {"legacy", "close", "normal", "far"}:
+            raise ValueError("Неизвестная дистанция стартов.")
         if self.start_mode == "district" and self.district_size > (self.start_clear_radius + 1) ** 2:
             raise ValueError("Стартовый район не помещается в свободную область около базы.")
         if self.start_mine_count and self.mine_density and self.resource_radius <= self.start_clear_radius:

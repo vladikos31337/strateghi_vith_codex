@@ -604,9 +604,14 @@ def iter_ai_plan(position, ai_gold=None, *, actor=None, rules=None, rng=None,
                     score = (weights["mine"] if board.terrain[r][c] == MINE else weights["expand"]) if kind == "capture" else (
                         weights["attack_mine"] if board.terrain[r][c] == MINE else weights["attack"])
                     if kind == "attack":
-                        guard = _desired(board, actor, preview.source, snapshot.personality, target)
-                        amount = min(engine.available(actor, preview.source),
-                                     board.power[preview.source[0]][preview.source[1]] - guard)
+                        # The historical tuple API has no amount field. Its
+                        # simulation must use the same full attack its caller
+                        # will execute; modern AIPlan keeps guarded partials.
+                        amount = None
+                        if not legacy:
+                            guard = _desired(board, actor, preview.source, snapshot.personality, target)
+                            amount = min(engine.available(actor, preview.source),
+                                         board.power[preview.source[0]][preview.source[1]] - guard)
                         action = Action("attack", actor, source=preview.source, target=target,
                                         amount=amount, options=options)
                         preview = rules.forecast(simulation, action)

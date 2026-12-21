@@ -11,6 +11,7 @@ from dataclasses import dataclass, replace
 from collections.abc import Mapping
 
 from .events import EventView, GameEvent
+from .placement import measure_start_distances, placement_distance_band, starting_positions
 from .settings import (
     AI, GENERATOR_VERSION, MINE, MOUNTAIN, NEUTRAL, PLAIN, PLAYER, GameSettings,
 )
@@ -150,6 +151,9 @@ class BoardModel:
 
     def _default_starts(self):
         n = self.size
+        if self.settings.placement_mode != "legacy":
+            return starting_positions(n, self.faction_ids, self.settings.placement_mode,
+                                      self.settings.start_clear_radius)
         if len(self.faction_ids) == 2:
             cells = [(0, 0), (n - 1, n - 1)]
         else:
@@ -167,6 +171,17 @@ class BoardModel:
                 and 0 <= cell[0] < self.size and 0 <= cell[1] < self.size)
 
     def setup(self, starts: Mapping | None = None):
+        # Generation is transactional even when a caller reuses a board.
+        previous, rng_state = self.__dict__.copy(), self.rng.getstate()
+        try:
+            self._setup_in_place(starts)
+        except Exception:
+            self.__dict__.clear()
+            self.__dict__.update(previous)
+            self.rng.setstate(rng_state)
+            raise
+
+    def _setup_in_place(self, starts: Mapping | None = None):
         if self.settings.generator_version != GENERATOR_VERSION:
             raise ValueError("Неподдерживаемая версия генератора мира.")
         n = self.size
@@ -192,8 +207,10 @@ class BoardModel:
         self.owner = [[NEUTRAL] * n for _ in range(n)]
         self.power = [[0] * n for _ in range(n)]
         self.terrain = [[PLAIN] * n for _ in range(n)]
-        self.towers.clear()
-        self._pillage.clear()
+        self.towers = set()
+        self._pillage = {}
+        self.dirty_cells = set()
+        self._intel_deltas = []
         radius = self.settings.start_clear_radius
         protected = set()
         for r, c in self.starts.values():
@@ -225,6 +242,14 @@ class BoardModel:
                 for r, c in pair:
                     self.terrain[r][c] = terrain
         self._repair_connectivity()
+        if self.settings.placement_mode != "legacy":
+            self._repair_start_routes()
+            if starts is None:
+                band = placement_distance_band(n, len(self.faction_ids), self.settings.placement_mode,
+                                               self.settings.start_mode, radius)
+                if any(not band["min"] <= distance <= band["max"]
+                       for distance in measure_start_distances(self).values()):
+                    raise ValueError("Выбранная дистанция стартов не помещается на карте.")
         for who, district in districts.items():
             for r, c in district:
                 self.owner[r][c] = who
@@ -290,6 +315,8 @@ class BoardModel:
         radius, count = self.settings.resource_radius, self.settings.start_mine_count
         self.balanced_resources = False
         self.resource_guarantees = {}
+        if self.settings.placement_mode != "legacy":
+            return self._reserve_placed_resources(protected, pairs, mine_pairs)
         anchors = sorted(set(self.starts.values())
                          | {(n - 1 - r, n - 1 - c) for r, c in self.starts.values()})
         if not count or len(anchors) * count > mine_pairs * 2:
@@ -329,6 +356,90 @@ class BoardModel:
                               if abs(cell[0] - r) + abs(cell[1] - c) <= radius))
             for who, (r, c) in self.starts.items()}
         return reserved, resource_zone
+
+    def _reserve_placed_resources(self, protected, pairs, mine_pairs):
+        """A bounded exact quota search, retaining central terrain symmetry.
+
+        Odd player counts need not have mirror-paired starts. Mine pairs may
+        therefore serve one or two real start zones; virtual mirror starts do
+        not receive an independent quota.
+        """
+        radius, count = self.settings.resource_radius, self.settings.start_mine_count
+        starts = tuple(self.starts.values())
+        if not count or not self.mine_density or mine_pairs * 2 < len(starts) * count:
+            return set(), set()
+        zones = []
+        for r, c in starts:
+            zones.append({(rr, cc)
+                          for rr in range(max(0, r - radius), min(self.size, r + radius + 1))
+                          for cc in range(max(0, c - radius), min(self.size, c + radius + 1))
+                          if abs(rr - r) + abs(cc - c) <= radius})
+        candidates = []
+        for pair in pairs:
+            adds = tuple(sum(cell in zone for cell in pair) for zone in zones)
+            if not any(adds):
+                continue
+            distances = [abs(cell[0] - starts[i][0]) + abs(cell[1] - starts[i][1])
+                         for i, zone in enumerate(zones) for cell in pair if cell in zone]
+            candidates.append((pair, adds, max(distances), sum(distances)))
+        candidates.sort(key=lambda item: (-sum(item[1]), item[2], item[3], item[0]))
+        by_start = [[item for item in candidates if item[1][i]] for i in range(len(starts))]
+        visits = 0
+
+        def find(totals, selected):
+            nonlocal visits
+            visits += 1
+            if visits > 4096 or len(selected) > mine_pairs:
+                return None
+            missing = [i for i, amount in enumerate(totals) if amount < count]
+            if not missing:
+                return selected
+            feasible = {}
+            for i in missing:
+                feasible[i] = [item for item in by_start[i]
+                               if item[0] not in selected
+                               and all(total + add <= count for total, add in zip(totals, item[1]))]
+            i = min(missing, key=lambda actor: len(feasible[actor]))
+            for pair, adds, _, _ in feasible[i]:
+                answer = find(tuple(total + add for total, add in zip(totals, adds)), selected | {pair})
+                if answer is not None:
+                    return answer
+            return None
+
+        reserved = find((0,) * len(starts), set())
+        if reserved is None:
+            raise ValueError("Не удалось разместить одинаковые стартовые ресурсы в выбранной конфигурации.")
+        selected = {cell for pair in reserved for cell in pair}
+        self.balanced_resources = True
+        self.resource_guarantees = {who: tuple(sorted(selected & zone))
+                                    for who, zone in zip(self.faction_ids, zones)}
+        return reserved, set().union(*zones)
+
+    def _repair_start_routes(self):
+        """At most eight short, symmetric corridors plus resource approaches."""
+        def open_path(source, target):
+            r, c = source
+            points = [source]
+            while r != target[0]:
+                r += 1 if r < target[0] else -1
+                points.append((r, c))
+            while c != target[1]:
+                c += 1 if c < target[1] else -1
+                points.append((r, c))
+            for r, c in points:
+                for rr, cc in ((r, c), (self.size - 1 - r, self.size - 1 - c)):
+                    if self.terrain[rr][cc] == MOUNTAIN:
+                        self.terrain[rr][cc] = PLAIN
+                        self.repaired_mountains += 1
+
+        for who, region in self.start_cells.items():
+            candidates = [(abs(a[0] - b[0]) + abs(a[1] - b[1]), a, b)
+                          for other, foreign in self.start_cells.items() if other != who
+                          for a in region for b in foreign]
+            _, source, target = min(candidates)
+            open_path(source, target)
+            for mine in self.resource_guarantees.get(who, ()):
+                open_path(self.starts[who], mine)
 
     def reachable(self, start: Cell | None = None) -> set[Cell]:
         start = next(iter(self.starts.values())) if start is None else tuple(start)

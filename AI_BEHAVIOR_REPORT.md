@@ -1,40 +1,139 @@
-# Поведение ИИ — исходные и итоговые проверки
+# Поведение ИИ: OLD → FIXED → YELLOW
 
-Статус:исходнаядиагностика,AFTERещёНЕполучен.
-Baselinecommit:ea18e62bb70f779c3797fa72aa93dbd663c56dc3.
-Оригинальная рабочая копия не откатывалась;OLDсравниваетсяв.local/yellow_baseline_ea18.
+Статус на 21.12.2026: диагностика и исправление на старых правилах проверены.
+Новые правила YELLOW и их поведение в партиях ещё не проверены и не выдаются
+за результат этой серии.
 
-## Точные сценарии до исправления
+## Источники и метод
 
-Plain/noRuins/no rewards,tactician,AI RNG17,workbudget50000.
+OLD: ea18e62bb70f779c3797fa72aa93dbd663c56dc3.
+FIXED: 70c5901340c08bfb634ad36f861e5cdab71ca379.
+Сравнивались отдельные неизменяемые экспорты, рабочая копия не откатывалась.
+Runner проверяет пути импортированных модулей, SHA файлов и неизменность дерева.
+Анимаций, GUI, игровых таймеров, чтения пользовательских сохранений нет.
 
-| Сценарий | ФактическийOLDрезультат |
-|---|---|
-| A16,fogFalse,bot0,0power3/gold7 | balanced/aggressor/defender1capture+2recruit→gold0;economist2capture→gold1 |
-| B32,economist90,fogR2,bot3,3power3 | 1snapshot24captures,gold18;2snapshotТОГОЖЕХОДАещё6→gold0 |
-| C12,aggressor0gold,3свои×3vsadjacent5 | планпуст;sharedRuleswitnessреальнособирает7ивыигрывает6vs5 |
+OLD исполняет ровно один старый принятый план, всю очередь и маршруты, затем
+один end_turn. FIXED вызывает настоящий production-драйвер
+strategy.ai_turn.iter_ai_turn(end_turn=True), общий с UI: новые законные снимки
+допустимы в том же собственном ходе, но общий бюджет не пополняется.
+Это не улучшение, вручную дорисованное циклом диагностического скрипта.
 
-## Сравнительные партии (подготовка)
+Скрипт: [tools/yellow_ai_behavior.py](tools/yellow_ai_behavior.py).
+Решения ограничиваются детерминированной работой; измеренное время не служит
+условием остановки. Статистика дописывается после каждого собственного хода
+атомарным metadata-checkpoint, вне папки пользовательских saves.
 
-Матрица:seeds101/202/303/404/505,64/100,2симметричныхtactician/balancedбота,
-20ownturnsнаside,greenrules/староеразмещениедляOLDиFIXED.
-Рельеф:mountains6/64,mines4/64,ruins.01,fogTrue,singleStart,initialGold6.
-Сначала собратьOLDнаimmutableexport,затемFIXEDсТЕМИЖЕseed/settings.
-ОтдельноYELLOWиограниченный150/8сторонпослеинтеграции.
+## Точные A/B/C, старые цены и отсутствие дополнительных наград
 
-Метрики:territories/mines/base+effectiveincome/gold/total+fieldarmy/captures/
-attacks/firstintelcontact/firstbattle/idles/stopreason+work,settingsиsourcefingerprint.
-Пока никакого утверждения об улучшении партий или окончательном балансе нет.
+Plain/no mountains/mines/ruins, tactician, AI RNG 17, workbudget 50000.
+Для точной пары явно pillage_loot 0 — валидная настройка старого ruleset 1.
+Первый OLD-файл с defaultloot 5 не переписывался: в нём ИИ не атаковал, а
+ручной свидетель C использовал annex, поэтому добычи фактически не было.
+Уточнение сохранено отдельно:
+[yellow_reproduction_parameter_clarification.json](artifacts/yellow_reproduction_parameter_clarification.json).
 
-## После исправления точных ошибок на GREEN rules1
+| Позиция | OLD | FIXED, фактическое исполнение |
+|---|---|---|
+| A16: bot(0,0)=3, gold7; balanced/aggressor/defender | 1capture+2hire, area2/gold0 | 2capture,0hire,area3/gold1 |
+| A economist, та же позиция | 2capture,area3/gold1 | То же; ложного улучшения не заявлено |
+| B32: economist90, fogR2, bot(3,3)=3 | 24capture,18 монет оставались после полного старого хода | 30capture в том же ownturn, gold0,3 planningpass,1219 work |
+| C12: gold0, own(3,1)/(3,2)/(3,3)=3, enemy(3,4)=5 | Пустой AIплан, fieldarmy6 | Существующая пехота собрана до7, атака6>5 успешна, area4/gold0, найма0 |
 
-A balanced/aggressor/defender/economist:двaбезопасныхзахвата,gold1,area3.
-B:30захватоввТОМЖЕownturn1,gold0,триplanningpasses,work1219из50000.
-C(явноpillage_loot0,noRuins):двереальныепереброскипо2сохраняютmin1,
-attackcell7→отправлено6vs5→цельвзята,найманебыло,казна0.
-ОтдельныйCdefaultloot5послебояполучаетлегальные5иодинcapture3—этоне
-скрытаядотацияинеподменяетпервичныйnoBonusсценарий.
+C использует реальные общие переброски/маршруты: 3 move-события и 1 атаку,
+88 единиц работы, 2 planningpass. Отдельная ручная последовательность2→4→attack
+лишь доказывает исходную достижимость, не засчитывается как успех ИИ.
+Отдельный тест C с defaultloot5 подтверждает законные5 после грабежа и
+дальнейший capture3; это не скрытое финансирование основного доказательства loot0.
 
-Headless4+14новыхпроверок;GUI15уникальных:actualqueue/discovery/concentration/
-sharedbudget/pausediscard/load/RNGspeed. Полныеpairedcampaignрезультатыещёожидаются.
-Исходнаяматрицанаea18:artifacts/yellow_ai_baseline_ea18.json иsummary.md.
+Данные строгой пары:
+
+- [OLD noBonus0](artifacts/yellow_reproductions_ea18_no_bonus0.json).
+- [FIXED noBonus0](artifacts/yellow_reproductions_fixed_rules1_no_bonus0.json).
+- [Первый неизменённый OLD-отчёт](artifacts/yellow_reproductions_ea18.json).
+
+## Парные партии: сначала старые правила и старое размещение
+
+Пять seeds101/202/303/404/505 для64 и100, два одинаковых bot/tactician/balanced,
+по20 собственных ходов каждой стороне. Модель и цены GREEN rules1:
+capture3/recruit2/plainincome1/mineincome3, initialgold6/infantry3,
+single opposite-corner starts, mountains6/64, mines4/64, ruins.01, fogTrue.
+Campaignpillage_loot5 одинаков у OLD и FIXED. Близкие базы и новые цены сюда
+не подмешаны.
+
+Строгая сверка подтвердила 10/10 пар: равны settings, данные сторон,
+начальный worldhash, worldRNG/aiRNG и стартовые позиции.
+В обеих сериях 400 ownturnrows и 400 end_turn, 0 rejected commands,
+денежное уравнение exact 400/400. Все случаи закончились горизонтом20,
+а не победой или лимитом измеренного времени.
+
+Основные средние на одну сторону ПОСЛЕ обоих20 ходов:
+
+| Карта | Площадь OLD→FIXED | Шахты | Effectiveincome | Fieldarmy |
+|---|---|---|---|---|
+|64|152.8→1194.1|17.1→85.0|187.0→1364.1|166.0→7.3|
+|100|124.2→1123.7|11.8→73.8|147.8→1271.3|129.5→12.8|
+
+Fieldarmy — количество воинов сверх обязательного1 на клетку, не вся армия.
+Он снизился: ИИ меньше покупает бесполезные нейтральные гарнизоны3 и больше
+захватывает. Это не объявляется универсальным увеличением боевой силы.
+Концентрация под бой подтверждена отдельно C, не только площадью.
+
+|64seed|OLD площадь1/2|FIXED площадь1/2|FIXED атак|Первый бой globalturn|
+|---|---|---|---|---|
+|101|167/163|1201/1231|3|40|
+|202|220/125|1226/1227|10|39|
+|303|143/112|1067/1155|7|40|
+|404|166/88|1107/1176|0|не было|
+|505|216/128|1295/1256|11|40|
+
+На64: OLD0/5 случаев с боем; FIXED4/5 и31 атака.
+На100: обе серии по-прежнему0/5 боёв за20 собственных ходов. Старые угловые
+старты далеко; алгоритмический фикс не обещает близкого контакта при расстоянии
+порядка размера мира. Наблюдение противника, реальное ортогональное
+соприкосновение владений и первый бой измеряются отдельно.
+
+В FIXED нет no-action/no-expansion turns в этой матрице.
+336 завершений имеют actual stop_reason=save_goal,64=work_limit.
+Максимум3 planningpass/ownturn; на всех400 подтверждено
+spent+remaining=50000. Поздние остатки1000+ монет приходятся на work_limit:
+это реальный предел вычислительной работы, а не утверждение, что вся казна
+обязательно тратится за один ход.
+
+Время всего harness: OLD42.46с, FIXED129.29с. Включены исполнение, наблюдения и
+metadata I/O; это не FPS. Более крупные развившиеся позиции требуют больше работы.
+Пять seeds не являются доказательством окончательного баланса всех характеров.
+
+Последнее incomingначисление следующей стороне уже выполняется стандартным
+end_turn. Площадь at_stop описывает фактический мир после обоих завершённых
+ходов; для денежных действий конкретной стороны отдельно дано
+last_own_turn_after_actions, без смешения с её ещё не сыгранным следующим доходом.
+
+Полные данные:
+
+- [OLD 10 случаев](artifacts/yellow_ai_baseline_ea18.json).
+- [FIXED 10 случаев](artifacts/yellow_ai_fixed_rules1_70c590.json).
+- [Строгий парный отчёт](artifacts/yellow_ai_old_vs_fixed_rules1.json).
+- [Короткая парная таблица](artifacts/yellow_ai_old_vs_fixed_rules1_summary.md).
+- [Исходная сводка OLD](artifacts/yellow_ai_baseline_ea18_summary.md).
+
+## Проверки исправления
+
+tests/test_yellow_ai_turn.py: 14 целевых проверок, включая реальную угрозу шахте,
+четыре хода без нейтрального pingpong, отсутствие трёх пустых ходов при
+безопасной доступной экспансии, паузу/отброшенный план/загрузку без возврата
+потраченного бюджета, tinyworklimit и независимость RNG от скорости.
+
+tests/test_yellow_ai_reproductions.py: 4 точных сценарных проверки.
+Дополнительно прошли 15 уникальных actualTk targets для discovery/concentration,
+sharedbudget/pausediscard/load/stale callbacks и150planning heartbeat.
+Это целевые результаты стадии2, а не итоговый прогон всех будущих YELLOW-систем.
+
+## Следующие отдельные серии
+
+- Реальное close/normal/far размещение: расстояния проходимого пути между
+  стартовыми областями, без изменения размера мира.
+- YELLOW правила после полной интеграции и отдельная ротация
+  aggressor/economist/defender. Она не подменит исходную balancedматрицу.
+- Ограниченная проверка150×150/8 сторон и новые фактические UI/I/O измерения.
+
+До выполнения этих серий их результаты не заявляются.

@@ -1,0 +1,1843 @@
+{
+  "description": "Independent orthogonal terrain BFS from each initial start-area footprint to nearest foreign initial footprint; no gameplay or AI contact implication",
+  "seed": 17,
+  "start_mode": "district",
+  "source_hashes": {
+    "strategy/model.py": "2b181390b00e879430ad82f4a86de4809b0274ec54e78e1b5a4cde402cb39f58",
+    "strategy/settings.py": "cc5cbfb0bc578ad15093a2cc5d93eef0d12aff628a35185e006847e6ff0a7288",
+    "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+    "strategy/configuration.py": "1845012695447edd48327598ab7bfce82c4b79b29d01b07067ad419406931257",
+    "tests/test_yellow_placement.py": "4d85b5bd896ce0725b3d5854d81128058bce78142ee16350c361ba26363e35dc"
+  },
+  "test_count": 5,
+  "elapsed_seconds": 19.26149669988081,
+  "cases": [
+    {
+      "size": 64,
+      "faction_count": 2,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 12
+        },
+        {
+          "actor": "red",
+          "distance": 12
+        }
+      ],
+      "actual_min": 12,
+      "actual_max": 12
+    },
+    {
+      "size": 64,
+      "faction_count": 2,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 64
+        },
+        {
+          "actor": "red",
+          "distance": 64
+        }
+      ],
+      "actual_min": 64,
+      "actual_max": 64
+    },
+    {
+      "size": 64,
+      "faction_count": 2,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 112
+        },
+        {
+          "actor": "red",
+          "distance": 112
+        }
+      ],
+      "actual_min": 112,
+      "actual_max": 112
+    },
+    {
+      "size": 64,
+      "faction_count": 3,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 12
+        },
+        {
+          "actor": "red",
+          "distance": 12
+        },
+        {
+          "actor": -7,
+          "distance": 13
+        }
+      ],
+      "actual_min": 12,
+      "actual_max": 13
+    },
+    {
+      "size": 64,
+      "faction_count": 3,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 44
+        },
+        {
+          "actor": "red",
+          "distance": 44
+        },
+        {
+          "actor": -7,
+          "distance": 45
+        }
+      ],
+      "actual_min": 44,
+      "actual_max": 45
+    },
+    {
+      "size": 64,
+      "faction_count": 3,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 74
+        },
+        {
+          "actor": "red",
+          "distance": 74
+        },
+        {
+          "actor": -7,
+          "distance": 74
+        }
+      ],
+      "actual_min": 74,
+      "actual_max": 74
+    },
+    {
+      "size": 64,
+      "faction_count": 4,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 13
+        },
+        {
+          "actor": "red",
+          "distance": 13
+        },
+        {
+          "actor": -7,
+          "distance": 13
+        },
+        {
+          "actor": "0",
+          "distance": 13
+        }
+      ],
+      "actual_min": 13,
+      "actual_max": 13
+    },
+    {
+      "size": 64,
+      "faction_count": 4,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 35
+        },
+        {
+          "actor": "red",
+          "distance": 35
+        },
+        {
+          "actor": -7,
+          "distance": 35
+        },
+        {
+          "actor": "0",
+          "distance": 35
+        }
+      ],
+      "actual_min": 35,
+      "actual_max": 35
+    },
+    {
+      "size": 64,
+      "faction_count": 4,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 55
+        },
+        {
+          "actor": "red",
+          "distance": 55
+        },
+        {
+          "actor": -7,
+          "distance": 55
+        },
+        {
+          "actor": "0",
+          "distance": 55
+        }
+      ],
+      "actual_min": 55,
+      "actual_max": 55
+    },
+    {
+      "size": 64,
+      "faction_count": 5,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 14
+        },
+        {
+          "actor": "red",
+          "distance": 13
+        },
+        {
+          "actor": -7,
+          "distance": 13
+        },
+        {
+          "actor": "0",
+          "distance": 13
+        },
+        {
+          "actor": 19,
+          "distance": 13
+        }
+      ],
+      "actual_min": 13,
+      "actual_max": 14
+    },
+    {
+      "size": 64,
+      "faction_count": 5,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 30
+        },
+        {
+          "actor": "red",
+          "distance": 29
+        },
+        {
+          "actor": -7,
+          "distance": 29
+        },
+        {
+          "actor": "0",
+          "distance": 29
+        },
+        {
+          "actor": 19,
+          "distance": 29
+        }
+      ],
+      "actual_min": 29,
+      "actual_max": 30
+    },
+    {
+      "size": 64,
+      "faction_count": 5,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 44
+        },
+        {
+          "actor": "red",
+          "distance": 44
+        },
+        {
+          "actor": -7,
+          "distance": 43
+        },
+        {
+          "actor": "0",
+          "distance": 43
+        },
+        {
+          "actor": 19,
+          "distance": 44
+        }
+      ],
+      "actual_min": 43,
+      "actual_max": 44
+    },
+    {
+      "size": 64,
+      "faction_count": 6,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 12
+        },
+        {
+          "actor": "red",
+          "distance": 12
+        },
+        {
+          "actor": -7,
+          "distance": 12
+        },
+        {
+          "actor": "0",
+          "distance": 12
+        },
+        {
+          "actor": 19,
+          "distance": 12
+        },
+        {
+          "actor": "blue",
+          "distance": 12
+        }
+      ],
+      "actual_min": 12,
+      "actual_max": 12
+    },
+    {
+      "size": 64,
+      "faction_count": 6,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 24
+        },
+        {
+          "actor": "red",
+          "distance": 24
+        },
+        {
+          "actor": -7,
+          "distance": 24
+        },
+        {
+          "actor": "0",
+          "distance": 24
+        },
+        {
+          "actor": 19,
+          "distance": 24
+        },
+        {
+          "actor": "blue",
+          "distance": 24
+        }
+      ],
+      "actual_min": 24,
+      "actual_max": 24
+    },
+    {
+      "size": 64,
+      "faction_count": 6,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 36
+        },
+        {
+          "actor": "red",
+          "distance": 36
+        },
+        {
+          "actor": -7,
+          "distance": 36
+        },
+        {
+          "actor": "0",
+          "distance": 36
+        },
+        {
+          "actor": 19,
+          "distance": 36
+        },
+        {
+          "actor": "blue",
+          "distance": 36
+        }
+      ],
+      "actual_min": 36,
+      "actual_max": 36
+    },
+    {
+      "size": 64,
+      "faction_count": 7,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 13
+        },
+        {
+          "actor": "red",
+          "distance": 12
+        },
+        {
+          "actor": -7,
+          "distance": 12
+        },
+        {
+          "actor": "0",
+          "distance": 12
+        },
+        {
+          "actor": 19,
+          "distance": 13
+        },
+        {
+          "actor": "blue",
+          "distance": 12
+        },
+        {
+          "actor": -55,
+          "distance": 12
+        }
+      ],
+      "actual_min": 12,
+      "actual_max": 13
+    },
+    {
+      "size": 64,
+      "faction_count": 7,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 22
+        },
+        {
+          "actor": "red",
+          "distance": 21
+        },
+        {
+          "actor": -7,
+          "distance": 21
+        },
+        {
+          "actor": "0",
+          "distance": 21
+        },
+        {
+          "actor": 19,
+          "distance": 21
+        },
+        {
+          "actor": "blue",
+          "distance": 21
+        },
+        {
+          "actor": -55,
+          "distance": 21
+        }
+      ],
+      "actual_min": 21,
+      "actual_max": 22
+    },
+    {
+      "size": 64,
+      "faction_count": 7,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 31
+        },
+        {
+          "actor": "red",
+          "distance": 31
+        },
+        {
+          "actor": -7,
+          "distance": 30
+        },
+        {
+          "actor": "0",
+          "distance": 30
+        },
+        {
+          "actor": 19,
+          "distance": 31
+        },
+        {
+          "actor": "blue",
+          "distance": 31
+        },
+        {
+          "actor": -55,
+          "distance": 31
+        }
+      ],
+      "actual_min": 30,
+      "actual_max": 31
+    },
+    {
+      "size": 64,
+      "faction_count": 8,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 13
+        },
+        {
+          "actor": "red",
+          "distance": 13
+        },
+        {
+          "actor": -7,
+          "distance": 12
+        },
+        {
+          "actor": "0",
+          "distance": 12
+        },
+        {
+          "actor": 19,
+          "distance": 13
+        },
+        {
+          "actor": "blue",
+          "distance": 13
+        },
+        {
+          "actor": -55,
+          "distance": 12
+        },
+        {
+          "actor": "last",
+          "distance": 12
+        }
+      ],
+      "actual_min": 12,
+      "actual_max": 13
+    },
+    {
+      "size": 64,
+      "faction_count": 8,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 20
+        },
+        {
+          "actor": "red",
+          "distance": 20
+        },
+        {
+          "actor": -7,
+          "distance": 19
+        },
+        {
+          "actor": "0",
+          "distance": 19
+        },
+        {
+          "actor": 19,
+          "distance": 20
+        },
+        {
+          "actor": "blue",
+          "distance": 20
+        },
+        {
+          "actor": -55,
+          "distance": 19
+        },
+        {
+          "actor": "last",
+          "distance": 19
+        }
+      ],
+      "actual_min": 19,
+      "actual_max": 20
+    },
+    {
+      "size": 64,
+      "faction_count": 8,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 27
+        },
+        {
+          "actor": "red",
+          "distance": 27
+        },
+        {
+          "actor": -7,
+          "distance": 26
+        },
+        {
+          "actor": "0",
+          "distance": 26
+        },
+        {
+          "actor": 19,
+          "distance": 27
+        },
+        {
+          "actor": "blue",
+          "distance": 27
+        },
+        {
+          "actor": -55,
+          "distance": 26
+        },
+        {
+          "actor": "last",
+          "distance": 26
+        }
+      ],
+      "actual_min": 26,
+      "actual_max": 27
+    },
+    {
+      "size": 100,
+      "faction_count": 2,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 12
+        },
+        {
+          "actor": "red",
+          "distance": 12
+        }
+      ],
+      "actual_min": 12,
+      "actual_max": 12
+    },
+    {
+      "size": 100,
+      "faction_count": 2,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 100
+        },
+        {
+          "actor": "red",
+          "distance": 100
+        }
+      ],
+      "actual_min": 100,
+      "actual_max": 100
+    },
+    {
+      "size": 100,
+      "faction_count": 2,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 184
+        },
+        {
+          "actor": "red",
+          "distance": 184
+        }
+      ],
+      "actual_min": 184,
+      "actual_max": 184
+    },
+    {
+      "size": 100,
+      "faction_count": 3,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 12
+        },
+        {
+          "actor": "red",
+          "distance": 12
+        },
+        {
+          "actor": -7,
+          "distance": 13
+        }
+      ],
+      "actual_min": 12,
+      "actual_max": 13
+    },
+    {
+      "size": 100,
+      "faction_count": 3,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 68
+        },
+        {
+          "actor": "red",
+          "distance": 68
+        },
+        {
+          "actor": -7,
+          "distance": 69
+        }
+      ],
+      "actual_min": 68,
+      "actual_max": 69
+    },
+    {
+      "size": 100,
+      "faction_count": 3,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 122
+        },
+        {
+          "actor": "red",
+          "distance": 122
+        },
+        {
+          "actor": -7,
+          "distance": 122
+        }
+      ],
+      "actual_min": 122,
+      "actual_max": 122
+    },
+    {
+      "size": 100,
+      "faction_count": 4,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 13
+        },
+        {
+          "actor": "red",
+          "distance": 13
+        },
+        {
+          "actor": -7,
+          "distance": 13
+        },
+        {
+          "actor": "0",
+          "distance": 13
+        }
+      ],
+      "actual_min": 13,
+      "actual_max": 13
+    },
+    {
+      "size": 100,
+      "faction_count": 4,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 53
+        },
+        {
+          "actor": "red",
+          "distance": 53
+        },
+        {
+          "actor": -7,
+          "distance": 53
+        },
+        {
+          "actor": "0",
+          "distance": 53
+        }
+      ],
+      "actual_min": 53,
+      "actual_max": 53
+    },
+    {
+      "size": 100,
+      "faction_count": 4,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 91
+        },
+        {
+          "actor": "red",
+          "distance": 91
+        },
+        {
+          "actor": -7,
+          "distance": 91
+        },
+        {
+          "actor": "0",
+          "distance": 91
+        }
+      ],
+      "actual_min": 91,
+      "actual_max": 91
+    },
+    {
+      "size": 100,
+      "faction_count": 5,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 14
+        },
+        {
+          "actor": "red",
+          "distance": 13
+        },
+        {
+          "actor": -7,
+          "distance": 13
+        },
+        {
+          "actor": "0",
+          "distance": 13
+        },
+        {
+          "actor": 19,
+          "distance": 13
+        }
+      ],
+      "actual_min": 13,
+      "actual_max": 14
+    },
+    {
+      "size": 100,
+      "faction_count": 5,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 44
+        },
+        {
+          "actor": "red",
+          "distance": 44
+        },
+        {
+          "actor": -7,
+          "distance": 43
+        },
+        {
+          "actor": "0",
+          "distance": 43
+        },
+        {
+          "actor": 19,
+          "distance": 44
+        }
+      ],
+      "actual_min": 43,
+      "actual_max": 44
+    },
+    {
+      "size": 100,
+      "faction_count": 5,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 73
+        },
+        {
+          "actor": "red",
+          "distance": 72
+        },
+        {
+          "actor": -7,
+          "distance": 72
+        },
+        {
+          "actor": "0",
+          "distance": 72
+        },
+        {
+          "actor": 19,
+          "distance": 72
+        }
+      ],
+      "actual_min": 72,
+      "actual_max": 73
+    },
+    {
+      "size": 100,
+      "faction_count": 6,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 12
+        },
+        {
+          "actor": "red",
+          "distance": 12
+        },
+        {
+          "actor": -7,
+          "distance": 12
+        },
+        {
+          "actor": "0",
+          "distance": 12
+        },
+        {
+          "actor": 19,
+          "distance": 12
+        },
+        {
+          "actor": "blue",
+          "distance": 12
+        }
+      ],
+      "actual_min": 12,
+      "actual_max": 12
+    },
+    {
+      "size": 100,
+      "faction_count": 6,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 36
+        },
+        {
+          "actor": "red",
+          "distance": 36
+        },
+        {
+          "actor": -7,
+          "distance": 36
+        },
+        {
+          "actor": "0",
+          "distance": 36
+        },
+        {
+          "actor": 19,
+          "distance": 36
+        },
+        {
+          "actor": "blue",
+          "distance": 36
+        }
+      ],
+      "actual_min": 36,
+      "actual_max": 36
+    },
+    {
+      "size": 100,
+      "faction_count": 6,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 60
+        },
+        {
+          "actor": "red",
+          "distance": 60
+        },
+        {
+          "actor": -7,
+          "distance": 60
+        },
+        {
+          "actor": "0",
+          "distance": 60
+        },
+        {
+          "actor": 19,
+          "distance": 60
+        },
+        {
+          "actor": "blue",
+          "distance": 60
+        }
+      ],
+      "actual_min": 60,
+      "actual_max": 60
+    },
+    {
+      "size": 100,
+      "faction_count": 7,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 13
+        },
+        {
+          "actor": "red",
+          "distance": 12
+        },
+        {
+          "actor": -7,
+          "distance": 12
+        },
+        {
+          "actor": "0",
+          "distance": 12
+        },
+        {
+          "actor": 19,
+          "distance": 13
+        },
+        {
+          "actor": "blue",
+          "distance": 12
+        },
+        {
+          "actor": -55,
+          "distance": 12
+        }
+      ],
+      "actual_min": 12,
+      "actual_max": 13
+    },
+    {
+      "size": 100,
+      "faction_count": 7,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 32
+        },
+        {
+          "actor": "red",
+          "distance": 32
+        },
+        {
+          "actor": -7,
+          "distance": 32
+        },
+        {
+          "actor": "0",
+          "distance": 31
+        },
+        {
+          "actor": 19,
+          "distance": 31
+        },
+        {
+          "actor": "blue",
+          "distance": 32
+        },
+        {
+          "actor": -55,
+          "distance": 32
+        }
+      ],
+      "actual_min": 31,
+      "actual_max": 32
+    },
+    {
+      "size": 100,
+      "faction_count": 7,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 52
+        },
+        {
+          "actor": "red",
+          "distance": 51
+        },
+        {
+          "actor": -7,
+          "distance": 51
+        },
+        {
+          "actor": "0",
+          "distance": 51
+        },
+        {
+          "actor": 19,
+          "distance": 51
+        },
+        {
+          "actor": "blue",
+          "distance": 51
+        },
+        {
+          "actor": -55,
+          "distance": 51
+        }
+      ],
+      "actual_min": 51,
+      "actual_max": 52
+    },
+    {
+      "size": 100,
+      "faction_count": 8,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 13
+        },
+        {
+          "actor": "red",
+          "distance": 13
+        },
+        {
+          "actor": -7,
+          "distance": 12
+        },
+        {
+          "actor": "0",
+          "distance": 12
+        },
+        {
+          "actor": 19,
+          "distance": 13
+        },
+        {
+          "actor": "blue",
+          "distance": 13
+        },
+        {
+          "actor": -55,
+          "distance": 12
+        },
+        {
+          "actor": "last",
+          "distance": 12
+        }
+      ],
+      "actual_min": 12,
+      "actual_max": 13
+    },
+    {
+      "size": 100,
+      "faction_count": 8,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 29
+        },
+        {
+          "actor": "red",
+          "distance": 29
+        },
+        {
+          "actor": -7,
+          "distance": 28
+        },
+        {
+          "actor": "0",
+          "distance": 28
+        },
+        {
+          "actor": 19,
+          "distance": 29
+        },
+        {
+          "actor": "blue",
+          "distance": 29
+        },
+        {
+          "actor": -55,
+          "distance": 28
+        },
+        {
+          "actor": "last",
+          "distance": 28
+        }
+      ],
+      "actual_min": 28,
+      "actual_max": 29
+    },
+    {
+      "size": 100,
+      "faction_count": 8,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 45
+        },
+        {
+          "actor": "red",
+          "distance": 45
+        },
+        {
+          "actor": -7,
+          "distance": 44
+        },
+        {
+          "actor": "0",
+          "distance": 44
+        },
+        {
+          "actor": 19,
+          "distance": 45
+        },
+        {
+          "actor": "blue",
+          "distance": 45
+        },
+        {
+          "actor": -55,
+          "distance": 44
+        },
+        {
+          "actor": "last",
+          "distance": 44
+        }
+      ],
+      "actual_min": 44,
+      "actual_max": 45
+    },
+    {
+      "size": 150,
+      "faction_count": 2,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 12
+        },
+        {
+          "actor": "red",
+          "distance": 12
+        }
+      ],
+      "actual_min": 12,
+      "actual_max": 12
+    },
+    {
+      "size": 150,
+      "faction_count": 2,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 148
+        },
+        {
+          "actor": "red",
+          "distance": 148
+        }
+      ],
+      "actual_min": 148,
+      "actual_max": 148
+    },
+    {
+      "size": 150,
+      "faction_count": 2,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 284
+        },
+        {
+          "actor": "red",
+          "distance": 284
+        }
+      ],
+      "actual_min": 284,
+      "actual_max": 284
+    },
+    {
+      "size": 150,
+      "faction_count": 3,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 12
+        },
+        {
+          "actor": "red",
+          "distance": 12
+        },
+        {
+          "actor": -7,
+          "distance": 13
+        }
+      ],
+      "actual_min": 12,
+      "actual_max": 13
+    },
+    {
+      "size": 150,
+      "faction_count": 3,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 100
+        },
+        {
+          "actor": "red",
+          "distance": 100
+        },
+        {
+          "actor": -7,
+          "distance": 101
+        }
+      ],
+      "actual_min": 100,
+      "actual_max": 101
+    },
+    {
+      "size": 150,
+      "faction_count": 3,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 188
+        },
+        {
+          "actor": "red",
+          "distance": 188
+        },
+        {
+          "actor": -7,
+          "distance": 189
+        }
+      ],
+      "actual_min": 188,
+      "actual_max": 189
+    },
+    {
+      "size": 150,
+      "faction_count": 4,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 13
+        },
+        {
+          "actor": "red",
+          "distance": 13
+        },
+        {
+          "actor": -7,
+          "distance": 13
+        },
+        {
+          "actor": "0",
+          "distance": 13
+        }
+      ],
+      "actual_min": 13,
+      "actual_max": 13
+    },
+    {
+      "size": 150,
+      "faction_count": 4,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 77
+        },
+        {
+          "actor": "red",
+          "distance": 77
+        },
+        {
+          "actor": -7,
+          "distance": 77
+        },
+        {
+          "actor": "0",
+          "distance": 77
+        }
+      ],
+      "actual_min": 77,
+      "actual_max": 77
+    },
+    {
+      "size": 150,
+      "faction_count": 4,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 141
+        },
+        {
+          "actor": "red",
+          "distance": 141
+        },
+        {
+          "actor": -7,
+          "distance": 141
+        },
+        {
+          "actor": "0",
+          "distance": 141
+        }
+      ],
+      "actual_min": 141,
+      "actual_max": 141
+    },
+    {
+      "size": 150,
+      "faction_count": 5,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 14
+        },
+        {
+          "actor": "red",
+          "distance": 13
+        },
+        {
+          "actor": -7,
+          "distance": 13
+        },
+        {
+          "actor": "0",
+          "distance": 13
+        },
+        {
+          "actor": 19,
+          "distance": 13
+        }
+      ],
+      "actual_min": 13,
+      "actual_max": 14
+    },
+    {
+      "size": 150,
+      "faction_count": 5,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 63
+        },
+        {
+          "actor": "red",
+          "distance": 63
+        },
+        {
+          "actor": -7,
+          "distance": 63
+        },
+        {
+          "actor": "0",
+          "distance": 63
+        },
+        {
+          "actor": 19,
+          "distance": 63
+        }
+      ],
+      "actual_min": 63,
+      "actual_max": 63
+    },
+    {
+      "size": 150,
+      "faction_count": 5,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 113
+        },
+        {
+          "actor": "red",
+          "distance": 112
+        },
+        {
+          "actor": -7,
+          "distance": 112
+        },
+        {
+          "actor": "0",
+          "distance": 112
+        },
+        {
+          "actor": 19,
+          "distance": 112
+        }
+      ],
+      "actual_min": 112,
+      "actual_max": 113
+    },
+    {
+      "size": 150,
+      "faction_count": 6,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 12
+        },
+        {
+          "actor": "red",
+          "distance": 12
+        },
+        {
+          "actor": -7,
+          "distance": 12
+        },
+        {
+          "actor": "0",
+          "distance": 12
+        },
+        {
+          "actor": 19,
+          "distance": 12
+        },
+        {
+          "actor": "blue",
+          "distance": 12
+        }
+      ],
+      "actual_min": 12,
+      "actual_max": 12
+    },
+    {
+      "size": 150,
+      "faction_count": 6,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 54
+        },
+        {
+          "actor": "red",
+          "distance": 53
+        },
+        {
+          "actor": -7,
+          "distance": 53
+        },
+        {
+          "actor": "0",
+          "distance": 54
+        },
+        {
+          "actor": 19,
+          "distance": 53
+        },
+        {
+          "actor": "blue",
+          "distance": 53
+        }
+      ],
+      "actual_min": 53,
+      "actual_max": 54
+    },
+    {
+      "size": 150,
+      "faction_count": 6,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 94
+        },
+        {
+          "actor": "red",
+          "distance": 93
+        },
+        {
+          "actor": -7,
+          "distance": 93
+        },
+        {
+          "actor": "0",
+          "distance": 94
+        },
+        {
+          "actor": 19,
+          "distance": 93
+        },
+        {
+          "actor": "blue",
+          "distance": 93
+        }
+      ],
+      "actual_min": 93,
+      "actual_max": 94
+    },
+    {
+      "size": 150,
+      "faction_count": 7,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 13
+        },
+        {
+          "actor": "red",
+          "distance": 12
+        },
+        {
+          "actor": -7,
+          "distance": 12
+        },
+        {
+          "actor": "0",
+          "distance": 12
+        },
+        {
+          "actor": 19,
+          "distance": 13
+        },
+        {
+          "actor": "blue",
+          "distance": 12
+        },
+        {
+          "actor": -55,
+          "distance": 12
+        }
+      ],
+      "actual_min": 12,
+      "actual_max": 13
+    },
+    {
+      "size": 150,
+      "faction_count": 7,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 47
+        },
+        {
+          "actor": "red",
+          "distance": 47
+        },
+        {
+          "actor": -7,
+          "distance": 46
+        },
+        {
+          "actor": "0",
+          "distance": 46
+        },
+        {
+          "actor": 19,
+          "distance": 47
+        },
+        {
+          "actor": "blue",
+          "distance": 47
+        },
+        {
+          "actor": -55,
+          "distance": 47
+        }
+      ],
+      "actual_min": 46,
+      "actual_max": 47
+    },
+    {
+      "size": 150,
+      "faction_count": 7,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 80
+        },
+        {
+          "actor": "red",
+          "distance": 80
+        },
+        {
+          "actor": -7,
+          "distance": 80
+        },
+        {
+          "actor": "0",
+          "distance": 79
+        },
+        {
+          "actor": 19,
+          "distance": 79
+        },
+        {
+          "actor": "blue",
+          "distance": 80
+        },
+        {
+          "actor": -55,
+          "distance": 80
+        }
+      ],
+      "actual_min": 79,
+      "actual_max": 80
+    },
+    {
+      "size": 150,
+      "faction_count": 8,
+      "preset": "close",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 13
+        },
+        {
+          "actor": "red",
+          "distance": 13
+        },
+        {
+          "actor": -7,
+          "distance": 12
+        },
+        {
+          "actor": "0",
+          "distance": 12
+        },
+        {
+          "actor": 19,
+          "distance": 13
+        },
+        {
+          "actor": "blue",
+          "distance": 13
+        },
+        {
+          "actor": -55,
+          "distance": 12
+        },
+        {
+          "actor": "last",
+          "distance": 12
+        }
+      ],
+      "actual_min": 12,
+      "actual_max": 13
+    },
+    {
+      "size": 150,
+      "faction_count": 8,
+      "preset": "normal",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 42
+        },
+        {
+          "actor": "red",
+          "distance": 42
+        },
+        {
+          "actor": -7,
+          "distance": 41
+        },
+        {
+          "actor": "0",
+          "distance": 41
+        },
+        {
+          "actor": 19,
+          "distance": 42
+        },
+        {
+          "actor": "blue",
+          "distance": 42
+        },
+        {
+          "actor": -55,
+          "distance": 41
+        },
+        {
+          "actor": "last",
+          "distance": 41
+        }
+      ],
+      "actual_min": 41,
+      "actual_max": 42
+    },
+    {
+      "size": 150,
+      "faction_count": 8,
+      "preset": "far",
+      "distances": [
+        {
+          "actor": 0,
+          "distance": 70
+        },
+        {
+          "actor": "red",
+          "distance": 70
+        },
+        {
+          "actor": -7,
+          "distance": 69
+        },
+        {
+          "actor": "0",
+          "distance": 69
+        },
+        {
+          "actor": 19,
+          "distance": 70
+        },
+        {
+          "actor": "blue",
+          "distance": 70
+        },
+        {
+          "actor": -55,
+          "distance": 69
+        },
+        {
+          "actor": "last",
+          "distance": 69
+        }
+      ],
+      "actual_min": 69,
+      "actual_max": 70
+    }
+  ]
+}

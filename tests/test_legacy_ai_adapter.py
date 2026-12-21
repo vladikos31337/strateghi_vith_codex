@@ -18,8 +18,10 @@ class LegacyAIAdapterTests(unittest.TestCase):
             for c in range(8):
                 original.terrain[r][c] = rng.choice((PLAIN, PLAIN, MINE, MOUNTAIN))
                 if original.terrain[r][c] != MOUNTAIN:
-                    original.set_owner(r, c, rng.choice((PLAYER, AI, NEUTRAL)))
-                    original.set_power(r, c, rng.randrange(1, 10))
+                    owner = rng.choice((PLAYER, AI, NEUTRAL))
+                    power = rng.randrange(1, 10)  # Keep the original seeded draw order.
+                    original.set_owner(r, c, owner)
+                    original.set_power(r, c, 0 if owner is NEUTRAL else power)
         before = copy.deepcopy((original.owner, original.power, original.terrain))
         rng_before = original.rng.getstate()
         for seed in (1, 2, 3):

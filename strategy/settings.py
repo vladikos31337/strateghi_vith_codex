@@ -93,6 +93,10 @@ class GameSettings:
     swamp_capture_multiplier: int = 2
     supply_enabled: bool = False
     isolation_attrition: bool = False
+    upkeep_enabled: bool = False
+    upkeep_base_free: int = 10
+    upkeep_income_factor: int = 2
+    upkeep_divisor: int = 5
     tower_radius: int = 3
     base_vision_radius: int = 2
     fog_enabled: bool = True
@@ -127,6 +131,8 @@ class GameSettings:
             "fort_cost": (1, 1000000), "barracks_cost": (1, 1000000),
             "market_cost": (1, 1000000), "forest_income": (0, 0),
             "swamp_income": (0, 1000000), "swamp_capture_multiplier": (1, 100),
+            "upkeep_base_free": (0, 1000000), "upkeep_income_factor": (0, 1000000),
+            "upkeep_divisor": (1, 1000000),
             "base_vision_radius": (0, 20), "spy_cost": (1, 1000000),
             "spy_radius": (0, 20), "rules_version": (1, 1000000),
             "generator_version": (1, 1000000), "save_version": (1, 1000000),
@@ -175,11 +181,13 @@ class GameSettings:
             raise ValueError("sound_enabled должен быть bool.")
         if not isinstance(self.fog_enabled, bool):
             raise ValueError("fog_enabled должен быть bool.")
-        if type(self.supply_enabled) is not bool or type(self.isolation_attrition) is not bool:
+        if type(self.supply_enabled) is not bool or type(self.isolation_attrition) is not bool or type(self.upkeep_enabled) is not bool:
             raise ValueError("Настройки снабжения и истощения должны быть bool.")
-        if self.rules_version == 1 and (self.supply_enabled or self.isolation_attrition
+        if self.rules_version == 1 and (self.supply_enabled or self.isolation_attrition or self.upkeep_enabled
                                        or self.forest_density or self.swamp_density or self.river_density):
             raise ValueError("Сохранённые правила1 не поддерживают новые системы мира.")
+        if self.cavalry_fort_penalty > 1:
+            raise ValueError("Штраф кавалерии против форта должен быть в пределах0..1.")
 
     @property
     def world_version(self):

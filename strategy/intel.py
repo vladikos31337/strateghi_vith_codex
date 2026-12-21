@@ -65,6 +65,11 @@ class FactionView:
     cell_incomes: object
     armies: object
     next_lot_id: int
+    logistics: object
+    logistics_next_id: int
+    last_recruit: object
+    recruit_usage: object
+    upkeep: object
 
     epoch = property(lambda self: self.world_id)
 
@@ -140,6 +145,8 @@ class _Runtime:
         self.observed_power = {actor: {} for actor in state.factions}
         self.observed_armies = {actor: {} for actor in state.factions}
         self.allocators = dict(state.board.next_lot_ids)
+        self.private_tokens = {actor: _private_token(state, actor) for actor in state.factions}
+        self.private_projection_tokens = {}
         self.views = {}
         self.towers = frozenset(state.board.towers)
         self.world_revision = state.board.world_revision
@@ -260,6 +267,9 @@ def refresh_intel(state, *, emit_spotted=False):
         runtime.visibility_changed.clear()
         runtime.world_revision = board.world_revision
     economic_changed = set()
+    private_changed = {actor for actor in state.factions
+                       if runtime.private_tokens.get(actor) != _private_token(state, actor)}
+    runtime.private_tokens = {actor: _private_token(state, actor) for actor in state.factions}
     allocator_changed = {actor for actor in state.factions
                          if runtime.allocators.get(actor) != board.next_lot_ids.get(actor)}
     runtime.allocators = dict(board.next_lot_ids)
@@ -274,7 +284,7 @@ def refresh_intel(state, *, emit_spotted=False):
     for actor in state.factions:
         entry = state.intel[actor]
         colored = actor in economic_changed
-        changed = colored or actor in allocator_changed
+        changed = colored or actor in allocator_changed or actor in private_changed
         for cell in runtime.observed_dirty[actor]:
             r, c = cell
             old = entry["cells"].get(cell)
@@ -317,7 +327,9 @@ def refresh_intel(state, *, emit_spotted=False):
                     changed = True
                 runtime.observed_power[actor][cell] = board.power[r][c]
                 fingerprint = tuple(tuple(item[field] for field in
-                                          ("lot_id", "offset", "count", "type", "xp", "shot_used", "charge_used", "recruit_id"))
+                                          (("lot_id", "offset", "count", "type", "xp", "shot_used", "charge_used", "recruit_id")
+                                           if board.owner[r][c] == actor else
+                                           ("lot_id", "offset", "count", "type", "xp", "shot_used", "charge_used")))
                                     for item in board.armies.get(cell, ()))
                 previous_army = runtime.observed_armies[actor].get(cell)
                 if previous_army is not None and previous_army != fingerprint:
@@ -461,6 +473,16 @@ def view_for(state, actor):
             else:
                 mines.discard(cell)
         known_mines = frozenset(mines)
+    serial = entry["turns_started"]
+    log_key, hire_key = (state._logistics_versions[actor], serial), (state._hire_versions[actor], serial)
+    old_private = runtime.private_projection_tokens.get(actor)
+    logistics = old.logistics if old is not None and old_private and old_private[0] == log_key else freeze(state.logistics.get(actor, {}))
+    if old is not None and old_private and old_private[1] == hire_key:
+        last_recruit, usage = old.last_recruit, old.recruit_usage
+    else:
+        last_recruit = freeze(state.last_recruits.get(actor))
+        usage = freeze({origin: reasons for origin, reasons in state.recruit_usage.items() if tuple(origin)[0] == actor})
+    from .economy import forecast_upkeep
     view = FactionView(actor, n, tuple(state.board.faction_ids), tuple(state.alive_ids),
                        tuple(visibility), tuple(owners), tuple(terrain), tuple(powers),
                        frozenset(towers), MappingProxyType({who: tuple(cell) for who, cell in entry["known_starts"].items()}),
@@ -476,10 +498,12 @@ def view_for(state, actor):
                        state.capitals.get(actor), state.supplied_cells(actor),
                        MappingProxyType(dict(state.board._cell_incomes.get(actor, {}))),
                        _project_armies(state, actor, dirty, old, runtime.visible[actor]),
-                       state.board.next_lot_ids[actor])
+                       state.board.next_lot_ids[actor], logistics, state.logistics_next_ids.get(actor, 1),
+                       last_recruit, usage, freeze(forecast_upkeep(state, actor)))
     runtime.views[actor] = view
     runtime.dirty[actor].clear()
     runtime.projection_builds += 1
+    runtime.private_projection_tokens[actor] = (log_key, hire_key)
     return view
 
 
@@ -488,10 +512,18 @@ def _project_armies(state, actor, dirty, old, visible):
     projected = dict(old.armies) if old is not None else {}
     for cell in dirty:
         if cell in visible and state.board.owner[cell[0]][cell[1]] is not NEUTRAL:
-            projected[cell] = army_at(state.board, cell)
+            values = army_at(state.board, cell)
+            projected[cell] = values if state.board.owner[cell[0]][cell[1]] == actor else tuple(
+                freeze(dict(item, recruit_id=None)) for item in values)
         else:
             projected.pop(cell, None)
     return MappingProxyType(projected)
+
+
+def _private_token(state, actor):
+    return (state._logistics_versions.get(actor, 0), state._hire_versions.get(actor, 0),
+            state.factions[actor].gold, state.board.total_troops(actor),
+            state.logistics_next_ids.get(actor, 1))
 
 
 def action_view(state, actor):
@@ -510,6 +542,8 @@ def action_view(state, actor):
              and runtime.towers == frozenset(board.towers)
              and runtime.allocators == board.next_lot_ids
              and runtime.economy_versions == board._economy_versions)
+    if clean and any(runtime.private_tokens.get(who) != _private_token(state, who) for who in state.factions):
+        clean = False
     if clean:
         for who in state.factions:
             entry = state.intel.get(who)
@@ -537,8 +571,9 @@ def event_views(state, kind, actor, cell, payload, context=None):
     source = payload.get("source")
     source = tuple(source) if isinstance(source, (tuple, list)) and len(source) == 2 else None
     target = tuple(cell) if cell is not None else None
-    private = (kind.startswith("order_") or kind.startswith("rally_")
-               or kind in {"spy", "reward", "enemy_spotted", "attrition", "capital_relocated"})
+    private = (kind.startswith("order_") or kind.startswith("rally_") or kind.startswith("logistics_")
+               or kind in {"spy", "reward", "enemy_spotted", "attrition", "capital_relocated",
+                           "upkeep", "demobilize", "recruit_undo", "undo_recruit", "hire_undo", "refund"})
     views = {}
     for viewer in state.factions:
         own = actor == viewer

@@ -25,6 +25,7 @@ STATE_EXTENSION_FIELDS = {
     "scenario": dict,
     "buildings": dict, "capitals": dict, "world_turns": dict,
     "recruit_usage": dict, "readiness_turns": dict, "xp_tokens": dict,
+    "turn_phases": dict, "logistics": dict, "logistics_next_ids": dict, "last_recruits": dict,
 }
 SAFE_PHASES = frozenset({"human", "bot", "handoff", "orders", "finished"})
 
@@ -111,6 +112,8 @@ class BoardModel:
         self._economy_versions, self._economy_knowledge, self._previous_cell_incomes = {}, {}, {}
         self.armies, self.next_lot_ids = {}, dict.fromkeys(self.faction_ids, 1)
         self._lot_index = {}
+        self._troop_totals = dict.fromkeys(self.faction_ids, 0)
+        self._owned_path_versions = dict.fromkeys(self.faction_ids, 0)
 
     unit_type = property(lambda self: self.settings.unit_type)
     infantry = property(lambda self: self.power)
@@ -119,6 +122,9 @@ class BoardModel:
     def army_at(self, cell):
         from .armies import army_at
         return army_at(self, cell)
+
+    def total_troops(self, actor):
+        return self._troop_totals.get(actor, 0)
 
     def is_passable(self, cell):
         return self.in_bounds(cell) and terrain_is_passable(self.terrain[cell[0]][cell[1]])
@@ -136,6 +142,10 @@ class BoardModel:
             self.world_revision += 1
             from .economy import invalidate
             invalidate(self, connectivity=(old in {MOUNTAIN, WATER}) != (kind in {MOUNTAIN, WATER}))
+            if (old in {MOUNTAIN, WATER}) != (kind in {MOUNTAIN, WATER}):
+                owner = self.owner[r][c]
+                if owner in self._owned_path_versions:
+                    self._owned_path_versions[owner] += 1
 
     def _district(self, origin):
         desired = self.settings.district_size if self.settings.start_mode == "district" else 1
@@ -251,6 +261,8 @@ class BoardModel:
         self._economy_bound = False
         self.armies, self.next_lot_ids = {}, dict.fromkeys(self.faction_ids, 1)
         self._lot_index = {}
+        self._troop_totals = dict.fromkeys(self.faction_ids, 0)
+        self._owned_path_versions = dict.fromkeys(self.faction_ids, 0)
         radius = self.settings.start_clear_radius
         protected = set()
         for r, c in self.starts.values():
@@ -632,6 +644,8 @@ class BoardModel:
                 self.income[who] += self.base_cell_income(r, c)
         from .armies import migrate_scalar_armies
         migrate_scalar_armies(self)
+        self._troop_totals = {actor: sum(self.power[r][c] for r, c in cells)
+                              for actor, cells in self.territories.items()}
         from .economy import invalidate, refresh
         invalidate(self, connectivity=True)
         if refresh_economy:
@@ -652,6 +666,15 @@ class BoardModel:
         if who in self.territories:
             self.territories[who].add((r, c))
             self.income[who] += income
+        from .armies import count_troops
+        troops = count_troops(self.armies.get((r, c), ()))
+        if old in self._troop_totals:
+            self._troop_totals[old] -= troops
+        if who in self._troop_totals:
+            self._troop_totals[who] += troops
+        for actor in (old, who):
+            if actor in self._owned_path_versions:
+                self._owned_path_versions[actor] += 1
         self.owner[r][c] = who
         from .armies import legacy_set_power
         legacy_set_power(self, (r, c), self.power[r][c])
@@ -749,6 +772,11 @@ class GameState:
         for name, factory in STATE_EXTENSION_FIELDS.items():
             setattr(self, name, factory())
         self.readiness_turns[self.current_actor] = self.turn_number
+        self.logistics_next_ids = dict.fromkeys(self.factions, 1)
+        self._logistics_versions = dict.fromkeys(self.factions, 0)
+        self._hire_versions = dict.fromkeys(self.factions, 0)
+        from .turns import initialize_turn_baseline
+        initialize_turn_baseline(self)
         self.ruins = copy.deepcopy(board.generated_ruins)
         if not defer_economy:
             self.bind_economy()
@@ -771,6 +799,13 @@ class GameState:
     def refresh_economy(self):
         from .economy import refresh
         refresh(self.board)
+
+    def mark_private_changed(self, actor, facet="hire"):
+        _validate_id(actor)
+        if actor not in self.factions or facet not in {"hire", "logistics"}:
+            raise ValueError("Неизвестный раздел частных данных.")
+        versions = self._logistics_versions if facet == "logistics" else self._hire_versions
+        versions[actor] += 1
 
     def supplied_cells(self, actor):
         _validate_id(actor)
@@ -989,6 +1024,8 @@ class GameState:
         self.validate_world()
         from .armies import validate_army_extensions
         validate_army_extensions(self)
+        from .turns import validate_turn_extensions
+        validate_turn_extensions(self)
         self.bind_economy()
         from .orders import validate_order_extensions
         validate_order_extensions(self)
@@ -1006,6 +1043,11 @@ class GameState:
 
     def emit(self, kind, actor=None, cell=None, payload=None):
         from .intel import event_views
+        if type(actor) in (str, int) and actor in self.factions:
+            if kind.startswith("logistics_"):
+                self.mark_private_changed(actor, "logistics")
+            elif kind in {"recruit", "recruit_undo", "undo_recruit", "hire_undo", "refund"}:
+                self.mark_private_changed(actor, "hire")
         views = event_views(self, kind, actor, cell, payload or {},
                             getattr(self, "_knowledge_context", None))
         event = GameEvent(kind, actor, cell, payload or {}, views)

@@ -86,6 +86,10 @@ class AISnapshot:
     supplied: frozenset = frozenset()
     armies: object = None
     next_lot_id: int = 1
+    logistics: object = None
+    logistics_next_id: int = 1
+    last_recruit: object = None
+    recruit_usage: object = None
 
     @classmethod
     def from_state(cls, state, actor=None):
@@ -103,7 +107,8 @@ class AISnapshot:
                    freeze(state.ai_memory.get(actor, {})), state.rng_ai.getstate(),
                    not state.settings.fog_enabled, view.visibility, view.ruins, view.pillage,
                    view.known_cells, view.known_mines, view.buildings, view.capital, view.supplied,
-                   view.armies, view.next_lot_id)
+                   view.armies, view.next_lot_id, view.logistics, view.logistics_next_id,
+                   view.last_recruit, view.recruit_usage)
 
     size = property(lambda self: len(self.owner))
     unit_type = property(lambda self: self.settings.unit_type)
@@ -189,6 +194,10 @@ def _simulation_steps(snapshot, budget):
     state.buildings = {tuple(cell): kind for cell, kind in (snapshot.buildings or {}).items()
                        if board.is_passable(cell) and board.owner[cell[0]][cell[1]] is not NEUTRAL}
     state.capitals = {who: snapshot.capital if who == snapshot.actor else None for who in snapshot.faction_ids}
+    state.logistics = {snapshot.actor: _copy_data(snapshot.logistics or {})}
+    state.logistics_next_ids[snapshot.actor] = snapshot.logistics_next_id
+    state.last_recruits = {snapshot.actor: _copy_data(snapshot.last_recruit)} if snapshot.last_recruit is not None else {}
+    state.recruit_usage = _copy_data(snapshot.recruit_usage or {})
     state.bind_economy()
     if not budget.take():
         return None
@@ -334,16 +343,20 @@ def _validate_command(state, data, actor):
     if (not isinstance(data, dict) or data.get("actor") != actor
             or isinstance(data.get("actor"), bool) or not isinstance(data.get("actor"), (str, int))):
         raise ValueError("Команда ИИ принадлежит другой стороне.")
-    if data.get("kind") not in {"capture", "recruit", "move", "attack", "build_tower", "build_fort", "build_barracks", "build_market", "shoot", "route"}:
+    if data.get("kind") not in {"capture", "recruit", "undo_recruit", "set_logistics", "pause_logistics", "cancel_logistics", "move", "attack", "build_tower", "build_fort", "build_barracks", "build_market", "shoot", "route"}:
         raise ValueError("Неизвестная команда ИИ.")
     command = command_from_dict(data)
-    if not state.board.in_bounds(command.target):
+    if command.kind not in {"undo_recruit", "pause_logistics", "cancel_logistics"} and not state.board.in_bounds(command.target):
         raise ValueError("Цель ИИ находится за пределами карты.")
     source = command.source
     if source is not None and not state.board.in_bounds(source):
         raise ValueError("Источник ИИ находится за пределами карты.")
     if command.kind in {"route", "move"} and source is None:
         raise ValueError("Для перемещения ИИ нужен источник.")
+    if command.kind in {"set_logistics", "pause_logistics", "cancel_logistics"} and source is None:
+        raise ValueError("Постоянному маршруту нужен источник.")
+    if command.kind == "undo_recruit" and (source is not None or command.target is not None or command.amount is not None):
+        raise ValueError("Отмена найма не принимает координаты или количество.")
     if command.amount is not None and (type(command.amount) is not int or command.amount < 1):
         raise ValueError("Некорректное число войск команды ИИ.")
     if isinstance(command, RouteCommand):
@@ -367,9 +380,15 @@ def _validate_command(state, data, actor):
             raise ValueError("Неизвестный тип войск команды ИИ.")
         if "pillage" in command.options and (command.kind != "attack" or not isinstance(command.options["pillage"], bool)):
             raise ValueError("Некорректный режим атаки ИИ.")
-    if state.settings.rules_version == 1 and command.kind in {"shoot", "build_fort", "build_barracks", "build_market"}:
+    if state.settings.rules_version == 1 and command.kind in {"shoot", "build_fort", "build_barracks", "build_market", "undo_recruit", "set_logistics", "pause_logistics", "cancel_logistics"}:
         raise ValueError("Команда не поддерживается сохранёнными правилами1.")
     options = dict(composition=command.composition, selection=command.selection) if isinstance(command, RouteCommand) else command.options
+    for key in ("enabled", "paused"):
+        if key in options and type(options[key]) is not bool:
+            raise ValueError("Некорректное состояние постоянного маршрута.")
+    if "reserve" in options and (not isinstance(options["reserve"], dict)
+            or any(kind not in UNIT_TYPES or type(count) is not int or count < 0 for kind, count in options["reserve"].items())):
+        raise ValueError("Некорректный резерв постоянного маршрута.")
     mix, selected = options.get("composition"), options.get("selection")
     if isinstance(command, Action) and "selection" in options and selected is not None and (not isinstance(selected, (list, tuple)) or not selected):
         raise ValueError("Некорректный выбор физических отрядов команды.")

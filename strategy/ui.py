@@ -33,6 +33,9 @@ from .reports import forecast_attack, forecast_shot, shot_targets
 from .statistics import finalize_game
 from .records import RecordManager, RecordError
 from .scenarios import scenario_catalog, build_scenario, restart_scenario, scenario_status
+from .text_history import text_histories
+from .shortcuts import ShortcutRouter
+from .turns import pending_turn_phases
 
 
 def play_sound(kind: str) -> None:
@@ -53,6 +56,7 @@ class StrategyGame:
                  require_ready=False, initial_mode="running"):
         self.root = root
         self.application = application
+        self.text_histories = text_histories(root)
         self.presentation_mode = initial_mode
         root.title("Захват территорий — большая карта")
         root.configure(bg="#1e1e2e")
@@ -72,6 +76,9 @@ class StrategyGame:
         self._attack_preview = self._rally_source = self._group_target = None
         self._spy_target_mode = False
         self._shoot_target_mode = False
+        self._building_context = False
+        self._build_kind = None
+        self._logistics_pick = None
         self._shot_targets, self._shot_cache_key = (), None
         self.map_layers = {"owners": True, "resources": True, "routes": True, "threats": False, "supply": False}
         self.float_texts = []
@@ -262,6 +269,10 @@ class StrategyGame:
         controls.add_command(label="Выстрел выбранной армии…", command=self.begin_shot_mode)
         self._combat_controls_menu = controls
         self._shoot_menu_index = controls.index("end")
+        controls.add_command(label="Строительство (1 / 2 / 3)…", command=self.begin_build_mode)
+        self._building_menu_index = controls.index("end")
+        controls.add_command(label="Постоянные маршруты снабжения…", command=lambda: self.panels.show_network())
+        self._network_menu_index = controls.index("end")
         self._attack_mode_var = tk.StringVar(self.root, value="annex")
         self.war_available = hasattr(self.state.settings, "pillage_loot")
         if self.war_available:
@@ -377,7 +388,13 @@ class StrategyGame:
         self.save_status = tk.StringVar(self.root)
         self.save_status_lbl = tk.Label(bottom, textvariable=self.save_status, bg="#1e1e2e",
                                          fg="#94a3b8", font=("Segoe UI", 8), anchor="w")
-        self.save_status_lbl.grid(row=1, column=0, columnspan=2, sticky="ew")
+        self.save_status_lbl.grid(row=1, column=0, sticky="ew")
+        self.undo_hire_btn = ttk.Button(bottom, text="Отменить наём · Ctrl+Z", command=self.undo_hire)
+        self.undo_hire_btn.grid(row=1, column=1, sticky="e", pady=(4, 0))
+        self.undo_reason = tk.StringVar(self.root)
+        ttk.Label(bottom, textvariable=self.undo_reason, wraplength=800).grid(row=2, column=0, columnspan=2, sticky="w")
+        self.finance_text = tk.StringVar(self.root)
+        ttk.Label(bottom, textvariable=self.finance_text, wraplength=800).grid(row=3, column=0, columnspan=2, sticky="w")
         bottom.bind("<Configure>", lambda e: self.status_lbl.config(wraplength=max(200, e.width - 210)))
         self.scenario_goal_lbl = tk.Label(self.root, text="", bg="#181825", fg="#f9e2af",
                                           justify=tk.LEFT, anchor="w", wraplength=800, padx=12, pady=5,
@@ -405,6 +422,10 @@ class StrategyGame:
         self.root.bind("<FocusOut>", self._on_focus_out)
         self.root.bind("<F11>", self.toggle_fullscreen)
         self.root.bind("<Escape>", self._on_escape)
+        if self.application is None:
+            self.shortcuts = ShortcutRouter(self.root, lambda: self)
+        self.text_histories.register_tree(self.root)
+        self.root._strategy_shortcut_router.register_tree(self.root)
 
     def new_game_dialog(self):
         if self.application is not None:
@@ -794,6 +815,7 @@ class StrategyGame:
         self._attack_preview = self._rally_source = self._group_target = None
         self._spy_target_mode = False
         self._clear_shot_mode()
+        self._building_context, self._build_kind = False, None
         self.panels.reset_context()
         if self.panels.window is not None:
             self.panels.window.withdraw()
@@ -818,10 +840,14 @@ class StrategyGame:
         self.view_lbl.config(text="")
         self.seed_var.set("")
         self.save_status.set("")
+        self.undo_reason.set("")
+        self.finance_text.set("")
+        self.undo_hire_btn.state(["disabled"])
         self.scenario_goal_lbl.config(text="")
         self.scenario_goal_lbl.grid_remove()
         self.end_turn_btn.config(state=tk.DISABLED)
         self._attack_mode_var.set("annex")
+        self.text_histories.clear()
 
     def _prepare_handoff(self):
         if self.state.phase == "finished" or self.state.winner is not None:
@@ -894,8 +920,20 @@ class StrategyGame:
         self.save_status.set("")
         self.canvas.focus_set()
         self.request_render("view", "world", "overlay", "hud", "orders")
-        # The authoritative turn and its income were already committed.
-        self._begin_actor()
+        # Reveal only. All economic phases and dispatch issuance ran on the
+        # closed candidate/turn transition, never on this Ready callback.
+        self.ai_busy = False
+        self._ai_turn_token = None
+        self.end_turn_btn.config(state=tk.DISABLED if self.orders.active else tk.NORMAL)
+        self.status_lbl.config(text=f"Ход: {self.state.current_faction.name}.")
+        self._refresh_panels()
+        if self.orders.active and not self.paused:
+            generation, state = self._generation, self.state
+            def continue_orders():
+                self._orders_after = None
+                if generation == self._generation and state is self.state and not self.handoff_active and not self.paused:
+                    self._start_orders()
+            self._orders_after = self.root.after(1, continue_orders)
 
     def attack_options(self):
         return {"pillage": True} if self._attack_mode_var.get() == "pillage" else {}
@@ -945,6 +983,8 @@ class StrategyGame:
         self._layers_menu.entryconfigure(self._supply_layer_index, state=tk.NORMAL if enabled else tk.DISABLED)
         self._capital_menu.entryconfigure(1, state=tk.NORMAL if enabled else tk.DISABLED)
         self._combat_controls_menu.entryconfigure(self._shoot_menu_index, state=tk.NORMAL if yellow else tk.DISABLED)
+        self._combat_controls_menu.entryconfigure(self._building_menu_index, state=tk.NORMAL if yellow else tk.DISABLED)
+        self._combat_controls_menu.entryconfigure(self._network_menu_index, state=tk.NORMAL if yellow else tk.DISABLED)
         if not enabled:
             self.map_layers["supply"] = False
             self._layer_vars["supply"].set(False)
@@ -1066,6 +1106,15 @@ class StrategyGame:
             options["selection"] = selection
         return options
 
+    def undo_hire(self):
+        if self.paused or self.handoff_active or self.saving_active or self.ai_busy or self.game_over:
+            return None
+        preview = self.rules.forecast(self.state, Action("undo_recruit", self.actor))
+        if not preview.ok:
+            self.undo_reason.set(preview.reason)
+            return preview
+        return self._apply_action(Action("undo_recruit", self.actor))
+
     def confirm_attack(self, source, target, amount=None, *, composition=None, selection=None):
         if self.paused or self.handoff_active or self.saving_active or self.ai_busy or self.game_over or self.state.current_faction.controller != "human":
             return None
@@ -1129,6 +1178,56 @@ class StrategyGame:
     def _clear_shot_mode(self):
         self._shoot_target_mode = False
         self._shot_targets, self._shot_cache_key = (), None
+        self._building_context, self._build_kind = False, None
+        self._logistics_pick = None
+
+    def apply_logistics_action(self, action):
+        if (action.kind not in {"set_logistics", "pause_logistics", "cancel_logistics"}
+                or self.handoff_active or self.saving_active or self.ai_busy or self.game_over
+                or self.viewer_id != self.actor or self.state.current_faction.controller != "human"):
+            return ActionResult(False, "Изменение сети доступно текущему игроку вне записи сохранения.", [], code="blocked")
+        self._applying_action = True
+        try:
+            result = self.rules.apply(self.state, action)
+        finally:
+            self._applying_action = False
+        return self._present_result(action, result, details_allowed=True)
+
+    def choose_logistics_target(self, source, reserve=None):
+        if self.paused or self.handoff_active or self.saving_active or self.ai_busy or self.viewer_id != self.actor:
+            return False
+        self._clear_shot_mode()
+        self._spy_target_mode = False
+        self._rally_source = self._group_target = None
+        self._logistics_pick = {"source": tuple(source), "reserve": dict(reserve or {})}
+        self.status_lbl.config(text="Постоянный маршрут: щёлкните свою клетку назначения. Резерв по типам сохраняется; Esc/ПКМ отменяет.")
+        return True
+
+    def begin_build_mode(self):
+        if self.paused or self.handoff_active or self.saving_active or self.ai_busy or self.game_over or self.state.settings.rules_version < 2:
+            return False
+        self._clear_shot_mode()
+        self._building_context = True
+        self._spy_target_mode = False
+        self._rally_source = self._group_target = None
+        cfg = self.state.settings
+        self.status_lbl.config(text=f"Постройки: 1 — форт ({cfg.fort_cost}), 2 — казарма ({cfg.barracks_cost}), "
+                                   f"3 — рынок ({cfg.market_cost}). Выберите свою клетку; Esc/ПКМ отменяет.")
+        self.request_render("overlay", "orders")
+        return True
+
+    def choose_building_key(self, key):
+        if not self._building_context or self.paused or self.handoff_active or self.saving_active or self.ai_busy:
+            return
+        self._build_kind = {"1": "build_fort", "2": "build_barracks", "3": "build_market"}[key]
+        if self.selected is not None:
+            view = self._view()
+            if view.is_visible(self.selected) and view.owner[self.selected[0]][self.selected[1]] == self.actor:
+                result = self._apply_action(Action(self._build_kind, self.actor, target=self.selected))
+                if result.ok:
+                    self._building_context, self._build_kind = False, None
+                return
+        self.status_lbl.config(text="Щёлкните свою проходимую клетку для постройки. Esc/ПКМ отменяет.")
 
     def _refresh_shot_targets(self):
         if not self._shoot_target_mode or self.selected is None or self.handoff_active or self.paused:
@@ -1157,6 +1256,7 @@ class StrategyGame:
             self.status_lbl.config(text="Сначала выберите свою армию со стрелками.")
             return False
         self._spy_target_mode = False
+        self._building_context, self._build_kind = False, None
         self._rally_source = self._group_target = None
         self._shoot_target_mode = True
         self._shot_cache_key = None
@@ -1251,6 +1351,7 @@ class StrategyGame:
     def choose_group_target(self, name=None):
         if self.paused or self.handoff_active or self.saving_active or self.ai_busy:
             return
+        self._clear_shot_mode()
         groups = self.state.groups.get(self.actor, {})
         if not groups:
             self.status_lbl.config(text="Сохранённых групп пока нет.")
@@ -1269,6 +1370,7 @@ class StrategyGame:
     def choose_rally(self, source):
         if self.paused or self.handoff_active or self.saving_active or self.ai_busy or self._view().owner[source[0]][source[1]] != self.actor:
             return False
+        self._clear_shot_mode()
         self._rally_source, self._group_target = source, None
         self.status_lbl.config(text="Точка сбора: щёлкните свою клетку назначения.")
         return True
@@ -1351,7 +1453,7 @@ class StrategyGame:
                 self._resume_bot()
 
     def cancel_orders(self):
-        if self.paused or self.saving_active:
+        if self.saving_active or self.handoff_active:
             return
         if self.game_over:
             self._cancel_after("_orders_after")
@@ -1360,7 +1462,7 @@ class StrategyGame:
             self.state.phase = "finished"
             self.end_turn_btn.config(state=tk.DISABLED)
             return
-        if self.ai_busy:
+        if self.ai_busy or self.state.current_faction.controller != "human":
             self.status_lbl.config(text="Приказы ИИ выполняются автоматически.")
             return
         self._cancel_after("_orders_after")
@@ -1582,11 +1684,21 @@ class StrategyGame:
         camera.clamp()
         return camera, profiles, mode
 
+    @staticmethod
+    def prepare_loaded_candidate(loaded):
+        if pending_turn_phases(loaded.state):
+            result = Rules(loaded.state.settings).resume_begin_turn(loaded.state)
+            if not result.ok or pending_turn_phases(loaded.state):
+                raise ValueError(result.reason or "Не удалось завершить подготовку загруженного хода.")
+
     def _install_loaded(self, loaded, *, require_ready=True, presentation_mode=None):
         # Validate presentation before changing any live state or timer.
         try:
             camera, profiles, mode = self.validate_loaded_presentation(
                 loaded, self.camera.width, self.camera.height, presentation_mode=presentation_mode)
+            if loaded.state is self.state and pending_turn_phases(loaded.state):
+                raise ValueError("Продолжение фаз требует отдельного кандидата сохранения.")
+            self.prepare_loaded_candidate(loaded)
         except (TypeError, ValueError, AttributeError, KeyError, IndexError, OverflowError) as error:
             self.save_status.set(f"Загрузка отменена: {error}")
             return False
@@ -1651,6 +1763,7 @@ class StrategyGame:
         self.stats_panel.close()
         self._attack_mode_var.set(mode if mode in {"annex", "pillage"} else "annex")
         self._sync_world_controls()
+        self.text_histories.clear()
         self.seed_var.set(self.format_seed(self.state.settings.seed))
         self._invalidate_projection()
         self.game_over = self.ai_busy = False
@@ -1714,6 +1827,7 @@ class StrategyGame:
         self._collapsed_events = 0
         self._sync_display_options()
         self._sync_world_controls()
+        self.text_histories.clear()
         self.game_over = self.ai_busy = False
         self.selected = self.hover_cell = None
         self.selected_cells.clear()
@@ -1790,6 +1904,8 @@ class StrategyGame:
             self.renderer.render_orders(self.camera, own_orders,
                                          selected_cells=selected, target=self._attack_preview,
                                          visible=self.map_layers["routes"])
+            network = self.panels.cache.logistics(self.state, self.viewer_id) if self.state.settings.rules_version >= 2 else ()
+            self.renderer.render_network(self.camera, network, visible=self.map_layers["routes"])
         if flags & {"view", "world", "orders", "overlay"}:
             line_cells = self._attack_preview.get("line_cells", ()) if self._attack_preview else ()
             self.renderer.render_tactical(self.camera, targets=self._refresh_shot_targets(), line_cells=line_cells)
@@ -1808,6 +1924,23 @@ class StrategyGame:
             self.gold_lbl.config(text=f"Монеты: {viewer.gold} | {viewer.name[:18]}")
             self.score_lbl.config(text=f"Земли: {view.count_cells(self.viewer_id)}"
                                   f" | Доход: {view.calc_income(self.viewer_id)}")
+            can_undo = self.viewer_id == self.actor and not self.ai_busy and not self.game_over
+            if can_undo:
+                undo = self.rules.forecast(self.state, Action("undo_recruit", self.viewer_id))
+                self.undo_hire_btn.state(["!disabled"] if undo.ok else ["disabled"])
+                self.undo_reason.set(f"Возврат последнего найма: {undo.refund} монет." if undo.ok else undo.reason)
+            else:
+                self.undo_hire_btn.state(["disabled"])
+                self.undo_reason.set("Отмена найма доступна в ваш ход.")
+            if self.state.settings.upkeep_enabled:
+                finance = self.panels.cache.economy(self.state, self.viewer_id)
+                upkeep = finance.upkeep
+                self.finance_text.set(f"Ваш следующий ход по текущей карте: доход +{finance.next_income}; "
+                                      f"полевая армия {upkeep['field']}, бесплатно {upkeep['free']}; "
+                                      f"содержание {upkeep['cost']}; баланс {finance.projected_gold}; "
+                                      f"вынужденные потери {upkeep['demobilize']}.")
+            else:
+                self.finance_text.set("Содержание отключено в правилах этой партии.")
 
     def _update_minimap_background(self):
         view = self._view()
@@ -1910,6 +2043,8 @@ class StrategyGame:
     def _on_key_press(self, event):
         if not self._keyboard_allowed(event):
             return
+        if getattr(event, "state", 0) & 0x4:
+            return
         key = self._camera_key(event)
         if key == "space":
             self._space_down = True
@@ -1926,14 +2061,15 @@ class StrategyGame:
             return self.application._close_dialog()
         if self._setup_dialog is not None or self._io_dialog:
             return "break"
-        if self._fullscreen:
-            return self.exit_fullscreen()
-        if self._attack_preview or self._rally_source or self._group_target or self._spy_target_mode or self._shoot_target_mode:
+        if self._attack_preview or self._rally_source or self._group_target or self._spy_target_mode or self._shoot_target_mode or self._building_context or self._logistics_pick:
             self._attack_preview = self._rally_source = self._group_target = None
             self._spy_target_mode = False
             self._clear_shot_mode()
+            self._building_context, self._build_kind = False, None
             self.request_render("overlay", "orders")
             return "break"
+        if self._fullscreen:
+            self.exit_fullscreen()
         if self.application is not None:
             return self.application.on_escape()
         return self.pause_game()
@@ -2252,6 +2388,28 @@ class StrategyGame:
                 self.status_lbl.config(text=str(error))
                 return
             return self.confirm_shot(self.selected, cell, amount, composition=composition)
+        if self._building_context:
+            if not view.is_visible(cell) or who != self.actor or not view.is_passable(cell):
+                self.status_lbl.config(text="Выберите свою проходимую клетку для постройки.")
+                return
+            self.selected, self.selected_cells = cell, {cell}
+            if self._build_kind is not None:
+                result = self._apply_action(Action(self._build_kind, self.actor, target=cell))
+                if result.ok:
+                    self._building_context, self._build_kind = False, None
+            else:
+                self.status_lbl.config(text="Постройки: 1 — форт, 2 — казарма, 3 — рынок. Esc/ПКМ отменяет.")
+            return
+        if self._logistics_pick is not None:
+            if not view.is_visible(cell) or who != self.actor or not view.is_passable(cell):
+                self.status_lbl.config(text="Цель постоянного маршрута должна быть своей проходимой клеткой.")
+                return
+            data = self._logistics_pick
+            result = self.apply_logistics_action(Action("set_logistics", self.actor, source=data["source"],
+                target=cell, options={"reserve": data["reserve"], "enabled": True}))
+            if result.ok:
+                self._logistics_pick = None
+            return
         if info.status == UNKNOWN:
             self.status_lbl.config(text="Область неизвестна. Выберите «Разведать область» в меню или инспекторе.")
             return
@@ -2329,7 +2487,7 @@ class StrategyGame:
             return
         if self.handoff_active:
             return
-        if self._shoot_target_mode:
+        if self._shoot_target_mode or self._building_context or self._logistics_pick:
             self._clear_shot_mode()
             self.status_lbl.config(text="Выбор цели выстрела отменён.")
             self.request_render("overlay", "orders")
@@ -2465,6 +2623,15 @@ class StrategyGame:
         if self.orders.active:
             self.status_lbl.config(text="Завершите или отмените активные маршруты.")
             return
+        if self.state.settings.upkeep_enabled:
+            finance = self.panels.cache.economy(self.state, self.viewer_id)
+            upkeep = finance.upkeep
+            if upkeep["demobilize"]:
+                if not messagebox.askyesno("Прогноз следующего вашего хода",
+                        f"По текущей карте: доход +{finance.next_income}; содержание {upkeep['cost']}; "
+                        f"баланс {finance.projected_gold}.\nВынужденная демобилизация: {upkeep['demobilize']} воинов.\n"
+                        "Обстановка может измениться до вашего хода. Завершить ход?", parent=self.root):
+                    return
         self._finish_actor()
 
     def _finish_actor(self):

@@ -422,6 +422,13 @@ def _decode_document(document):
         if not isinstance(value, factory):
             _fail(f"Неправильный тип раздела {name}.")
         setattr(state, name, value)
+    if "turn_phases" not in extensions:
+        from .turns import initialize_turn_baseline
+        initialize_turn_baseline(state, legacy=True)
+    if "logistics_next_ids" not in extensions:
+        state.logistics_next_ids = dict.fromkeys(state.factions, 1)
+    from .turns import normalize_loaded_turn_fields
+    normalize_loaded_turn_fields(state)
     from .orders import normalize_loaded_order_extensions
     normalize_loaded_order_extensions(state)
     if "armies" not in board_data:
@@ -669,6 +676,8 @@ def snapshot_for_save(state):
     board.generated_ruins = _snapshot_plain(original.generated_ruins)
     board.armies = _snapshot_plain(original.armies)
     board.next_lot_ids = dict(original.next_lot_ids)
+    board._troop_totals = dict(original._troop_totals)
+    board._owned_path_versions = dict(original._owned_path_versions)
     from .armies import rebuild_index
     rebuild_index(board)
     board._intel_deltas = []
@@ -681,6 +690,8 @@ def snapshot_for_save(state):
     for name in ("current_index", "round_number", "turn_number", "revision", "phase"):
         setattr(detached, name, getattr(state, name))
     detached.events = list(state.events)
+    detached._logistics_versions = dict(state._logistics_versions)
+    detached._hire_versions = dict(state._hire_versions)
     detached.rng_ai = random.Random()
     detached.rng_ai.setstate(state.rng_ai.getstate())
     for name in STATE_EXTENSION_FIELDS:

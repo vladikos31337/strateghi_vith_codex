@@ -6,6 +6,104 @@ import copy
 from .settings import BRIDGE, FOREST, MINE, PLAIN, SWAMP
 
 
+def upkeep_quote(troops, owned_cells, eligible_base, gold, *, settings=None):
+    values = (troops, owned_cells, eligible_base, gold)
+    if any(type(value) is not int or value < 0 for value in values):
+        raise ValueError("Параметры содержания должны быть неотрицательными целыми числами.")
+    enabled = settings is None or settings.upkeep_enabled
+    base = 10 if settings is None else settings.upkeep_base_free
+    factor = 2 if settings is None else settings.upkeep_income_factor
+    divisor = 5 if settings is None else settings.upkeep_divisor
+    field, free = max(0, troops - owned_cells), base + factor * eligible_base
+    cost = (max(0, field - free) + divisor - 1) // divisor if enabled else 0
+    demobilize = max(0, field - free - divisor * gold) if enabled else 0
+    final_troops = troops - demobilize
+    final_field = max(0, final_troops - owned_cells)
+    final_cost = (max(0, final_field - free) + divisor - 1) // divisor if enabled else 0
+    return dict(enabled=enabled, troops=troops, owned_cells=owned_cells, field=field,
+                eligible_base=eligible_base, free=free, cost=cost, gold_before=gold,
+                balance_without_demob=gold - cost, deficit=max(0, cost - gold), demobilize=demobilize,
+                final_troops=final_troops, final_field=final_field, final_cost=final_cost,
+                gold_after=gold - final_cost)
+
+
+def forecast_upkeep(state, actor, *, gold=None, eligible_base=None, troops_delta=0):
+    if type(actor) not in (str, int) or actor not in state.factions or type(troops_delta) is not int:
+        raise ValueError("Некорректная сторона или изменение армии для содержания.")
+    board = _pure_current(state.board, actor)
+    troops = board.total_troops(actor) + troops_delta
+    return upkeep_quote(troops, board.count_cells(actor),
+                        board._income_articles.get(actor, {}).get("supplied_base_income", 0) if eligible_base is None else eligible_base,
+                        state.factions[actor].gold if gold is None else gold, settings=state.settings)
+
+
+def income_quote(state, actor):
+    if type(actor) not in (str, int) or actor not in state.factions:
+        raise ValueError("Неизвестная сторона прогноза дохода.")
+    board = _pure_current(state.board, actor)
+    return dict(board._income_articles[actor])
+
+
+def demobilization_plan(state, actor, count):
+    """Pure compact loss ranges; all classes/reservations obey physical min1."""
+    from .armies import army_at, casualty_key, compact
+    if type(count) is not int or count < 0:
+        raise ValueError("Некорректное число демобилизованных.")
+    if not count:
+        return ()
+    candidates, capacity = [], {}
+    for cell in state.board.territories[actor]:
+        capacity[cell] = max(0, state.board.power[cell[0]][cell[1]] - state.settings.min_garrison)
+        for item in army_at(state.board, cell):
+            key = casualty_key(item)
+            candidates.append(((key[0], key[1], cell, *key[2:]), cell, item))
+    selected, remaining = {}, count
+    for _, cell, item in sorted(candidates, key=lambda row: row[0]):
+        take = min(remaining, item["count"], capacity[cell])
+        if take:
+            selected.setdefault(cell, []).append(dict(item, count=take))
+            capacity[cell] -= take
+            remaining -= take
+        if not remaining:
+            break
+    if remaining:
+        raise ValueError("Нельзя демобилизовать гарнизон1 или отсутствующих воинов.")
+    return tuple(dict(cell=cell, troops=tuple(compact(groups))) for cell, groups in sorted(selected.items()))
+
+
+def settle_upkeep(state, actor, *, eligible_base=None):
+    from .turns import ensure_turn_phase, _native
+    from .armies import mark_used, remove_troops, resolve_troops
+    record = ensure_turn_phase(state, actor)
+    previous = record["receipts"].get("upkeep")
+    if previous is not None:
+        return _native(previous)
+    if "upkeep" in record["completed"]:
+        gold = state.factions[actor].gold
+        return dict(paid=0, gold_before=gold, gold_after=gold, demobilize=0, removed=(),
+                    skipped=True, initial=record["initial"], legacy=record["legacy"])
+    quote = forecast_upkeep(state, actor, eligible_base=eligible_base)
+    removed = demobilization_plan(state, actor, quote["demobilize"])
+    # Validate every range before the first physical/wallet mutation.
+    for item in removed:
+        resolve_troops(state.board, item["cell"], item["troops"])
+    for item in removed:
+        mark_used(state, item["troops"], "upkeep")
+        remove_troops(state.board, item["cell"], item["troops"])
+    final = forecast_upkeep(state, actor, eligible_base=quote["eligible_base"])
+    paid = final["cost"]
+    if paid > state.factions[actor].gold:
+        raise ValueError("После демобилизации содержание остаётся неоплаченным.")
+    state.factions[actor].gold -= paid
+    receipt = dict(quote, paid=paid, actual_cost=paid, gold_after=state.factions[actor].gold,
+                   final_cost=paid, final_troops=state.board.total_troops(actor), removed=removed,
+                   turn_number=state.turn_number)
+    record["receipts"]["upkeep"] = _native(receipt)
+    if paid or removed:
+        state.touch()
+    return _native(receipt)
+
+
 def _pure_current(board, actor):
     if actor not in board._supply_dirty and actor not in board._economy_dirty:
         return board

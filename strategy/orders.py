@@ -138,6 +138,8 @@ def current_cell(order):
 
 
 def reserved_at(state, actor, cell, exclude_order_id=None):
+    if type(actor) not in (str, int) or actor not in state.factions:
+        return 0
     index, key = _order_index(state), (actor, tuple(cell))
     result = index.totals.get(key, 0)
     position = index.positions.get(exclude_order_id)
@@ -156,6 +158,8 @@ def _identity_signature(segments):
 
 def reserved_troops(state, actor, cell, exclude_order_id=None):
     """Physical ranges only; XP and readiness are resolved at each real step."""
+    if type(actor) not in (str, int) or actor not in state.factions:
+        return ()
     index, key = _order_index(state), (actor, tuple(cell))
     if not index.safe:
         return tuple(segment for order in index.cells.get(key, {}).values()
@@ -182,7 +186,7 @@ def reserved_troops(state, actor, cell, exclude_order_id=None):
 
 def authorized_reservation(state, actor, cell, order_id, selection):
     """Certify an existing exact packet; no selection/substitution is performed."""
-    if type(order_id) is not int or selection is None:
+    if type(actor) not in (str, int) or actor not in state.factions or type(order_id) is not int or selection is None:
         return False
     index = _order_index(state)
     order = index.by_id.get(order_id)
@@ -265,13 +269,15 @@ class OrdersEngine:
                      if order.get("status") == ACTIVE and order.get("actor") == self.state.current_actor)
 
     def available(self, actor, cell):
+        if type(actor) not in (str, int) or actor not in self.state.factions:
+            return 0
         cell = _cell(self.state.board, cell)
         if cell is None or self.state.board.owner[cell[0]][cell[1]] != actor:
             return 0
         return max(0, self.state.board.power[cell[0]][cell[1]]
                    - self.state.settings.min_garrison - reserved_at(self.state, actor, cell))
 
-    def _actor_reason(self, actor):
+    def _actor_reason(self, actor, *, during_begin=False):
         if isinstance(actor, bool) or not isinstance(actor, (str, int)) or actor not in self.state.factions:
             return "Неизвестная сторона."
         if actor != self.state.current_actor:
@@ -280,10 +286,16 @@ class OrdersEngine:
             return "Эта сторона выбыла."
         if len(self.state.alive_ids) <= 1:
             return "Партия завершена."
+        if self.state.phase == "finished" or self.state.phase == "handoff" and not during_begin:
+            return "Сейчас приказы недоступны."
+        if not during_begin and hasattr(self.state, "turn_phases"):
+            from .turns import pending_turn_phases
+            if pending_turn_phases(self.state):
+                return "Сначала завершите подготовку хода."
         return ""
 
-    def queue_route(self, actor, source, target, amount=None, *, path=None, composition=None, selection=None):
-        reason = self._actor_reason(actor)
+    def queue_route(self, actor, source, target, amount=None, *, path=None, composition=None, selection=None, _during_begin=False):
+        reason = self._actor_reason(actor, during_begin=_during_begin)
         if reason:
             return OrderResult(False, reason, "wrong_actor")
         source, target = _cell(self.state.board, source), _cell(self.state.board, target)
@@ -327,6 +339,7 @@ class OrdersEngine:
         if troops is not None:
             from .armies import mark_used
             mark_used(self.state, troops, "reservation")
+            self.rules.mark_dependent_garrison(self.state, actor, source)
         event = self.state.emit("order_issued", actor, source,
                                 {"order_id": identifier, "source": source, "target": target,
                                  "amount": amount, "path": path})
@@ -349,6 +362,8 @@ class OrdersEngine:
         if type(order_id) is not int:
             return OrderResult(False, "Некорректный ID приказа.", "not_found")
         actor = self.state.current_actor if actor is None else actor
+        if type(actor) not in (str, int) or actor not in self.state.factions:
+            return OrderResult(False, "Неизвестная сторона.", "wrong_actor")
         for order in self.state.orders:
             if order.get("id") == order_id and order.get("status") == ACTIVE:
                 if actor != self.state.current_actor or actor != order["actor"]:
@@ -458,7 +473,7 @@ class OrdersEngine:
         return OrderResult(True)
 
     def delete_group(self, actor, name):
-        if actor != self.state.current_actor or name not in self.state.groups.get(actor, {}):
+        if type(actor) not in (str, int) or actor not in self.state.factions or actor != self.state.current_actor or name not in self.state.groups.get(actor, {}):
             return OrderResult(False, "Группа не найдена или принадлежит другой стороне.", "not_found")
         del self.state.groups[actor][name]
         self.state.touch()
@@ -483,11 +498,158 @@ class OrdersEngine:
 
     def cancel_rally(self, actor, source):
         source = _cell(self.state.board, source)
-        if actor != self.state.current_actor or source not in self.state.rallies.get(actor, {}):
+        if type(actor) not in (str, int) or actor not in self.state.factions or actor != self.state.current_actor or source not in self.state.rallies.get(actor, {}):
             return OrderResult(False, "Точка сбора не найдена.", "not_found")
         del self.state.rallies[actor][source]
         event = self.state.emit("rally_cancelled", actor, source, {"source": source})
         return OrderResult(True, events=[event])
+
+    def validate_logistics(self, actor, source, target=None, reserve=None, *, enabled=True, operation="set"):
+        reason = self._actor_reason(actor)
+        if reason:
+            return OrderResult(False, reason, "wrong_actor")
+        if self.state.settings.rules_version < 2:
+            return OrderResult(False, "Постоянные маршруты недоступны в старых правилах.", "unsupported_rules")
+        source = _cell(self.state.board, source)
+        existing = getattr(self.state, "logistics", {}).get(actor, {}).get(source)
+        if source is None or operation != "set" and existing is None:
+            return OrderResult(False, "Маршрут не найден.", "not_found")
+        if operation == "cancel" or operation == "pause" and not enabled:
+            return OrderResult(True, order=existing)
+        if type(enabled) is not bool:
+            return OrderResult(False, "Выберите включённое или приостановленное состояние.", "invalid_enabled")
+        target = _cell(self.state.board, target if operation == "set" else existing["target"])
+        if target is None or source == target:
+            return OrderResult(False, "Нужны разные клетки начала и цели.", "invalid_target")
+        reserve = existing["reserve"] if operation == "pause" else ({} if reserve is None else reserve)
+        from .settings import UNIT_TYPES
+        if (not isinstance(reserve, dict) or any(kind not in UNIT_TYPES or type(count) is not int or count < 0
+                                                for kind, count in reserve.items())):
+            return OrderResult(False, "Резерв задаётся неотрицательным числом воинов каждого класса.", "invalid_reserve")
+        reserve = {kind: count for kind, count in reserve.items() if count}
+        if enabled and find_route(self.state, actor, source, target) is None:
+            return OrderResult(False, "Нет проходимого пути по своим клеткам.", "no_route")
+        graph = {tuple(cell): tuple(item["target"]) for cell, item in
+                 getattr(self.state, "logistics", {}).get(actor, {}).items() if item["enabled"]}
+        if enabled:
+            graph[source] = target
+        else:
+            graph.pop(source, None)
+        done = set()
+        for origin in graph:
+            seen, cell = set(), origin
+            while cell in graph and cell not in done:
+                if cell in seen:
+                    return OrderResult(False, "Цикл постоянных маршрутов запрещён.", "cycle")
+                seen.add(cell)
+                cell = graph[cell]
+            done.update(seen)
+        return OrderResult(True, order={"source": source, "target": target, "reserve": reserve, "enabled": enabled})
+
+    def set_logistics(self, actor, source, target, reserve=None, *, enabled=True):
+        validated = self.validate_logistics(actor, source, target, reserve, enabled=enabled)
+        if not validated.ok:
+            return validated
+        data = validated.order
+        source = data["source"]
+        directives = self.state.logistics.setdefault(actor, {})
+        old = directives.get(source)
+        identifier = old["id"] if old else self.state.logistics_next_ids.get(actor, 1)
+        if old is None:
+            self.state.logistics_next_ids[actor] = identifier + 1
+        directive = {"id": identifier, "target": data["target"], "reserve": data["reserve"],
+                     "enabled": enabled, "reason": "" if enabled else "Приостановлен.",
+                     "last_dispatch_turn": old["last_dispatch_turn"] if old else 0}
+        directives[source] = directive
+        event = self.state.emit("logistics_changed", actor, source,
+                                 {"directive_id": identifier, "target": data["target"], "reserve": data["reserve"], "enabled": enabled})
+        return OrderResult(True, order=directive, events=[event])
+
+    def pause_logistics(self, actor, source, paused=True):
+        if type(paused) is not bool:
+            return OrderResult(False, "Некорректное состояние паузы.", "invalid_enabled")
+        checked = self.validate_logistics(actor, source, enabled=not paused, operation="pause")
+        if not checked.ok:
+            return checked
+        source = tuple(source)
+        directive = self.state.logistics[actor][source]
+        directive["enabled"], directive["reason"] = not paused, "Приостановлен." if paused else ""
+        event = self.state.emit("logistics_paused", actor, source,
+                                 {"directive_id": directive["id"], "paused": paused})
+        return OrderResult(True, order=directive, events=[event])
+
+    def cancel_logistics(self, actor, source):
+        checked = self.validate_logistics(actor, source, operation="cancel")
+        if not checked.ok:
+            return checked
+        source = tuple(source)
+        directive = self.state.logistics[actor].pop(source)
+        event = self.state.emit("logistics_cancelled", actor, source, {"directive_id": directive["id"]})
+        return OrderResult(True, order=directive, events=[event])
+
+
+def prepare_logistics(state, actor):
+    """Pure ALL-source snapshot; no reservation, event, move or used marker."""
+    from .armies import composition, select_troops
+    entries = []
+    for source, directive in sorted(getattr(state, "logistics", {}).get(actor, {}).items(), key=lambda item: item[1]["id"]):
+        if not directive["enabled"]:
+            continue
+        source, target = tuple(source), tuple(directive["target"])
+        entry = {"id": directive["id"], "source": source, "target": target, "amount": 0,
+                 "troops": (), "path": [], "reason": "", "status": "prepared", "order_id": None}
+        path = find_route(state, actor, source, target)
+        if path is None:
+            entry.update(status="blocked", reason="Нет пути по своим клеткам; маршрут приостановлен.")
+        else:
+            try:
+                free = select_troops(state, actor, source, leave_garrison=False)
+                counts = composition(free)
+                send = {kind: max(0, count - directive["reserve"].get(kind, 0)) for kind, count in counts.items()}
+                send = {kind: count for kind, count in send.items() if count}
+                amount = min(sum(send.values()), sum(counts.values()) - state.settings.min_garrison)
+                if amount > 0:
+                    troops = select_troops(state, actor, source, amount,
+                                          send if sum(send.values()) == amount else None)
+                    entry.update(amount=amount, troops=identity_refs(troops), path=path)
+                else:
+                    entry.update(status="idle", reason="Нет свободного избытка сверх резерва и гарнизона.")
+            except ValueError as error:
+                entry.update(status="idle", reason=str(error))
+        entries.append(entry)
+    return {"turn": state.turn_number, "actor": actor, "entries": entries, "cursor": 0}
+
+
+def issue_prepared_logistics(state, actor, prepared, limit=None):
+    """Issue from one persisted initial snapshot; never advance a route here."""
+    if prepared["turn"] != state.turn_number or prepared["actor"] != actor or state.current_actor != actor:
+        raise ValueError("Снимок постоянных маршрутов не относится к текущему ходу.")
+    results, issued = [], 0
+    engine = OrdersEngine(state)
+    while prepared["cursor"] < len(prepared["entries"]) and (limit is None or issued < limit):
+        entry = prepared["entries"][prepared["cursor"]]
+        directive = state.logistics.get(actor, {}).get(tuple(entry["source"]))
+        if directive is not None and directive["id"] == entry["id"] and directive["last_dispatch_turn"] != state.turn_number:
+            if entry["status"] == "prepared" and entry["amount"]:
+                result = engine.queue_route(actor, entry["source"], entry["target"], entry["amount"],
+                                             path=entry["path"], selection=entry["troops"], _during_begin=True)
+                results.append(result)
+                if result.ok:
+                    result.order.update(logistics_id=entry["id"], logistics_turn=state.turn_number)
+                    entry.update(status="issued", order_id=result.order["id"])
+                    directive["reason"] = ""
+                else:
+                    entry.update(status="blocked", reason=result.reason)
+            if entry["status"] == "blocked":
+                directive.update(enabled=False, reason=entry["reason"])
+                state.emit("logistics_blocked", actor, entry["source"],
+                           {"directive_id": entry["id"], "target": entry["target"], "reason": entry["reason"]})
+            directive["last_dispatch_turn"] = state.turn_number
+        prepared["cursor"] += 1
+        issued += 1
+    if issued and hasattr(state, "mark_private_changed"):
+        state.mark_private_changed(actor, "logistics")
+    return results
 
 
 def dispatch_recruit(state, actor, source, amount=1, *, troops=None):
@@ -531,6 +693,12 @@ def normalize_loaded_order_extensions(state):
     def coordinate(value):
         return tuple(value) if state.board.in_bounds(value) else value
 
+    def references(values):
+        if isinstance(values, (tuple, list)):
+            for ref in values:
+                if isinstance(ref, dict) and isinstance(ref.get("lot_id"), list):
+                    ref["lot_id"] = tuple(ref["lot_id"])
+
     if isinstance(state.orders, list):
         for order in state.orders:
             if not isinstance(order, dict):
@@ -540,10 +708,7 @@ def normalize_loaded_order_extensions(state):
                     order[key] = coordinate(order[key])
             if isinstance(order.get("path"), list):
                 order["path"] = [coordinate(value) for value in order["path"]]
-            if isinstance(order.get("troops"), (list, tuple)):
-                for ref in order["troops"]:
-                    if isinstance(ref, dict) and isinstance(ref.get("lot_id"), list):
-                        ref["lot_id"] = tuple(ref["lot_id"])
+            references(order.get("troops"))
     if isinstance(state.groups, dict):
         for groups in state.groups.values():
             if not isinstance(groups, dict):
@@ -551,6 +716,36 @@ def normalize_loaded_order_extensions(state):
             for name, sources in groups.items():
                 if isinstance(sources, (list, tuple, set, frozenset)):
                     groups[name] = type(sources)(coordinate(value) for value in sources)
+    for directives in getattr(state, "logistics", {}).values():
+        if isinstance(directives, dict):
+            for directive in directives.values():
+                if isinstance(directive, dict) and "target" in directive:
+                    directive["target"] = coordinate(directive["target"])
+    for receipt in getattr(state, "last_recruits", {}).values():
+        if isinstance(receipt, dict):
+            if "cell" in receipt:
+                receipt["cell"] = coordinate(receipt["cell"])
+            references(receipt.get("troops"))
+    for record in getattr(state, "turn_phases", {}).values():
+        receipts = record.get("receipts", {}) if isinstance(record, dict) else {}
+        if not isinstance(receipts, dict):
+            continue
+        prepared = receipts.get("dispatch_prepared", {})
+        for entry in prepared.get("entries", ()) if isinstance(prepared, dict) else ():
+            if not isinstance(entry, dict):
+                continue
+            for key in ("source", "target"):
+                if key in entry:
+                    entry[key] = coordinate(entry[key])
+            if isinstance(entry.get("path"), list):
+                entry["path"] = [coordinate(value) for value in entry["path"]]
+            references(entry.get("troops"))
+        upkeep = receipts.get("upkeep", {})
+        for removed in upkeep.get("removed", ()) if isinstance(upkeep, dict) else ():
+            if isinstance(removed, dict):
+                if "cell" in removed:
+                    removed["cell"] = coordinate(removed["cell"])
+                references(removed.get("troops"))
     state.__dict__.pop("_order_runtime_index", None)
 
 
@@ -560,7 +755,7 @@ def validate_order_extensions(state):
     reservations = {}
     required = {"id", "actor", "source", "target", "amount", "path", "index", "status", "reason"}
     for order in state.orders:
-        if not isinstance(order, dict) or not required <= set(order) or set(order) - required - {"troops"}:
+        if not isinstance(order, dict) or not required <= set(order) or set(order) - required - {"troops", "logistics_id", "logistics_turn"}:
             raise ValueError("Неполная или неизвестная структура приказа.")
         identifier, actor = order["id"], order["actor"]
         if type(identifier) is not int or identifier < 1 or identifier in identifiers:
@@ -570,6 +765,10 @@ def validate_order_extensions(state):
             raise ValueError("Неизвестная сторона приказа.")
         if type(order["amount"]) is not int or order["amount"] < 1:
             raise ValueError("Некорректное фиксированное число войск.")
+        for field in ("logistics_id", "logistics_turn"):
+            if field in order and (type(order[field]) is not int or order[field] < 1
+                                  or field == "logistics_turn" and order[field] > state.turn_number):
+                raise ValueError("Некорректная связь с постоянным маршрутом.")
         path = order["path"]
         if not isinstance(path, list) or not 2 <= len(path) <= state.board.size ** 2:
             raise ValueError("Некорректный путь приказа.")

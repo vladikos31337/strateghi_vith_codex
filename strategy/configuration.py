@@ -186,6 +186,7 @@ class NewGameConfig:
                 ruin_density=self.ruin_density, fog_enabled=self.fog_enabled,
                 forest_density=self.forest_density, swamp_density=self.swamp_density,
                 river_density=self.river_density, supply_enabled=True,
+                upkeep_enabled=True,
                 isolation_attrition=self.isolation_attrition,
                 display_speed=self.display_speed, sound_enabled=self.sound_enabled,
                 ai_difficulty="tactician", ai_personality="aggressor",

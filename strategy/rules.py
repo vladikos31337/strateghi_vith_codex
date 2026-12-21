@@ -182,6 +182,12 @@ def recruit_price(settings, terrain_building, unit_type="infantry"):
     return max(1, price - (1 if terrain_building == "barracks" and settings.rules_version >= 2 else 0))
 
 
+def recruit_quote(settings, terrain_building, unit_type="infantry"):
+    base = settings.recruit_cost if unit_type == "infantry" else getattr(settings, unit_type + "_cost")
+    final = recruit_price(settings, terrain_building, unit_type)
+    return {"base": base, "discount": base - final, "final": final, "unit_type": unit_type}
+
+
 def supercover_line(source, target):
     """Integer center-to-center supercover, including both corner-touch cells."""
     y, x = source
@@ -402,6 +408,9 @@ class ActionResult:
     selection: tuple = ()
     ranged: RangedForecast | None = None
     source_remaining: int | None = None
+    refund: int = 0
+    upkeep_preview: dict | None = None
+    recruit_quote: dict | None = None
 
     def __bool__(self):
         return self.ok
@@ -410,7 +419,8 @@ class ActionResult:
 class Rules:
     BUILDINGS = {"build_tower": "tower", "build_fort": "fort",
                  "build_barracks": "barracks", "build_market": "market"}
-    ACTIONS = frozenset({"capture", "recruit", "move", "attack", "shoot", "spy", "end_turn", *BUILDINGS})
+    LOGISTICS = frozenset({"set_logistics", "pause_logistics", "cancel_logistics"})
+    ACTIONS = frozenset({"capture", "recruit", "undo_recruit", "move", "attack", "shoot", "spy", "end_turn", *BUILDINGS, *LOGISTICS})
 
     def __init__(self, settings=None):
         self.settings = settings
@@ -445,6 +455,29 @@ class Rules:
         row, col = target
         return defense_modifiers(state.settings, state.board.terrain[row][col], cls._building(state, target))
 
+    @staticmethod
+    def mark_dependent_garrison(state, actor, cell, *, excluded_order_id=None, supporters=()):
+        """Commit-only dependency: a temporary hired guard enabled another action."""
+        receipt = getattr(state, "last_recruits", {}).get(actor)
+        if (not receipt or receipt["consumed"] or receipt["turn_number"] != state.turn_number
+                or tuple(receipt["cell"]) != tuple(cell)):
+            return
+        from .armies import mark_used, select_troops
+        try:
+            free = select_troops(state, actor, cell, leave_garrison=False, exclude_order_id=excluded_order_id)
+            if _count(free) - _count(supporters) != state.settings.min_garrison:
+                return
+            newborn = select_troops(state, actor, cell, 1, selection=receipt["troops"],
+                                     leave_garrison=False, exclude_order_id=excluded_order_id)
+        except ValueError:
+            return
+        for fresh in newborn:
+            if any(tuple(item["lot_id"]) == tuple(fresh["lot_id"])
+                   and item["offset"] < fresh["offset"] + fresh["count"]
+                   and fresh["offset"] < item["offset"] + item["count"] for item in supporters):
+                return
+        mark_used(state, newborn, "dependent_garrison")
+
     def _support(self, state, actor, source, target, attackers):
         if not self._yellow(state.settings) or not hasattr(state.board, "armies"):
             return ()
@@ -470,6 +503,10 @@ class Rules:
             return self._fail("game_over", "Партия или учебная задача уже завершена.")
         if state.phase == "handoff":
             return self._fail("handoff", "Сначала передайте ход следующему игроку.")
+        if hasattr(state, "turn_phases"):
+            from .turns import pending_turn_phases
+            if pending_turn_phases(state):
+                return self._fail("turn_preparing", "Сначала завершите подготовку текущего хода.")
         if (not isinstance(action.actor, (str, int)) or isinstance(action.actor, bool)
                 or action.actor not in state.factions):
             return self._fail("unknown_actor", "Неизвестная сторона.")
@@ -497,10 +534,57 @@ class Rules:
         if "order_id" in action.options and action.kind != "move":
             return self._fail("invalid_order", "Резерв приказа доступен только его точному шагу.")
         if action.kind == "end_turn":
+            limit = action.options.get("begin_phases")
+            if limit is not None and (type(limit) is not int or limit < 0):
+                return self._fail("invalid_phase_limit", "Некорректная граница подготовки хода.")
             if any(order.get("status") == "active" and order.get("actor") == action.actor
                    for order in state.orders):
                 return self._fail("orders_pending", "Дождитесь выполнения приказов или отмените их.")
             return ActionResult(True)
+
+        if action.kind == "undo_recruit":
+            if not self._yellow(state.settings):
+                return self._fail("unsupported_rules", "Отмена найма недоступна по старым правилам.")
+            if action.source is not None or action.target is not None or action.amount is not None:
+                return self._fail("invalid_undo", "Отменяется только последний успешный найм этого хода.")
+            receipt = getattr(state, "last_recruits", {}).get(action.actor)
+            if not receipt or receipt["turn_number"] != state.turn_number or receipt["consumed"]:
+                return self._fail("no_recruit", "Нет последнего неотменённого найма в этом ходу.")
+            usages = [reason for ref in receipt["troops"]
+                      for reason in state.recruit_usage.get(tuple(ref["lot_id"]), ())]
+            if usages:
+                reason = ("Пополнение использовано как обязательный гарнизон." if "dependent_garrison" in usages
+                          else "Пополнение уже участвовало в действии или резервировалось; отмена недоступна.")
+                return self._fail("recruit_used", reason)
+            from .armies import select_troops
+            try:
+                selected = select_troops(state, action.actor, receipt["cell"], 1, selection=receipt["troops"])
+            except ValueError:
+                return self._fail("recruit_used", "Нельзя убрать именно это пополнение и сохранить гарнизон1.")
+            if any(item["recruit_id"] is None or tuple(item["recruit_id"]) != tuple(item["lot_id"])
+                   or item["xp"] != 0 or item["shot_used"] or item["charge_used"] for item in selected):
+                return self._fail("recruit_used", "Отмена доступна только исходному неиспользованному пополнению.")
+            return ActionResult(True, source=tuple(receipt["cell"]), target=tuple(receipt["cell"]),
+                                amount=1, selection=tuple(selected), refund=receipt["paid"],
+                                unit_type=receipt["unit_type"],
+                                source_remaining=state.board.power[receipt["cell"][0]][receipt["cell"][1]] - 1)
+
+        if action.kind in self.LOGISTICS:
+            from .orders import OrdersEngine
+            engine = OrdersEngine(state, self)
+            if action.kind == "set_logistics":
+                checked = engine.validate_logistics(action.actor, action.source, action.target,
+                            action.options.get("reserve"), enabled=action.options.get("enabled", True))
+            else:
+                paused = action.options.get("paused", True)
+                if type(paused) is not bool:
+                    return self._fail("invalid_enabled", "Выберите состояние паузы.")
+                checked = engine.validate_logistics(action.actor, action.source,
+                    operation="cancel" if action.kind == "cancel_logistics" else "pause", enabled=not paused)
+            if not checked.ok:
+                return self._fail(checked.code, checked.reason)
+            return ActionResult(True, source=tuple(action.source),
+                                target=tuple(action.target) if action.target is not None else tuple(action.source))
 
         board = state.board
         settings = self.settings if self.settings is not None else state.settings
@@ -543,6 +627,7 @@ class Rules:
             if unit_type != "infantry" and building != "barracks":
                 return self._fail("barracks_required", "Этот класс нанимается только в казарме.")
             result.cost, result.amount, result.unit_type = recruit_price(settings, building, unit_type), 1, unit_type
+            result.recruit_quote = recruit_quote(settings, building, unit_type)
         elif action.kind in self.BUILDINGS:
             if action.kind != "build_tower" and not self._yellow(settings):
                 return self._fail("unsupported_rules", "Эта постройка недоступна по правилам сохранённой партии.")
@@ -632,6 +717,15 @@ class Rules:
 
     def forecast(self, state, action: Action) -> ActionResult:
         result = self.validate(state, action)
+        if result.ok and action.kind in {"recruit", "undo_recruit", "end_turn"}:
+            from .economy import forecast_upkeep, income_quote
+            articles = income_quote(state, action.actor)
+            income = articles["total"]
+            after_action = state.factions[action.actor].gold - result.cost + result.refund
+            delta = 1 if action.kind == "recruit" else -1 if action.kind == "undo_recruit" else 0
+            result.upkeep_preview = {**forecast_upkeep(state, action.actor,
+                gold=after_action + income, eligible_base=articles["supplied_base_income"], troops_delta=delta),
+                "after_action_gold": after_action, "next_income": income}
         if (isinstance(action, Action) and action.kind == "build_market"
                 and (result.ok or result.code == "insufficient_gold")
                 and hasattr(state, "preview_building_income")):
@@ -716,6 +810,35 @@ class Rules:
     def _apply_validated(self, state, action, result, context):
         if action.kind == "end_turn":
             return self._end_turn(state, action, result, context)
+        if action.kind in self.LOGISTICS:
+            from .orders import OrdersEngine
+            engine = OrdersEngine(state, self)
+            if action.kind == "set_logistics":
+                applied = engine.set_logistics(action.actor, action.source, action.target,
+                                action.options.get("reserve"), enabled=action.options.get("enabled", True))
+            elif action.kind == "pause_logistics":
+                applied = engine.pause_logistics(action.actor, action.source, action.options.get("paused", True))
+            else:
+                applied = engine.cancel_logistics(action.actor, action.source)
+            result.events.extend(applied.events)
+            return result
+        if action.kind == "undo_recruit":
+            from .armies import remove_troops
+            receipt = state.last_recruits[action.actor]
+            receipt["consumed"] = True
+            receipt["reason"] = "Найм отменён."
+            state.mark_private_changed(action.actor, "hire")
+            remove_troops(state.board, result.target, result.selection)
+            faction = state.factions[action.actor]
+            before = faction.gold
+            faction.gold += result.refund
+            from .intel import refresh_after_action
+            refresh_after_action(state, context)
+            result.events.append(state.emit("refund", action.actor, result.target,
+                {"action": "recruit", "amount": 1, "unit_type": receipt["unit_type"],
+                 "refund": result.refund, "gold_before": before, "gold_after": faction.gold,
+                 "turn": state.turn_number, "round": state.round_number}))
+            return result
         board = state.board
         modern = hasattr(board, "armies")
         if modern:
@@ -754,6 +877,13 @@ class Rules:
         elif action.kind == "recruit":
             if modern:
                 newborn = add_recruit(state, action.actor, result.target, result.unit_type)
+                payload["recruit_id"] = tuple(newborn[0]["lot_id"])
+                if self._yellow(state.settings):
+                    from .orders import identity_refs
+                    state.last_recruits[action.actor] = {
+                        "turn_number": state.turn_number, "cell": result.target, "unit_type": result.unit_type,
+                        "troops": identity_refs(newborn), "paid": result.cost, "consumed": False, "reason": ""}
+                    state.mark_private_changed(action.actor, "hire")
             else:
                 board.set_power(r, c, power_before + 1)
         elif action.kind in self.BUILDINGS:
@@ -772,6 +902,8 @@ class Rules:
             if modern:
                 moved = transfer_troops(board, result.source, result.target, result.selection)
                 mark_used(state, moved, "move")
+                self.mark_dependent_garrison(state, action.actor, result.source,
+                                             excluded_order_id=route_order["id"] if route_order else None)
             else:
                 board.set_power(sr, sc, board.power[sr][sc] - result.amount)
                 board.set_power(r, c, power_before + result.amount)
@@ -790,6 +922,8 @@ class Rules:
                 for cell, supporters in combat.support:
                     if cell != result.source:
                         mark_used(state, supporters, "support")
+                        self.mark_dependent_garrison(state, action.actor, cell, supporters=supporters)
+                self.mark_dependent_garrison(state, action.actor, result.source)
             else:
                 board.set_power(sr, sc, combat.source_remaining)
                 if combat.captured:
@@ -897,41 +1031,100 @@ class Rules:
         previous = state.current_actor
         from .statistics import record_completed_turn
         record_completed_turn(state, previous)
+        from .armies import cleanup_turn_provenance
+        cleanup_turn_provenance(state, previous)
         state.advance_turn()
-        incoming = state.current_actor
-        from .intel import begin_turn, refresh_after_action
-        # Истекает в НАЧАЛЕ следующего хода заказчика, включая сохранённые
-        # шпионские области и очередь с пропущенными выбывшими сторонами.
-        begin_turn(state, incoming)
-        if hasattr(state, "begin_world_turn"):
-            world_turn = state.begin_world_turn(incoming)
-            if world_turn["losses"]:
-                result.events.append(state.emit("attrition", actor=incoming,
-                                                cell=world_turn["cells"][0], payload=world_turn))
-        faction = state.factions[incoming]
-        before = faction.gold
-        income_breakdown = state.income_breakdown(incoming) if hasattr(state, "income_breakdown") else None
-        income = state.board.calc_income(incoming)
-        faction.gold += income
-        # Третья подавленная возможность ещё не даёт денег. Только после неё
-        # remaining=0 открывает обычный доход для СЛЕДУЮЩЕГО начисления.
-        pillage_ticks = state.tick_pillage(incoming) if state.pillage else []
-        if hasattr(state.board, "armies"):
-            from .armies import reset_readiness
-            from .orders import OrdersEngine
-            for stopped in OrdersEngine(state, self).reconcile():
-                result.events.extend(stopped.events)
-            reset_readiness(state, incoming)
-        refresh_after_action(state, context)
-        result.events.append(state.emit(
-            "turn", actor=incoming, payload={
-                "previous": previous, "next": incoming, "income": income,
-                "gold_before": before, "gold_after": faction.gold,
-                "round": state.round_number, "turn": state.turn_number,
-                "pillage_ticks": pillage_ticks,
-                **({"income_breakdown": income_breakdown} if income_breakdown is not None else {}),
-            }))
+        from .turns import ensure_turn_phase
+        record = ensure_turn_phase(state)
+        record["receipts"].setdefault("world", {"previous": previous})
+        resumed = self.resume_begin_turn(state, max_phases=action.options.get("begin_phases"), context=context)
+        result.events.extend(resumed.events)
         return result
 
-    def end_turn(self, state):
-        return self.apply(state, Action("end_turn", state.current_actor))
+    def resume_begin_turn(self, state, *, max_phases=None, context=None):
+        """Explicit closed-candidate continuation; readers and Ready never call implicitly."""
+        from .turns import ensure_turn_phase, mark_turn_phase, pending_turn_phases
+        from .intel import begin_action, begin_turn, refresh_after_action
+        from .orders import OrdersEngine, prepare_logistics, issue_prepared_logistics
+        from .armies import reset_readiness
+        from .economy import settle_upkeep
+        from .ai_turn import initialize_fresh_ai_context
+        if max_phases is not None and (type(max_phases) is not int or max_phases < 0):
+            raise ValueError("Граница подготовки должна быть неотрицательным целым числом.")
+        if state.phase == "finished":
+            return self._fail("game_over", "Партия завершена.")
+        actor = state.current_actor
+        record = ensure_turn_phase(state, actor)
+        journal_start = len(state.events)
+        previous_context = getattr(state, "_knowledge_context", None)
+        context = context or begin_action(state)
+        state._knowledge_context = context
+        try:
+            phases = pending_turn_phases(state, actor)
+            if max_phases is not None:
+                phases = phases[:max_phases]
+            for phase in phases:
+                receipt = {}
+                if phase == "world":
+                    previous = record["receipts"].get("world", {}).get("previous")
+                    begin_turn(state, actor)  # expiry before supply/income/view
+                    receipt = state.begin_world_turn(actor)
+                    receipt["previous"] = previous
+                    refresh_after_action(state, context)
+                    if receipt["losses"]:
+                        state.emit("attrition", actor, receipt["cells"][0], receipt)
+                elif phase == "income":
+                    receipt = record["receipts"].get("income")
+                    if receipt is None:
+                        breakdown = state.income_breakdown(actor)
+                        faction = state.factions[actor]
+                        before, income = faction.gold, breakdown["total"]
+                        faction.gold += income
+                        ticks = state.tick_pillage(actor) if state.pillage else []
+                        receipt = {"income": income, "eligible_base": breakdown["supplied_base_income"],
+                                   "gold_before": before, "gold_after": faction.gold,
+                                   "breakdown": breakdown, "pillage_ticks": ticks}
+                        record["receipts"]["income"] = receipt
+                    refresh_after_action(state, context)
+                    if not receipt.get("event_index"):
+                        state.emit("turn", actor, payload={
+                            "previous": record["receipts"]["world"].get("previous"), "next": actor,
+                            "income": receipt["income"], "gold_before": receipt["gold_before"], "gold_after": receipt["gold_after"],
+                            "turn": state.turn_number, "round": state.round_number,
+                            "pillage_ticks": receipt["pillage_ticks"], "income_breakdown": receipt["breakdown"],
+                            "eligible_base": receipt["eligible_base"]})
+                        receipt["event_index"] = len(state.events)
+                elif phase == "upkeep":
+                    base = record["receipts"]["income"]["eligible_base"]
+                    receipt = settle_upkeep(state, actor, eligible_base=base)
+                    refresh_after_action(state, context)
+                    if receipt["enabled"] and not receipt.get("event_index"):
+                        state.emit("upkeep", actor, payload={**receipt, "action": "upkeep",
+                            "turn": state.turn_number, "round": state.round_number})
+                        receipt["event_index"] = len(state.events)
+                elif phase == "reconcile":
+                    stopped = OrdersEngine(state, self).reconcile()
+                    receipt = {"stopped": len(stopped)}
+                elif phase == "readiness":
+                    receipt = {"reset": bool(reset_readiness(state, actor))}
+                elif phase == "ai_budget":
+                    initialize_fresh_ai_context(state, actor)
+                    receipt = {"initialized": True, "turn": state.turn_number}
+                elif phase == "dispatch_prepared":
+                    receipt = prepare_logistics(state, actor)
+                elif phase == "dispatch_issued":
+                    prepared = record["receipts"]["dispatch_prepared"]
+                    issue_prepared_logistics(state, actor, prepared)
+                    receipt = {"cursor": prepared["cursor"], "issued": sum(
+                        entry["status"] == "issued" for entry in prepared["entries"])}
+                mark_turn_phase(state, actor, phase, receipt)
+            if not pending_turn_phases(state, actor):
+                state.phase = state.current_faction.controller
+            refresh_after_action(state, context)
+            return ActionResult(True, events=list(state.events[journal_start:]), code="turn_preparing" if pending_turn_phases(state) else "")
+        finally:
+            state._knowledge_context = previous_context
+
+    def end_turn(self, state, *, max_begin_phases=None):
+        options = {} if max_begin_phases is None else {"begin_phases": max_begin_phases}
+        return self.apply(state, Action("end_turn", state.current_actor, options=options))

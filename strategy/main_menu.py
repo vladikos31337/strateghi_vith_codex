@@ -8,6 +8,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 from . import persistence as saves
+from .text_history import text_histories
+from .shortcuts import ShortcutRouter
 
 
 class GameApplication:
@@ -24,6 +26,8 @@ class GameApplication:
         self._window_state, self._window_geometry = "normal", ""
         self.future_configuration = None
         self.future_display = {"speed": "normal", "sound": True}
+        self.text_histories = text_histories(root)
+        self.shortcuts = ShortcutRouter(root, lambda: self.session, self)
         root.title("Захват территорий")
         root.configure(bg="#1e1e2e")
         root.resizable(True, True)
@@ -103,6 +107,8 @@ class GameApplication:
         self._buttons([
             ("resume", "Продолжить игру", self.resume, True),
             ("save", "Сохранить…", self.save_session, True),
+            ("network", "Снабжение фронта…", lambda: self.session.panels.show_network(),
+             self.session.state.settings.rules_version >= 2 and not self.session.handoff_active),
             ("load", "Загрузить…", self.load_catalog, True),
             ("settings", "Настройки", self.show_settings, True),
             ("main", "Главное меню", self.show_main, True),
@@ -177,6 +183,7 @@ class GameApplication:
             try:
                 StrategyGame.validate_loaded_presentation(loaded, self.root.winfo_width(),
                                                           self.root.winfo_height(), presentation_mode="paused")
+                StrategyGame.prepare_loaded_candidate(loaded)
             except (TypeError, ValueError, AttributeError, KeyError, IndexError, OverflowError) as error:
                 self.status.set(f"Загрузка отменена: {error}")
                 return False
@@ -350,9 +357,13 @@ class GameApplication:
                 "СКМ + движение или Пробел + ЛКМ — перемещение карты.\nКолесо — масштаб под курсором.\n"
                 "ЛКМ — выбор, захват, наём; атака после прогноза и подтверждения.\n"
                 "Ctrl + ЛКМ — несколько армий; ПКМ — переброска / фиксированный маршрут.\n"
-                "F11 — полный экран. Esc сначала закрывает диалог, затем выходит из полного экрана;\n"
-                "далее отменяет текущий режим/прогноз, затем открывает паузу.\n"
-                "Пробел сам по себе никогда не завершает ход. Для хода используйте кнопку.\n"
+                "Ctrl+Enter или кнопка — завершить ход. Пробел сам по себе никогда не завершает ход.\n"
+                "Ctrl+S — сохранить; Ctrl+O — загрузить; Ctrl+Z — отменить последний неиспользованный наём.\n"
+                "В полях Ctrl+Z отменяет ввод текста, игровые сочетания не выполняются.\n"
+                "F11 — только переключить полный экран. Esc сначала закрывает диалог, затем отменяет\n"
+                "режим атаки/выстрела/строительства/маршрута. Обычный Esc открывает паузу и выходит\n"
+                "из полного экрана; Esc в паузе продолжает игру. Экран «Готов» остаётся закрытым.\n"
+                "В режиме строительства: 1 — форт, 2 — казарма, 3 — рынок; подсказка видна на поле.\n"
                 "На паузе очередь и маршруты сохраняются; продолжение не начисляет доход повторно.\n"
                 "При передаче устройства сначала нажмите «Готов»: меню не открывает чужую карту.")
         ttk.Label(dialog, text=text, wraplength=740, justify=tk.LEFT, padding=24).pack(fill=tk.BOTH, expand=True)

@@ -56,6 +56,8 @@ class NewGameDialog:
         self._rules()
         self._refresh()
         application.new_game_editor = self
+        application.text_histories.register_tree(self.window)
+        application.shortcuts.register_tree(self.window)
 
     def _tab(self, title, *, scroll=False):
         outer = ttk.Frame(self.notebook, padding=10)
@@ -228,6 +230,17 @@ class NewGameDialog:
             f"Три свободных ортогональных направления атаки дают фланг +{settings.flank_bonus * 100:g}%. "
             "Гарнизон и чужие резервы не считаются свободной поддержкой."), wraplength=740,
                   justify=tk.LEFT).pack(anchor="w", pady=8)
+        ttk.Label(self.rules, text=(
+            "Содержание включено. Полевая армия — все воины минус число своих клеток.\n"
+            f"Бесплатно: {settings.upkeep_base_free} + {settings.upkeep_income_factor} × базовый доход "
+            "снабжаемых неразграбленных клеток, до бонуса рынков.\n"
+            f"За каждые {settings.upkeep_divisor} сверх предела платится монета с округлением вверх. "
+            "При нехватке средств лишние подкрепления демобилизуются; гарнизон сохраняется.\n"
+            "Постоянные маршруты бесплатны: отправляют начальный свободный состав сверх резерва\n"
+            "один раз в начале своего хода. Прибывшие войска в этой фазе повторно не отправляются.\n"
+            "Последний неиспользованный наём можно отменить с возвратом фактически уплаченной цены;\n"
+            "движение, бой, поддержка, резервирование или точка сбора блокируют отмену."),
+                  wraplength=740, justify=tk.LEFT).pack(anchor="w", pady=8)
 
     def _mode_changed(self):
         self.vars["human_count"].set("2" if self.vars["mode"].get() == "hotseat" else "1")

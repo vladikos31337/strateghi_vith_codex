@@ -245,6 +245,8 @@ class MapRenderer:
         self.capital_item = None
         self.show_capital = True
         self.tactical_rects = []
+        self.network_lines = []
+        self._network_bounds = {}
         self._batch_commands = None
         self.tile_updates = 0
         self.overview_updates = 0
@@ -668,5 +670,47 @@ class MapRenderer:
             gap = min(2, size * .05)
             self._coords(item, x + gap, y + gap, x + size - gap, y + size - gap)
             self._configure(item, fill="", outline=color, width=max(1, min(4, size * .035)), state=tk.NORMAL)
+        self._raise("tactical")
+        self._raise("float")
+
+    @_canvas_frame
+    def render_network(self, camera, rows, *, visible=True):
+        maximum = 64 if camera.cell_size < 24 else 128
+        paths = []
+        active = set()
+        if visible:
+            for row in rows:
+                path = row.get("path") or ()
+                key = tuple(row["source"]), row["id"]
+                active.add(key)
+                if len(path) < 2:
+                    continue
+                cached = self._network_bounds.get(key)
+                if cached is None or cached[0] is not path:
+                    bounds = (min(cell[0] for cell in path), max(cell[0] for cell in path),
+                              min(cell[1] for cell in path), max(cell[1] for cell in path))
+                    self._network_bounds[key] = (path, bounds)
+                else:
+                    bounds = cached[1]
+                min_r, max_r, min_c, max_c = bounds
+                if (max_c + .5 < camera.x or min_c + .5 > camera.x + camera.width / camera.cell_size or
+                        max_r + .5 < camera.y or min_r + .5 > camera.y + camera.height / camera.cell_size):
+                    continue
+                points = [coordinate for cell in path for coordinate in camera.cell_to_screen(*cell, center=True)]
+                paths.append((points, "#89b4fa" if row["enabled"] else "#6c7086"))
+                if len(paths) >= maximum:
+                    break
+        self._network_bounds = {key: value for key, value in self._network_bounds.items() if key in active}
+        while len(self.network_lines) < len(paths):
+            self.network_lines.append(self.canvas.create_line(0, 0, 0, 0, arrow=tk.LAST, dash=(5, 4), tags="network"))
+        for index, item in enumerate(self.network_lines):
+            if index >= len(paths):
+                self._configure(item, state=tk.HIDDEN)
+                continue
+            points, color = paths[index]
+            self._coords(item, *points)
+            self._configure(item, fill=color, dash=(5, 4), width=max(1, min(3, camera.cell_size * .025)), state=tk.NORMAL)
+        self._raise("network")
+        self._raise("orders")
         self._raise("tactical")
         self._raise("float")

@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from . import settings as defaults
-from .rules import Action, ActionResult, Rules, defense_modifiers, preview_ruin_reward
+from .rules import Action, ActionResult, Rules, defense_modifiers, preview_ruin_reward, recruit_quote
 from .settings import MINE, MOUNTAIN, NEUTRAL
 from .intel import action_view, view_for, UNKNOWN, VISIBLE
 
@@ -104,6 +104,7 @@ class _Ledger:
     last_balance: int | None = None
     income_received: int = 0
     rewards_received: int = 0
+    refunds_received: int = 0
     adjustments: int = 0
     expenses: dict[str, int] = field(default_factory=dict)
 
@@ -126,6 +127,8 @@ class _Ledger:
             self.expenses[key] = self.expenses.get(key, 0) - delta
         elif delta > 0 and view.kind == "turn":
             self.income_received += delta
+        elif delta > 0 and view.kind == "refund":
+            self.refunds_received += delta
         elif delta > 0:
             self.rewards_received += delta
         self.last_balance = after
@@ -156,6 +159,9 @@ class EconomicReport:
     market_bonus: int = 0
     supplied_base_income: int = 0
     base_income: int = 0
+    refunds_received: int = 0
+    net_spent: int = 0
+    upkeep: dict | None = None
 
 
 def economic_report(state, viewer_id, *, owner_id=None, _ledger=None) -> EconomicReport:
@@ -183,15 +189,22 @@ def economic_report(state, viewer_id, *, owner_id=None, _ledger=None) -> Economi
     opening = gold if ledger.opening is None else ledger.opening
     adjustments = ledger.adjustments + (0 if ledger.last_balance is None else gold - ledger.last_balance)
     spent = sum(ledger.expenses.values())
-    accounted = opening + ledger.income_received + ledger.rewards_received + adjustments - spent
+    accounted = opening + ledger.income_received + ledger.rewards_received + ledger.refunds_received + adjustments - spent
+    upkeep = None
+    projected = gold + actual_income
+    if hasattr(state.settings, "upkeep_enabled"):
+        from .economy import forecast_upkeep
+        upkeep = forecast_upkeep(state, owner, gold=projected, eligible_base=breakdown["supplied_base_income"])
+        projected = upkeep["gold_after"]
     return EconomicReport(owner, gold, len(cells), mines, land_income, mine_income,
                           breakdown["supply_lost"] + breakdown["pillage_lost"], actual_income,
-                          gold + actual_income, opening, ledger.income_received,
+                          projected, opening, ledger.income_received,
                           ledger.rewards_received, dict(ledger.expenses), spent,
                           adjustments, accounted, breakdown["forest"], breakdown["swamp"],
                           breakdown["supply_lost"], breakdown["pillage_lost"],
                           breakdown["market_bonus"], breakdown["supplied_base_income"],
-                          breakdown["base_income"])
+                          breakdown["base_income"], ledger.refunds_received,
+                          spent - ledger.refunds_received, upkeep)
 
 
 @dataclass(frozen=True)
@@ -206,6 +219,8 @@ class ActionAvailability:
     selection: tuple = ()
     source_remaining: int | None = None
     source: tuple[int, int] | None = None
+    refund: int = 0
+    upkeep_preview: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -231,6 +246,7 @@ class InspectorReport:
     defense_notes: tuple[str, ...] = ()
     defense_percent: float | None = None
     army: tuple = ()
+    recruit_quote: dict | None = None
 
 
 def _blind_attack(state, viewer, view, target, source, amount, options=None):
@@ -305,17 +321,18 @@ def inspector_report(state, viewer_id, cell, *, source=None, amount=None, rules=
     actions = {}
     kinds = ["capture", "recruit", "move", "attack", "build_tower", "spy"]
     if state.settings.rules_version >= 2:
-        kinds.extend(("build_fort", "build_barracks", "build_market", "shoot"))
+        kinds.extend(("build_fort", "build_barracks", "build_market", "shoot", "undo_recruit"))
     for kind in kinds:
         army_action = kind in {"move", "attack", "shoot"}
         options = {"unit_type": recruit_type} if kind == "recruit" else (
             {**({"composition": composition} if composition is not None else {}),
              **({"selection": selection} if selection is not None else {})} if army_action else {})
         candidate = Action(kind, viewer, source=source if army_action else None,
-                           target=cell, amount=amount if army_action else None, options=options)
+                           target=None if kind == "undo_recruit" else cell,
+                           amount=amount if army_action else None, options=options)
         path = ()
-        if kind == "spy":
-            result = rules.validate(state, candidate)
+        if kind in {"spy", "undo_recruit"}:
+            result = rules.forecast(state, candidate) if kind == "undo_recruit" else rules.validate(state, candidate)
         elif kind == "attack" and not visible:
             result = _blind_attack(state, viewer, view, cell, source, amount, options)
         elif not visible:
@@ -329,10 +346,10 @@ def inspector_report(state, viewer_id, cell, *, source=None, amount=None, rules=
                     if route and len(route) > 1:
                         path = tuple(route)
                         candidate = Action("move", viewer, source=tuple(source), target=route[1], amount=amount, options=options)
-            result = rules.forecast(state, candidate) if kind == "build_market" else rules.validate(state, candidate)
+            result = rules.forecast(state, candidate) if kind in {"build_market", "recruit"} else rules.validate(state, candidate)
         actions[kind] = ActionAvailability(candidate, result.ok, result.reason, result.cost, path,
                                            result.income_preview, result.amount, result.selection,
-                                           result.source_remaining, result.source)
+                                           result.source_remaining, result.source, result.refund, result.upkeep_preview)
     terrain_name = "Неизвестно" if not known else _terrain_name(terrain)
     name = "Неизвестно" if not known else "Нейтральная" if owner is NEUTRAL else state.factions[owner].name
     if known and not visible:
@@ -364,10 +381,12 @@ def inspector_report(state, viewer_id, cell, *, source=None, amount=None, rules=
     army = tuple(getattr(view, "armies", {}).get(cell, ())) if visible else ()
     classes = {item["type"] for item in army}
     unit_type = next(iter(classes)) if len(classes) == 1 else "mixed" if classes else "unknown"
+    price = (recruit_quote(state.settings, building, recruit_type)
+             if owned and recruit_type in defaults.UNIT_TYPES and (yellow or recruit_type == "infantry") else None)
     return InspectorReport(cell, owner, name, terrain_name, info.power, info.income, potential,
                            info.tower if known else None, owned, actions,
                            unit_type, ruin, pillage, note,
-                           building, supplied, capital, income_reason, defense_notes, defense_percent, army)
+                           building, supplied, capital, income_reason, defense_notes, defense_percent, army, price)
 
 
 def forecast_attack(state, viewer_id, target, *, source=None, amount=None, rules=None, options=None,
@@ -465,6 +484,17 @@ def _notification(event, index, viewer):
             text += f": {data['reason']}"
     elif own and kind == "attrition":
         text = f"Потери от изоляции: {data.get('losses', 0)} воинов"
+    elif own and kind == "refund":
+        text = f"Возвращено за отменённый найм: {data.get('refund', 0)} монет"
+    elif own and kind == "upkeep":
+        text = f"Содержание армии: {data.get('paid', 0)} монет"
+        if data.get("demobilize"):
+            text += f"; распущено {data['demobilize']} воинов"
+    elif own and kind.startswith("logistics_"):
+        text = {"logistics_changed": "Постоянный маршрут изменён", "logistics_paused": "Состояние постоянного маршрута изменено",
+                "logistics_cancelled": "Постоянный маршрут удалён", "logistics_blocked": "Постоянный маршрут остановлен"}.get(kind)
+        if text and data.get("reason"):
+            text += ": " + data["reason"]
     elif own and kind in {"reward", "build", "spotted", "enemy_spotted", "spy", "eliminated", "victory"}:
         text = {"reward": "Получена награда", "build": "Построена башня",
                 "spotted": "Замечен противник", "enemy_spotted": "Замечен противник",
@@ -515,6 +545,8 @@ class ReportCache:
         self._notice_processed = 0
         self._notice_last = None
         self._notice_items = []
+        self._logistics_path_key = None
+        self._logistics_paths = {}
 
     def _bind(self, state, viewer):
         key = (state, state.revision, state.board.world_revision, viewer)
@@ -559,3 +591,31 @@ class ReportCache:
             self._notice_last = state.events[-1] if state.events else None
             self._values["notifications"] = tuple(reversed(self._notice_items))
         return self._values["notifications"]
+
+    def logistics(self, state, viewer):
+        viewer = _viewer(state, viewer)
+        directives = getattr(state, "logistics", {}).get(viewer, {})
+        path_key = (state.board, state.board._intel_epoch,
+                    getattr(state.board, "_owned_path_versions", {}).get(viewer, 0), viewer)
+        if path_key != self._logistics_path_key:
+            self._logistics_paths = {}
+            self._logistics_path_key = path_key
+        pairs = {(tuple(source), tuple(item["target"])) for source, item in directives.items()}
+        self._logistics_paths = {pair: path for pair, path in self._logistics_paths.items() if pair in pairs}
+        from .orders import find_route
+        for source, target in pairs:
+            if (source, target) not in self._logistics_paths:
+                path = find_route(state, viewer, source, target)
+                self._logistics_paths[source, target] = tuple(path) if path else ()
+        result = []
+        for source, item in sorted(directives.items(), key=lambda pair: pair[1]["id"]):
+            source, target = tuple(source), tuple(item["target"])
+            path = self._logistics_paths[source, target]
+            reason = item["reason"]
+            if not path and item["enabled"]:
+                reason = "Нет пути по своим клеткам."
+            result.append({**item, "source": source, "target": target, "reserve": dict(item["reserve"]),
+                           "path": path, "reason": reason,
+                           "source_owned": state.board.owner[source[0]][source[1]] == viewer,
+                           "target_owned": state.board.owner[target[0]][target[1]] == viewer})
+        return tuple(result)

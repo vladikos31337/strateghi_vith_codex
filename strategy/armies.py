@@ -271,6 +271,9 @@ def _write(board, cell, values):
     else:
         board.armies.pop(cell, None)
     old_power, new_power = board.power[cell[0]][cell[1]], count_troops(values)
+    owner = board.owner[cell[0]][cell[1]]
+    if owner in board._troop_totals:
+        board._troop_totals[owner] += new_power - count_troops(old)
     board.power[cell[0]][cell[1]] = new_power
     board._intel_deltas.append(("army", cell, None, None))
     if old_power != new_power:
@@ -433,8 +436,11 @@ def mark_used(state, segments, reason):
         origin = item.get("recruit_id")
         if origin is not None:
             used = set(state.recruit_usage.get(tuple(origin), ()))
+            changed = reason not in used
             used.add(reason)
             state.recruit_usage[tuple(origin)] = used
+            if changed and tuple(origin)[0] in state.factions:
+                state.mark_private_changed(tuple(origin)[0], "hire")
 
 
 def grant_combat_xp(state, survivors, combat_token):
@@ -459,6 +465,21 @@ def reset_readiness(state, actor):
         _write(state.board, cell, evolve_segments(current, shot_used=False, charge_used=False))
     state.readiness_turns[actor] = state.turn_number
     return True
+
+
+def cleanup_turn_provenance(state, actor):
+    if type(actor) not in (str, int) or actor not in state.factions:
+        raise SelectionError("Неизвестная сторона очистки найма.")
+    state.last_recruits.pop(actor, None)
+    state.mark_private_changed(actor, "hire")
+    for origin in tuple(state.recruit_usage):
+        if tuple(origin)[0] == actor:
+            state.recruit_usage.pop(origin)
+    for cell, groups in tuple(state.board.armies.items()):
+        if any(item["recruit_id"] is not None and tuple(item["recruit_id"])[0] == actor for item in groups):
+            cleaned = [dict(item, recruit_id=None) if item["recruit_id"] is not None
+                       and tuple(item["recruit_id"])[0] == actor else dict(item) for item in groups]
+            _write(state.board, cell, cleaned)
 
 
 def validate_armies(board):

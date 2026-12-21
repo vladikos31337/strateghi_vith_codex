@@ -40,6 +40,8 @@ def meaningful_signature(state, actor=None):
             grouped[key] = grouped.get(key, 0) + item["count"]
         return [(key, count) for key, count in sorted(grouped.items())]
     army_data = [(cell, traits(groups)) for cell, groups in sorted(view.armies.items())]
+    logistics = [(tuple(source), tuple(directive["target"]), sorted(directive["reserve"].items()), directive["enabled"])
+                 for source, directive in sorted(view.logistics.items())]
     reserved_data = []
     from .armies import resolve_troops, SelectionError
     for order in state.orders:
@@ -53,12 +55,12 @@ def meaningful_signature(state, actor=None):
             sorted(view.towers), [(who, view.starts[who]) for who in view.faction_ids if who in view.starts],
             [(cell, _plain(objects)) for cell, objects in sorted(view.objects.items())],
             view.public_alive_ids, active, rallies, army_data, sorted(reserved_data, key=repr),
-            sorted(view.buildings.items()), view.capital, sorted(view.supplied)]
+            sorted(view.buildings.items()), view.capital, sorted(view.supplied), logistics]
     encoded = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
 
 
-def _context(state, actor):
+def _context(state, actor, *, fresh=False):
     memory = state.ai_memory.setdefault(actor, {})
     existing = memory.get("turn_context")
     if (isinstance(existing, dict) and existing.get("actor") == actor
@@ -66,8 +68,8 @@ def _context(state, actor):
         return existing
     # An old accepted queue has no historical work meter. Execute it exactly,
     # but do not grant it a new computation budget until its next own turn.
-    unknown = ai.has_pending_plan(state, actor) or any(
-        order.get("actor") == actor and order.get("status") == "active" for order in state.orders)
+    unknown = not fresh and (ai.has_pending_plan(state, actor) or any(
+        order.get("actor") == actor and order.get("status") == "active" for order in state.orders))
     initial = 0 if unknown else state.settings.ai_work_budget
     context = {
         "version": 1, "actor": actor, "turn_number": state.turn_number,
@@ -82,6 +84,14 @@ def _context(state, actor):
     }
     memory["turn_context"] = context
     return context
+
+
+def initialize_fresh_ai_context(state, actor):
+    if type(actor) not in (str, int) or actor != state.current_actor:
+        raise ValueError("Инициализировать бюджет можно только для текущей стороны.")
+    if state.factions[actor].controller != "bot":
+        return None
+    return _context(state, actor, fresh=True)
 
 
 @dataclass(frozen=True)

@@ -65,6 +65,13 @@ class PanelController:
         self.economy_text = tk.StringVar(app.root)
         self.owned_text = tk.StringVar(app.root)
         self.feedback = tk.StringVar(app.root)
+        self.network_text = tk.StringVar(app.root)
+        self.network_source_text = tk.StringVar(app.root, value="Источник не выбран")
+        self.network_target_row = tk.StringVar(app.root, value="1")
+        self.network_target_col = tk.StringVar(app.root, value="1")
+        self.network_enabled = tk.BooleanVar(app.root, value=True)
+        self.network_reserve = {kind: tk.StringVar(app.root, value="0") for kind in UNIT_NAMES}
+        self._network_source, self._network_rows, self._network_page = None, (), 0
         self.owned_kind = tk.StringVar(app.root, value="Все владения")
         self._sort, self._reverse, self._page = "cell", False, 0
         self._rows, self._notices = (), ()
@@ -124,13 +131,13 @@ class PanelController:
         self.cache = ReportCache()
         self._rows, self._notices, self._page = (), (), 0
         for variable in (self.inspector_text, self.forecast_text, self.source_text,
-                         self.economy_text, self.owned_text, self.feedback, self.army_text):
+                         self.economy_text, self.owned_text, self.feedback, self.army_text, self.network_text):
             variable.set("")
         for variable in getattr(self, "reasons", {}).values():
             variable.set("")
         for button in getattr(self, "buttons", {}).values():
             button.state(["disabled"])
-        for name in ("owned_tree", "notice_tree"):
+        for name in ("owned_tree", "notice_tree", "network_tree"):
             tree = getattr(self, name, None)
             if tree is not None:
                 tree.delete(*tree.get_children())
@@ -140,6 +147,15 @@ class PanelController:
         self.composition_mode.set(False)
         for variable in self.composition_values.values():
             variable.set("0")
+        self._network_source, self._network_rows, self._network_page = None, (), 0
+        self.network_source_text.set("Источник не выбран")
+        self.network_target_row.set("1"); self.network_target_col.set("1")
+        self.network_enabled.set(True)
+        for variable in self.network_reserve.values():
+            variable.set("0")
+        manager = getattr(self.app, "text_histories", None)
+        if manager is not None:
+            manager.clear(self.window) if self.window is not None else None
 
     def _ensure_window(self):
         if self.window is not None and self.window.winfo_exists():
@@ -154,7 +170,8 @@ class PanelController:
         self.notebook.pack(fill=tk.BOTH, expand=True, padx=8, pady=8)
         self.tabs = {}
         for key, title in (("inspector", "Клетка и приказы"), ("economy", "Экономика"),
-                           ("owned", "Владения"), ("notifications", "Уведомления")):
+                           ("owned", "Владения"), ("notifications", "Уведомления"),
+                           ("network", "Снабжение фронта")):
             frame = ttk.Frame(self.notebook, padding=10)
             self.tabs[key] = frame
             self.notebook.add(frame, text=title)
@@ -163,8 +180,15 @@ class PanelController:
                   font=("Segoe UI", 11), wraplength=690).pack(anchor="nw")
         self._build_owned()
         self._build_notifications()
+        self._build_network()
         ttk.Label(self.window, textvariable=self.feedback, wraplength=740).pack(fill=tk.X, padx=12, pady=(0, 8))
         self.notebook.bind("<<NotebookTabChanged>>", lambda _e: self._render_current())
+        manager = getattr(self.app, "text_histories", None)
+        if manager is not None:
+            manager.register_tree(self.window)
+        router = getattr(self.app.root, "_strategy_shortcut_router", None)
+        if router is not None:
+            router.register_tree(self.window)
 
     def _build_inspector(self):
         outer = self.tabs["inspector"]
@@ -236,7 +260,8 @@ class PanelController:
                 ("move", "Перебросить / маршрут"), ("attack", "Атаковать…"),
                 ("build_tower", "Построить башню"), ("spy", "Разведать область"),
                 ("build_fort", "Построить форт"), ("build_barracks", "Построить казарму"),
-                ("build_market", "Построить рынок"), ("shoot", "Выстрел…"))):
+                ("build_market", "Построить рынок"), ("shoot", "Выстрел…"),
+                ("undo_recruit", "Отменить последний наём · Ctrl+Z"))):
             button = ttk.Button(actions, text=title, command=lambda key=kind: self._act(key))
             button.grid(row=index, column=0, sticky="ew", padx=(0, 10), pady=2)
             reason = tk.StringVar(self.app.root)
@@ -253,6 +278,11 @@ class PanelController:
         self.rally_button.pack(side=tk.LEFT, padx=(0, 8))
         self.cancel_rally_button = ttk.Button(rally, text="Убрать точку сбора", command=self._cancel_rally)
         self.cancel_rally_button.pack(side=tk.LEFT)
+        self.network_button = ttk.Button(rally, text="Постоянный маршрут…", command=lambda: self.show_network(self.cell))
+        self.network_button.pack(side=tk.LEFT, padx=8)
+        self.build_mode_button = ttk.Button(frame, text="Постройки: 1 — форт, 2 — казарма, 3 — рынок",
+                                           command=self._begin_build)
+        self.build_mode_button.pack(anchor="w", pady=5)
         tag = self._inspector_scroll_tag = f"InspectorScroll{self.window}"
         def scroll(event):
             delta, number = getattr(event, "delta", 0), getattr(event, "num", None)
@@ -303,9 +333,66 @@ class PanelController:
         self.notice_tree.bind("<Double-1>", lambda _e: self._focus_notice())
         ttk.Button(frame, text="Перейти к событию", command=self._focus_notice).pack(anchor="w", pady=6)
 
+    def _build_network(self):
+        outer = self.tabs["network"]
+        footer = ttk.Frame(outer)
+        footer.pack(side=tk.BOTTOM, fill=tk.X, pady=(6, 0))
+        canvas = self.network_canvas = tk.Canvas(outer, highlightthickness=0, borderwidth=0)
+        scrollbar = ttk.Scrollbar(outer, orient=tk.VERTICAL, command=canvas.yview)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        canvas.pack(fill=tk.BOTH, expand=True)
+        canvas.configure(yscrollcommand=scrollbar.set)
+        frame = ttk.Frame(canvas, padding=(0, 0, 8, 4))
+        item = canvas.create_window(0, 0, anchor=tk.NW, window=frame)
+        frame.bind("<Configure>", lambda _e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(item, width=e.width))
+        ttk.Label(frame, text="Бесплатные постоянные маршруты с резервом по типам. Изменения применятся при следующей "
+                  "фазе своего хода; уже отправленный пакет — отдельный приказ.", wraplength=700).pack(anchor="w")
+        ttk.Label(frame, textvariable=self.network_text, wraplength=700).pack(anchor="w", pady=4)
+        self.network_tree = ttk.Treeview(frame, columns=("source", "target", "reserve", "enabled", "reason"),
+                                          show="headings", height=7, selectmode="browse")
+        for key, title, width in (("source", "Источник", 90), ("target", "Цель", 90),
+                                   ("reserve", "Оставить", 180), ("enabled", "Вкл.", 50), ("reason", "Состояние", 240)):
+            self.network_tree.heading(key, text=title)
+            self.network_tree.column(key, width=width)
+        self.network_tree.pack(fill=tk.BOTH, expand=True)
+        self.network_tree.bind("<<TreeviewSelect>>", lambda _e: self._select_network())
+        pager = ttk.Frame(frame); pager.pack(fill=tk.X, pady=4)
+        ttk.Button(pager, text="←", command=lambda: self._network_paging(-1)).pack(side=tk.RIGHT)
+        ttk.Button(pager, text="→", command=lambda: self._network_paging(1)).pack(side=tk.RIGHT)
+        ttk.Button(pager, text="Источник из выбранной клетки", command=self._network_from_selection).pack(side=tk.LEFT)
+        ttk.Label(frame, textvariable=self.network_source_text).pack(anchor="w")
+        target = ttk.Frame(frame); target.pack(fill=tk.X, pady=4)
+        ttk.Label(target, text="Цель: строка").pack(side=tk.LEFT)
+        ttk.Entry(target, textvariable=self.network_target_row, width=6).pack(side=tk.LEFT, padx=5)
+        ttk.Label(target, text="столбец").pack(side=tk.LEFT)
+        ttk.Entry(target, textvariable=self.network_target_col, width=6).pack(side=tk.LEFT, padx=5)
+        self.network_pick_button = ttk.Button(target, text="Выбрать на карте…", command=self._pick_network_target)
+        self.network_pick_button.pack(side=tk.LEFT, padx=5)
+        ttk.Checkbutton(target, text="Включён", variable=self.network_enabled).pack(side=tk.RIGHT)
+        reserve = ttk.LabelFrame(frame, text="Оставить в источнике; дополнительно сохраняется минимум один воин", padding=4)
+        reserve.pack(fill=tk.X, pady=5)
+        for index, (kind, title) in enumerate(UNIT_NAMES.items()):
+            row, col = index // 2, (index % 2) * 2
+            ttk.Label(reserve, text=title).grid(row=row, column=col, sticky="w", padx=4)
+            ttk.Entry(reserve, textvariable=self.network_reserve[kind], width=6).grid(row=row, column=col + 1, padx=5, pady=2)
+        actions = ttk.Frame(footer); actions.pack(fill=tk.X, pady=5)
+        self.network_save_button = ttk.Button(actions, text="Сохранить / изменить", command=self._save_network)
+        self.network_save_button.pack(side=tk.LEFT)
+        self.network_pause_button = ttk.Button(actions, text="Пауза / включить", command=self._pause_network)
+        self.network_pause_button.pack(side=tk.LEFT, padx=6)
+        self.network_delete_button = ttk.Button(actions, text="Удалить", command=self._delete_network)
+        self.network_delete_button.pack(side=tk.LEFT)
+        self.network_cancel_orders = ttk.Button(footer, text="Отменить все текущие приказы (без возврата войск)",
+                                                 command=self._cancel_deliveries)
+        self.network_cancel_orders.pack(anchor="w", pady=4)
+
     def _show(self, tab):
         if getattr(self.app, "handoff_active", False):
             self.reset_context()
+            return
+        if tab == "network" and self.app.state.settings.rules_version < 2:
+            self.feedback.set("Постоянные маршруты отключены в классических правилах.")
             return
         self._ensure_window()
         self.notebook.select(self.tabs[tab])
@@ -348,10 +435,15 @@ class PanelController:
             return
         if self.window is None or not self.window.winfo_exists():
             return
+        yellow = self.app.state.settings.rules_version >= 2
+        self.notebook.tab(self.tabs["network"], state=tk.NORMAL if yellow else tk.DISABLED)
+        if not yellow and self.notebook.select() == str(self.tabs["network"]):
+            self.notebook.select(self.tabs["inspector"])
         selected = self.notebook.select()
         key = next((name for name, frame in self.tabs.items() if str(frame) == selected), "inspector")
         {"inspector": self._render_inspector, "economy": self._render_economy,
-         "owned": self._render_owned, "notifications": self._render_notifications}[key]()
+         "owned": self._render_owned, "notifications": self._render_notifications,
+         "network": self._render_network}[key]()
 
     def _can_act(self):
         return (not getattr(self.app, "handoff_active", False)
@@ -360,11 +452,135 @@ class PanelController:
                 and self.app.state.current_faction.controller == "human"
                 and not getattr(self.app, "game_over", False))
 
+    def show_network(self, source=None):
+        if source is not None:
+            self._network_source = tuple(source)
+            self.network_source_text.set(f"Источник: {_position(self._network_source)}")
+        self._show("network")
+
+    def _can_edit_network(self):
+        return (not getattr(self.app, "handoff_active", False) and not getattr(self.app, "saving_active", False)
+                and not getattr(self.app, "ai_busy", False) and not getattr(self.app, "game_over", False)
+                and self.viewer == self.app.actor and self.app.state.current_faction.controller == "human"
+                and self.app.state.settings.rules_version >= 2)
+
+    def _render_network(self):
+        if getattr(self.app, "handoff_active", False):
+            self.reset_context()
+            return
+        rows = self.cache.logistics(self.app.state, self.viewer)
+        self._network_rows = rows
+        pages = max(1, (len(rows) + self.PAGE_SIZE - 1) // self.PAGE_SIZE)
+        self._network_page = max(0, min(pages - 1, self._network_page))
+        self.network_tree.delete(*self.network_tree.get_children())
+        first = self._network_page * self.PAGE_SIZE
+        for index, row in enumerate(rows[first:first + self.PAGE_SIZE], first):
+            reserve = ", ".join(f"{UNIT_NAMES[kind]} {count}" for kind, count in row["reserve"].items() if count) or "Только гарнизон"
+            self.network_tree.insert("", tk.END, iid=str(index), values=(
+                _position(row["source"]), _position(row["target"]), reserve,
+                "Да" if row["enabled"] else "Пауза", row["reason"] or "Следующая фаза своего хода"))
+        self.network_text.set(f"Ваших маршрутов: {len(rows)} · страница {self._network_page + 1}/{pages}.")
+        can_edit = self._can_edit_network()
+        for button in (self.network_save_button, self.network_pause_button, self.network_delete_button,
+                       self.network_pick_button, self.network_cancel_orders):
+            button.state(["!disabled"] if can_edit else ["disabled"])
+
+    def _network_paging(self, delta):
+        self._network_page += delta
+        self._render_network()
+
+    def _select_network(self):
+        selected = self.network_tree.selection()
+        if not selected:
+            return
+        index = int(selected[0])
+        if index >= len(self._network_rows):
+            return
+        row = self._network_rows[index]
+        self._network_source = tuple(row["source"])
+        self.network_source_text.set(f"Источник: {_position(self._network_source)}")
+        self.network_target_row.set(str(row["target"][0] + 1))
+        self.network_target_col.set(str(row["target"][1] + 1))
+        self.network_enabled.set(row["enabled"])
+        for kind, variable in self.network_reserve.items():
+            variable.set(str(row["reserve"].get(kind, 0)))
+
+    def _network_from_selection(self):
+        cell = self.app.selected or self.cell
+        if cell is None:
+            self.feedback.set("Выберите свою клетку на карте или строку существующего маршрута.")
+            return
+        self._network_source = tuple(cell)
+        self.network_source_text.set(f"Источник: {_position(self._network_source)}")
+
+    def _network_reserve_values(self):
+        reserve = {}
+        for kind, variable in self.network_reserve.items():
+            value = variable.get().strip()
+            if not value.isdecimal():
+                raise ValueError("Резерв каждого типа должен быть целым неотрицательным числом.")
+            reserve[kind] = int(value)
+        return reserve
+
+    def _save_network(self):
+        if not self._can_edit_network() or self._network_source is None:
+            return
+        try:
+            target = int(self.network_target_row.get()) - 1, int(self.network_target_col.get()) - 1
+            reserve = self._network_reserve_values()
+        except ValueError as error:
+            self.feedback.set(str(error))
+            return
+        result = self.app.apply_logistics_action(Action("set_logistics", self.viewer,
+            source=self._network_source, target=target, options={"reserve": reserve, "enabled": self.network_enabled.get()}))
+        self.feedback.set(result.reason)
+        self._render_network()
+
+    def _pause_network(self):
+        if not self._can_edit_network() or self._network_source is None:
+            return
+        directive = self.app.state.logistics.get(self.viewer, {}).get(self._network_source)
+        if directive is None:
+            self.feedback.set("Сначала сохраните маршрут.")
+            return
+        result = self.app.apply_logistics_action(Action("pause_logistics", self.viewer,
+            source=self._network_source, options={"paused": bool(directive["enabled"])}))
+        self.feedback.set(result.reason)
+        self._render_network()
+
+    def _delete_network(self):
+        if not self._can_edit_network() or self._network_source is None:
+            return
+        result = self.app.apply_logistics_action(Action("cancel_logistics", self.viewer, source=self._network_source))
+        self.feedback.set(result.reason)
+        self._render_network()
+
+    def _pick_network_target(self):
+        if self._network_source is None or not self._can_edit_network():
+            return
+        if getattr(self.app, "paused", False):
+            self.feedback.set("На паузе задайте координаты цели в полях; для выбора на карте продолжите игру.")
+            return
+        try:
+            reserve = self._network_reserve_values()
+        except ValueError as error:
+            self.feedback.set(str(error))
+            return
+        self.app.choose_logistics_target(self._network_source, reserve)
+        self.window.withdraw()
+
+    def _cancel_deliveries(self):
+        if self._can_edit_network():
+            self.app.cancel_orders()
+            self.feedback.set("Текущие приказы отменены. Воины остаются там, куда уже дошли.")
+            self._render_network()
+
     def _render_inspector(self):
         if getattr(self.app, "handoff_active", False):
             self.reset_context()
             return
         yellow = self.app.state.settings.rules_version >= 2
+        self.notebook.tab(self.tabs["network"], state=tk.NORMAL if yellow else tk.DISABLED)
         for kind in ("build_fort", "build_barracks", "build_market", "shoot"):
             for widget in (self.buttons[kind], self.reason_labels[kind]):
                 widget.grid() if yellow else widget.grid_remove()
@@ -376,6 +592,8 @@ class PanelController:
             for widget in (self.recruit_frame, self.composition_frame, self.army_label):
                 widget.pack_forget()
         self.shot_mode_button.pack(side=tk.RIGHT, padx=6) if yellow else self.shot_mode_button.pack_forget()
+        self.network_button.pack(side=tk.LEFT, padx=8) if yellow else self.network_button.pack_forget()
+        self.build_mode_button.pack(anchor="w", pady=5) if yellow else self.build_mode_button.pack_forget()
         mixed = yellow and self.composition_mode.get()
         for radio in self._amount_radios:
             radio.state(["disabled"] if mixed else ["!disabled"])
@@ -393,6 +611,11 @@ class PanelController:
                 self.reasons[kind].set("Клетка не выбрана.")
             for button in (self.source_button, self.rally_button, self.cancel_rally_button):
                 button.state(["disabled"])
+            self.build_mode_button.state(["disabled"])
+            if self._can_act():
+                undo = self.app.rules.forecast(self.app.state, Action("undo_recruit", self.viewer))
+                self.buttons["undo_recruit"].state(["!disabled"] if undo.ok else ["disabled"])
+                self.reasons["undo_recruit"].set(f"Возврат: {undo.refund}" if undo.ok else undo.reason)
             return
         invalid_amount = ""
         try:
@@ -444,6 +667,17 @@ class PanelController:
                                     "\nСохранённые классические правила: снабжение и новые здания отключены.")
         self.army_text.set(army_description(report.army) if getattr(report, "army", ()) else
                            "Нет текущих сведений о составе и опыте." if power == "нет сведений" else "")
+        if getattr(report, "recruit_quote", None):
+            quote = report.recruit_quote
+            self.inspector_text.set(self.inspector_text.get() +
+                f"\nНаём: обычная цена {quote['base']}; скидка казармы {quote['discount']}; к оплате {quote['final']}.")
+        hire_upkeep = getattr(report.actions.get("recruit"), "upkeep_preview", None)
+        if hire_upkeep is not None and hire_upkeep["enabled"]:
+            self.inspector_text.set(self.inspector_text.get() +
+                f"\nПосле найма: следующий доход +{hire_upkeep['next_income']}; "
+                f"полевая армия {hire_upkeep['field']}, бесплатно {hire_upkeep['free']}; "
+                f"содержание {hire_upkeep['cost']}; баланс {hire_upkeep['gold_after']}; "
+                f"вынужденные потери {hire_upkeep['demobilize']}.")
         if getattr(report, "ruin", None):
             self.inspector_text.set(self.inspector_text.get() + "\nРуины: " +
                                     ("исследованы, награда получена." if report.ruin["used"] else "награда ещё доступна.") +
@@ -467,7 +701,8 @@ class PanelController:
                 enabled, reason = False, invalid_amount
             self.buttons[kind].state(["!disabled"] if enabled else ["disabled"])
             if enabled:
-                reason = f"Стоимость: {availability.cost}" if availability.cost else "Доступно."
+                reason = (f"Возврат: {availability.refund}" if kind == "undo_recruit" else
+                          f"Стоимость: {availability.cost}" if availability.cost else "Доступно.")
                 if availability.path:
                     reason += f" Шагов маршрута: {len(availability.path) - 1}."
             self.reasons[kind].set(reason)
@@ -484,6 +719,8 @@ class PanelController:
         self.buttons["spy"].configure(text=f"Разведать {cfg.spy_radius * 2 + 1}×{cfg.spy_radius * 2 + 1} ({cfg.spy_cost})")
         owned = report.owned_by_viewer and can_act
         self.source_button.state(["!disabled"] if owned else ["disabled"])
+        self.build_mode_button.state(["!disabled"] if owned else ["disabled"])
+        self.network_button.state(["!disabled"] if report.owned_by_viewer and self._can_edit_network() else ["disabled"])
         source = self.app.selected
         can_target = can_act and source is not None and view_for(self.app.state, self.viewer).owner[source[0]][source[1]] == self.viewer
         self.shot_mode_button.state(["!disabled"] if yellow and can_target else ["disabled"])
@@ -567,6 +804,15 @@ class PanelController:
             f"Полученный доход: {report.income_received}; награды: {report.rewards_received}\n"
             f"Другие изменения баланса: {report.adjustments}\n"
             f"Итого по журналу: {report.accounted_balance}")
+        if report.upkeep is not None and report.upkeep["enabled"]:
+            upkeep = report.upkeep
+            self.economy_text.set(self.economy_text.get() +
+                f"\n\nПрогноз содержания: все воины {upkeep['troops']}, полевая армия {upkeep['field']}.\n"
+                f"Бесплатный предел: {upkeep['free']} (базовый доход для льготы {upkeep['eligible_base']}).\n"
+                f"Содержание: {upkeep['cost']}; после возможных потерь: {upkeep['final_cost']}.\n"
+                f"Вынужденная демобилизация: {upkeep['demobilize']}. Баланс: {upkeep['gold_after']}.")
+        self.economy_text.set(self.economy_text.get() +
+                             f"\nВозвраты найма: {report.refunds_received}; чистые расходы: {report.net_spent}.")
 
     def _render_owned(self):
         if getattr(self.app, "handoff_active", False):
@@ -619,6 +865,11 @@ class PanelController:
         self._render_inspector()
 
     def _act(self, kind):
+        if kind == "undo_recruit":
+            if self._can_act():
+                self.app.undo_hire()
+                self.refresh()
+            return
         if self.cell is None or not self._can_act():
             return
         try:
@@ -647,6 +898,15 @@ class PanelController:
     def _begin_shot(self):
         if self._can_act() and callable(getattr(self.app, "begin_shot_mode", None)):
             self.app.begin_shot_mode()
+
+    def _begin_build(self):
+        if self.cell is None or not self._can_act():
+            return
+        view = view_for(self.app.state, self.viewer)
+        if not view.is_visible(self.cell) or view.owner[self.cell[0]][self.cell[1]] != self.viewer:
+            return
+        self.app.select_source(self.cell)
+        self.app.begin_build_mode()
 
     def _choose_rally(self):
         if self.cell is not None and self._can_act():

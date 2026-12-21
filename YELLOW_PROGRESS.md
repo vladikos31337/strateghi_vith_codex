@@ -6,12 +6,12 @@ Git:main,origin vladikos31337/strateghi_vith_codex,ea18e62bb70f779c3797fa72aa93d
 ЭкспортдляOLDсравнения:.local/yellow_baseline_ea18(неоткатрабочейкопии,непубликуется).
 Сохраненияsaves/неизменять/непубликовать. Важныеисторическиелогина18/19непереписывать.
 
-Текущий этап:5 завершён, подготовлен переход к6.
-Этап4 закреплёнed30dd7; stage5 прошёл backend, actualTk и прежние strictperfcases.
-Блокеры150/1000 устранены без измененияпорогов/fixtures, exactcohorts сохранены.
-Следующий шаг:commit5→GO6 содержание/постоянные маршруты/клавиши/отмена найма.
-ИИпокаиграетстарымиприоритетами; полноценнаяжёлтаяинтеграция запланировананаэтап7.
-Все15пунктов в целом пока НЕ завершены.
+Текущий этап:6 завершён, подготовлен переход к7.
+Stage5закреплёнca209b9; stage6 прошёл functional/schema/actualTk/strictperfgates.
+Следующий шаг:commit6→GO7 полноценная интеграция ИИ со всем жёлтым набором,
+затемфинальныесценарныепрогоны/измерения/документация/публикация.
+Все15механик реализованы в правилах/UI/save, но основной критерий поведения
+ИИ на жёлтых правилах и общий финальный прогон пока НЕ завершены.
 
 | ID | Этап | Задача | Состояние | Реализация | Проверка |
 |---|---|---|---|---|---|
@@ -29,10 +29,10 @@ Git:main,origin vladikos31337/strateghi_vith_codex,ea18e62bb70f779c3797fa72aa93d
 | 44 | 5 | Лучники4/артиллерия8/shots | проверено на этапе5; интеграция ИИ на этапе7 | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
 | 47 | 5 | XP/veteran3marks/10% | проверено на этапе5; интеграция ИИ на этапе7 | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
 | 49 | 5 | Триточныхфланга25% | проверено на этапе5; интеграция ИИ на этапе7 | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
-| 54 | 6 | Содержание/дефицит | не начато | — | ожидается |
-| 64 | 6 | Бесплатнаяпостояннаялогистика | не начато | — | ожидается |
-| 28 | 6 | Контекстныеклавиши | не начато | — | ожидается |
-| 29 | 6 | Точнаяотменанеприменённогонайма | не начато | — | ожидается |
+| 54 | 6 | Содержание/дефицит | проверено на этапе6; итоговая интеграция ИИ на этапе7 | strategy/settings.py,model.py,economy.py,rules.py,orders.py,reports.py,persistence.py,ui.py,panels.py | Logistics20+Upkeep10+stream7/37PASS; actualGUI44+reports18+old5/strict PASS; см. gate6 |
+| 64 | 6 | Бесплатнаяпостояннаялогистика | проверено на этапе6; итоговая интеграция ИИ на этапе7 | strategy/settings.py,model.py,economy.py,rules.py,orders.py,reports.py,persistence.py,ui.py,panels.py | Logistics20+Upkeep10+stream7/37PASS; actualGUI44+reports18+old5/strict PASS; см. gate6 |
+| 28 | 6 | Контекстныеклавиши | проверено на этапе6; итоговая интеграция ИИ на этапе7 | strategy/settings.py,model.py,economy.py,rules.py,orders.py,reports.py,persistence.py,ui.py,panels.py | Logistics20+Upkeep10+stream7/37PASS; actualGUI44+reports18+old5/strict PASS; см. gate6 |
+| 29 | 6 | Точнаяотменанеприменённогонайма | проверено на этапе6; итоговая интеграция ИИ на этапе7 | strategy/settings.py,model.py,economy.py,rules.py,orders.py,reports.py,persistence.py,ui.py,panels.py | Logistics20+Upkeep10+stream7/37PASS; actualGUI44+reports18+old5/strict PASS; см. gate6 |
 
 ## Последовательность
 
@@ -307,3 +307,71 @@ callbackexceptions0/shutdownqueue0/ownwindows-workers0.
 Headless1000cProfile25.442→9.548s/calls34.35M→11.64M, prepare3.056→0.796s,
 select_troops15.674→0.664s; profilingtimesнеявляютсяGUIFPS.
 ContractsARMIES/COMBAT отражаютреализацию, LOGISTICS покаТОЛЬКОproposal6.
+
+## Этап6 — production GO
+
+ca209b9 stage5commit, previoused30dd7/07a79a2/70c5901сохранены, pushбудетнафинале.
+model_checks:centralsettings/econupkeepquote+settlement/modelphaseledger/
+persistence/intel/ownlogisticsAIprojection+freshcontextinit.
+render_checks:Rulesbeginorchestration/undoHire+receipts+dependencyguards,
+Ordersnetworkdirectives/INITIALdispatch+issuecursor, reports/refundledger,
+NEWconfigurationupkeepTrue. ui_checks:Controls/Entryundo/privateclear,
+UIupkeepforecast/logisticsmapcontrols/undoHire/reasons/closedprefixresume+actualTk.
+Root:orchestration/docs/review/Git. FullAIyellowbehavior7ещёненачат.
+ОбязательныйTODOsettings: cavalry_fort_penalty отдельныйfinite0..1guard,
+общий0..10bonusboundнеподходит. Default.25valid, task6должензакрытьcustom2reject.
+Undo dependent_garrison: hirefreshguardenablesOLDmove/reserve/flanksupport,
+позднеевозвращениеOLDилиcancelrouteнеразрешаетrefund. Viewpreviewнеблокирует.
+Entryundo historyобязательночиститьприhandoff/reset/load, иначеCtrlZвернёт
+предыдущиеprivatecompositionnumbersпослесбросаполя0.
+
+### Этап6 — текущие реальные проверки, GUI ещё ожидается
+
+Rootnumeric3quote +cavalrypenalty2reject PASS. RootFULLRulesbegin12×12:
+10connectedowncells(5mine+5plain),troops200,gold0; incomingincome20/BASE20,
+Free50/quoted28/demob40/paid20→troops160,gold0,min1each. dumps/load+
+resumecomplete не меняютtroops/gold/events/RNG PASS.
+RenderactualStage6 independent17/17PASS0.443s (initial150.365s): exactpaidundo
+послеbarracks/failedaction, refundledger/saveonce, dependentgarrison/moveOLDreturn/
+reserveCancel/flankguard, cleanup; prePillageTickBASE17→demob61/paid17/nextcost16;
+prefixloadinert/resumeonce; INITIALcrossA8B4C2 sends5+3→3/6/5 thennextturn3/1/10;
+mixedreserveflags/IDs, partialissuecursorTOTALissued2,cycle/pause/edit/delete/block,
+cachepathnoBFSonarmychange,R1noUpkeep/NEWfirst6noIncome.
+Combinedheadless233found225PASS8GUIskip21.326s (перекрывающиесянаборы).
+Corruptprefix missingworldreceipt/fakeinitiallegacyprefix →SaveError исправлено;
+pureincomequoteondirtysupply/capitalне меняетsource. Financialevent_index proofs
+позволяютпродолжитьоплаченнуюreceiptbeforemarkбезповторногоденежногособытия.
+UIEntryhistoryactualWin32Tk: nativeentryeditundoотсутствует; ownHWND WM_CHARA/B
++physicalCtrlZrestoretextPASS, destroyedEntryнеunsetoriginalStringVar,
+privacyclearhistoryне возвращаетстарыеvalues. ОбщийGUI6/strictperfещёНЕпройден.
+Policy: pausednetworkmetadataeditowncurrenthumanonly, noIO/handoff/AI;
+futurephasechanges, in-flightpacket отдельныйordinaryorderwithcancel.
+Readyrevealonly, alreadyqueuedroute startsseparate guardedafter (неinsideReady).
+
+## Этап6 — завершён
+
+Последняяfreshprocessпроверка:20logistics+10upkeep_model+7stream=37/37PASS1.263s;
+предыдущийcombined242found234PASS8GUIskip18.516s (перекрывающиесянаборы).
+ВСЕ10phaseprefix0..9save/loadINERT→resume ==uninterrupted authority/events/RNG/stats.
+FreshAUTOorders имеютownbudget50000(неlegacy0), pause/loadнепополняетбюджет;
+последнийpillageincome0/BASE0/free10/demob180, marketcash40/free50/pay28/g12;
+OWNonlydirectives/receipt/provenance, invalidphasefinancialproofreject.
+ForgedlastHire retarget oldvet/earlierunused →SaveError BEFOREinstall, runtimeXP0/
+provenance/readinesschecks; actualevent.recruit_id связываетименноновыйlot,
+ценаrefundзафиксированаисторически. Нормальныеbarracks/save/refundoncePASS.
+NetworkBFS cache onlyOWN_path_version+bulkepoch/source/target, not foreigncapture,
+pillage/build/army/camerametadata/reserve/pause. Векторыloadedcoords нормализованы.
+TechnicalfixturelegacyAdapter:neutralpower был>0, теперь0 приТЕХЖЕRNGdraws и
+остальныхpositions/powers/сильныхconservationassertions;3seedPASS2.124s.
+
+ActualGUI6:44/44consumer/renderPASS42.874s (6controls,14menu,6world,8armies,10render),
+Reports18/18PASS3.469s (7actualTkPanel); oldGUI5/5PASS9.298s (3sizepanzoom,
+WASDfocus/F11resize/deephotseat/nohoverrebuild). SAMEstrict1502.641s/maxgap0.407<0.5;
+SAME1000routes8.406s/maxgap0.172<0.7/unchanged15sdeadline, batch15.497s.
+Physical-own-HWND WM_CHAR/textCtrlZ/SpaceEntry, focusedENDbuttonSpaceNOEND,
+CtrlEnterONCE/CtrlS/Opositive+typingblocked, Esccontext/full/pause/curtain,
+exactrefund/dependentguard/reserveCancel, pausednetwork/initialsnapshot/inflightcancel,
+prefixcandidateResumeBEFOREReady проверены. Readyне меняетphase/queue/income.
+callbackexceptions0/shutdownqueue0/ownwindows-workers0; ничего проphysicalmouse/
+touchpad/DPI/audio/otherOS этими checksнеутверждается.
+Stage7productionещёневыдан, ждётcommit6.

@@ -1,4 +1,7 @@
-# Stage 6 proposal — production has not started
+# Stage 6 turn finances and permanent logistics
+
+Backend implements this contract. The UI gate and full-party balance runs are
+separate checks; initial coefficients do not claim measured party balance.
 
 Ownership: model agent owns settings/economy/upkeep/turn-phase data helpers and
 fresh AI context initialization. Rules agent owns exact hire undo receipts,
@@ -18,7 +21,7 @@ Eligible BASE is supplied+not-pillaged income BEFORE markets and BEFORE the
 incoming pillage tick. Rules captures the same BASE article used for cash income;
 remaining1→0 cannot retroactively enlarge the allowance for that zero-income turn.
 
-Proposed public model helpers:
+Public model helpers:
 - forecast_upkeep(state,actor,*,gold=None,eligible_base=None,troops_delta=0):
   pure numeric quote/current exact loss preview, no wallet/identity/RNG mutation.
 - settle_upkeep(state,actor,*,eligible_base=None): current-turn token protected,
@@ -31,7 +34,7 @@ Proposed public model helpers:
   once per global token, BEFORE permanent route dispatch. If the current token's
   context already exists, preserve every spent/remaining work unit and queue.
 
-Proposed state.turn_phases[actor] stores a validated plain current/last token record:
+state.turn_phases[actor] stores a validated plain current/last token record:
 version1, actor, turn_number, completed (ordered prefix), receipts, dispatch data.
 Phase order: world(attrition/supply), income, upkeep, reconcile, readiness,
 ai_budget, dispatch_prepared, dispatch_issued, complete.
@@ -64,7 +67,7 @@ The actor may cancel its own old directive even after losing its source.
 Rules/Orders proposed APIs (final names owned by that agent): set/cancel directive,
 prepare_logistics(state,actor), issue_prepared_logistics(state,actor).
 
-Planned concrete interfaces (not implemented at this proposal stage):
+Concrete interfaces:
 - Action("undo_recruit", actor), with no source/target/amount; Rules.forecast
   returns actual refund and exact newborn selection, Rules.apply removes it once.
 - Action("set_logistics",actor,source,target,options={"reserve":{type:count}}).
@@ -82,6 +85,11 @@ Planned concrete interfaces (not implemented at this proposal stage):
   creates common fixed exact orders, updates persisted cursor, never moves them.
   Repeated/resumed issuance skips already issued entries. Existing manual/group/
   rally queues share this same engine/reservation allocator.
+- Rules.end_turn(state,max_begin_phases=None) advances once and prepares the
+  incoming actor atomically by default. A phase limit is only a controlled
+  checkpoint boundary. Rules.resume_begin_turn(state,max_phases=None) explicitly
+  completes remaining phases without advancing, paying/resetting a completed
+  phase, or repeating recorded financial events.
 
 Preparation sorts by stable directive ID and snapshots ALL initial source armies
 and physical free ranges BEFORE issuing ANY order or moving ANY warrior.

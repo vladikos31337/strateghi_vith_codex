@@ -199,6 +199,7 @@ class NewGameDialog:
         self.map_tab.columnconfigure(1, weight=1)
 
     def _rules(self):
+        settings = self.config.settings()
         ttk.Checkbutton(self.rules, text="Туман войны", variable=self._variable(
             "fog_enabled", self.config.fog_enabled, tk.BooleanVar)).pack(anchor="w", pady=12)
         ttk.Label(self.rules, text="Снабжение включено: собственный проходимый путь от текущей столицы.\n"
@@ -214,6 +215,18 @@ class NewGameDialog:
                                                 tk.BooleanVar)).pack(anchor="w", pady=8)
         ttk.Label(self.rules, text="Настройки применяются к новой партии. Загруженные старые правила сохраняются\n"
                   "до конца той партии; новая игра использует текущие правила.", wraplength=740,
+                  justify=tk.LEFT).pack(anchor="w", pady=8)
+        ttk.Label(self.rules, text=(
+            "Пехота нанимается в любой своей клетке; конница, лучники и полевая артиллерия — в казарме.\n"
+            f"Лучники стреляют на {settings.archer_range}, артиллерия — на {settings.artillery_range} клетки по прямоугольной сетке. "
+            "Нужны видимый противник и разведанная линия огня без гор. Выстрел не захватывает клетку.\n"
+            "Один выстрел на каждого участвующего стрелка за собственный ход; перемещение его не восстанавливает.\n"
+            f"Первый подходящий натиск конницы: +{settings.cavalry_charge_bonus * 100:g}% к её вкладу. "
+            f"Против форта натиска нет, вклад атаки конницы −{settings.cavalry_fort_penalty * 100:g}%.\n"
+            f"Выжившие участники реального боя получают опыт; при {settings.veteran_xp} они ветераны "
+            f"(+{settings.veteran_bonus * 100:g}% к собственному вкладу). Без потерь опыта нет.\n"
+            f"Три свободных ортогональных направления атаки дают фланг +{settings.flank_bonus * 100:g}%. "
+            "Гарнизон и чужие резервы не считаются свободной поддержкой."), wraplength=740,
                   justify=tk.LEFT).pack(anchor="w", pady=8)
 
     def _mode_changed(self):

@@ -6,11 +6,12 @@ Git:main,origin vladikos31337/strateghi_vith_codex,ea18e62bb70f779c3797fa72aa93d
 ЭкспортдляOLDсравнения:.local/yellow_baseline_ea18(неоткатрабочейкопии,непубликуется).
 Сохраненияsaves/неизменять/непубликовать. Важныеисторическиелогина18/19непереписывать.
 
-Текущий этап:4 завершён, подготовлен переход к5.
-Этапы1–3 закреплены70c5901/07a79a2; этап4 прошёл backend и actualTk.
-Следующий шаг:коммит4→GO5 compactarmy/cohorts/sharedcombat→UI/save→регрессии.
-Все15пунктов в целом пока НЕ завершены: классы, опыт, окружение, содержание,
-логистика, отмена найма и новые клавиши ещё требуют реализации.
+Текущий этап:5 завершён, подготовлен переход к6.
+Этап4 закреплёнed30dd7; stage5 прошёл backend, actualTk и прежние strictperfcases.
+Блокеры150/1000 устранены без измененияпорогов/fixtures, exactcohorts сохранены.
+Следующий шаг:commit5→GO6 содержание/постоянные маршруты/клавиши/отмена найма.
+ИИпокаиграетстарымиприоритетами; полноценнаяжёлтаяинтеграция запланировананаэтап7.
+Все15пунктов в целом пока НЕ завершены.
 
 | ID | Этап | Задача | Состояние | Реализация | Проверка |
 |---|---|---|---|---|---|
@@ -22,12 +23,12 @@ Git:main,origin vladikos31337/strateghi_vith_codex,ea18e62bb70f779c3797fa72aa93d
 | 15 | 4 | Реки/проходимыепереправы | проверено на этапе4; сквозные проверки после5–7 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
 | 53 | 4 | Столица/снабжение/изоляция/attritionOFF | проверено на этапе4; сквозные проверки после5–7 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
 | 59 | 4 | Форт8/def25% | проверено на этапе4; сквозные проверки после5–7 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
-| 60 | 4 | Казарма8/discount1 | реализовано; классы найма проверяются на этапе5 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
+| 60 | 4 | Казарма8/discount1 | проверено на этапе5; интеграция ИИ на этапе7 | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
 | 62 | 4 | Рынок10/baseincome×2once | проверено на этапе4; сквозные проверки после5–7 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
-| 43 | 5 | Кавалерия4/натиск | не начато | — | ожидается |
-| 44 | 5 | Лучники4/артиллерия8/shots | не начато | — | ожидается |
-| 47 | 5 | XP/veteran3marks/10% | не начато | — | ожидается |
-| 49 | 5 | Триточныхфланга25% | не начато | — | ожидается |
+| 43 | 5 | Кавалерия4/натиск | проверено на этапе5; интеграция ИИ на этапе7 | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
+| 44 | 5 | Лучники4/артиллерия8/shots | проверено на этапе5; интеграция ИИ на этапе7 | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
+| 47 | 5 | XP/veteran3marks/10% | проверено на этапе5; интеграция ИИ на этапе7 | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
+| 49 | 5 | Триточныхфланга25% | проверено на этапе5; интеграция ИИ на этапе7 | strategy/armies.py,model.py,settings.py,rules.py,orders.py,intel.py,persistence.py,reports.py,ui.py | Combat16 + Armies14 + actualTk8 + strict150/1000 PASS; см. gate5 |
 | 54 | 6 | Содержание/дефицит | не начато | — | ожидается |
 | 64 | 6 | Бесплатнаяпостояннаялогистика | не начато | — | ожидается |
 | 28 | 6 | Контекстныеклавиши | не начато | — | ожидается |
@@ -212,3 +213,97 @@ hiddenbuilding/foreignsupply/capitalнеутекают; old1hide→freshNEW2;
 3sizesoverview/cache/nohoverrebuild. callbackexceptions0/shutdownqueue0/ownworkers0.
 Oldrenderpool≤1408,Canvas≤4231. Physicalmouse/touchpad/DPI/multimonitorsнепроверены.
 Stage5contractsARMIES/COMBAT — только согласованный план, неimplementedproduction.
+
+## Этап5 — production GO
+
+ed30dd7 stage4commit. UI reports18/18PASS2.762s дополнительно (7actualTkPanel).
+model_checks:armies/settings/model/intel/persistence/AIprojection+serialization+signature.
+render_checks:Rules/reports/orders/exactreservations+combat/route regressions.
+ui_checks:cohort/hire/composition/ranged/forecast/highlight+actualTk.
+Root:оркестрация,документы,review/Git. Upkeep/logistics/hotkeys/undo ещёнеbegin.
+
+### Предварительные риски следующих этапов (не реализация)
+
+- Cohortselection default должен отправлять опытных/полезных, а не постоянно
+  оставлятьлучшийотрядгарнизоном; casualty/demoborder отдельныйlowXP/type/typedlot.
+- Stage6 beginlogistics создаётactiveorders ДО первогоAIcontext. Нынешний
+  ai_turn._context считаетлюбыеactiveordersбезledger legacybudgetunknown0.
+  Новыйbeginphase-token/contextinit долженотличатьсовременныеавтопоставки
+  отдействительностаройочередибезисторическогоworkmeter. Иначеbotпропуститплан.
+- Income/upkeepevents должнысохранятьреальныеgrossincome ирасход отдельно,
+  ledgerневыдаётnetdeltaзаincome. Refundhire отражатьвозвратом, нефиктивнойнаградой.
+- Всеавтологистическиеотправки выбираютIDrangesизINITIALsnapshot; прибытие
+  впромежуток/sourceдругогомаршрутa нерасходуетсяповторновтойжефазе.
+
+### Этап5 — review в процессе
+
+Rootнезависимо проверил supercovergeometry:1681направление (reverse-set,
+bounds,unique,start/end)+cornerwitness(3,3)→(4,4) PASS,безGUI.
+Найденныеприreviewриски исправляютсядоgate:
+- add_troops O(allworldgroups) perhire заменёнlot→cell/rangeindex;
+- replace_traits сравниваетcoverageunion, неслучайнуюсегментацию послеXPmerge;
+- shootvisibilityguard долженпредшествоватьскрытомуterrain/ownerread;
+- собственныеиVISIBLEчужиесоставы идутвmeaningfulsignatureбезIDmetadata;
+- oldRule1pureinf иfixedN A8/B4/C2→A3/B4/C7 остаютсяобязательнымиgate.
+РучныечисловыесвидетелиотправленыRulesowner:3archermeleevsInf1→1survivor;
+Arch1+Arty1firevsforestfort→1loss;10vetInf+flankvs6vetInf forestfort→14/10,
+3attackersurvivors. Этоожиданиядляпроверок,неутверждениечтоproductionужеPASS.
+
+### Этап5 — реальные результаты и найденный блокер
+
+Backendmodel132/132PASS16.97s; rendercombined203found196PASS7GUIskip19.745s.
+Latestcombat16/16PASS; armymodel14+Orders28+Combat16+Stream7=65/65PASS1.286s.
+Rootindependentnumeric5/5PASS (sumrounding/vet+forest+fort+flank/charge),
+actualmixed5route A8B4C2→3/4/7 сmiddlecheckpointindex1 иfullphysicaltraitsPASS.
+Root нашёлvalidJSON list-coordinate alias→rendererunhashablelist. Candidate-only
+normalization orders.source/target/path/lotids иgroups.cells исправлена;
+headless17PASS1GUIskip0.354s; actualTkalias1/1PASS0.223s. NoWorldAction/loadpay.
+ZeroLossapply0/helperneutral исправлен безослабленияemptygameactionguard;
+malformedselection42неcrash. FrozenSelectionMappingProxyrecursivecopychecked.
+ActualTknew7/7PASS5.078s; oldRender10+World6+Menu14=30/30PASS29.126s;
+callbackexceptions/shutdownqueues/ownworkers0.
+
+СтарыйstrictGUIbatch намеренно выявил ПРОИЗВОДИТЕЛЬНОСТЬ:
+150planningmaxheartbeat1.406s при лимите0.5s, test_neiroset_gui.py:1578;
+1000routes(source2001→throughoneintermediate→destination) timed_out при15000ms,
+стр1069/1076. Первое сообщениеagent8sбылоошибкойотчёта, исходникНЕменялся.
+Третьяпроверкаactionsafterpanzoom3sizesPASS; batch28.741s. Exactelapsedfailedroute
+непечатался, assertпредшествуетprint. ЭтоНЕзасчитыватьпройденным.
+model_checks профилирует150snapshot/signature/simulation/endturnreadinessbeforeyield;
+render_checks послеCPUrelease профилирует1000reserved_refs/Orders hotpath.
+UIзапускиостановленыдлячистыхtimings. Stage6productionНЕначат, толькоLOGISTICScontract.
+
+### Этап5 — профиль и исправление150, ещё ждёт strictGUI
+
+Beforeheadlessprofile: end_turn493.7ms,controller_context345.1ms,
+start_planning124.0ms; firstnext(cProfile)1051.5ms; внутри_simulation1040ms:
+recursive_thaw376ms,3economyrefresh426ms, scalar_migration172ms.
+Actualprofiles artifacts/yellow/profile_armies_stage5_before.json и_after.json.
+After: end_turn15.6ms,controller0.019ms,start0.010ms,firstnext0.006ms;
+fullplan452slices/1.551s/maxslice343.9ms,6usefulcommands/work50kcharged50k,
+acceptedTrue. Fastskipreadyreset/singleeconomybind/flatcopyknownsegments/
+cooperativeclone+lazycontroller/signature. Prepcoarsework≈54, непо1наworldcell.
+SemanticAIturn/repro/armies32/32PASS0.809s. ЭтоНЕGUIheartbeatclaim.
+UIполучилчистоеCPUокнототже150strict;renderlightedits1000hotpathпараллельнобезheavy.
+1000BEFOREheadlesscProfile execution2000moves25.442s,34.35M calls,
+select_troops15.674s/reserved_refs7.955/_subtract4.693/reserved_troops3.577/
+reconcile4.843/authorized_order1.141. Prepare1000orders3.056s внеGUItimer.
+ВсеэтоПОДпрофилировщиком,невыдаватьзаGUIвремя/финальныйresult.
+
+## Этап5 — завершён
+
+Содержательныечисловые/physicalID/XP/readiness/barracks/charge/flank/shot/
+unknownline/hiddenhire/readonlyforecast/oldRule1/serializedpendingcasespassed.
+Aliasorders/groupscandidate-нормализацияподтвержденареальнымTk1/1PASS0.223s.
+Model14/Orders28/Combat16/Stream7 gate65/65PASS1.286s; большойbackend132/13216.97s;
+rendercombined203found196PASS7GUIпропусков19.745s (перекрывающиесянаборы,несуммировать).
+Currentcombatcasesдополнялись,16/16PASS; OLDrepropinnedRULE1 явно,5/5PASS0.116s.
+НовыеactualTk8functionalcasesPASS, oldRender10+World6+Menu14=30/30PASS29.126s,
+Reports18/18PASS2.978s втомчисле7actualTkPanel.
+SAME strict150 AFTER:2.610s/work50000/maxTkheartbeatgap0.375<0.5;
+SAME strict1000 AFTER:8.047s/maxgap0.157<0.7/unchanged15sdeadline;
+final1001/1/1001 conserved. Ниwaitthreshold,ниfixtureнеослабленынеизменены.
+callbackexceptions0/shutdownqueue0/ownwindows-workers0.
+Headless1000cProfile25.442→9.548s/calls34.35M→11.64M, prepare3.056→0.796s,
+select_troops15.674→0.664s; profilingtimesнеявляютсяGUIFPS.
+ContractsARMIES/COMBAT отражаютреализацию, LOGISTICS покаТОЛЬКОproposal6.

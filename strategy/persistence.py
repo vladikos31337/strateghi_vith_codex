@@ -357,6 +357,16 @@ def _decode_document(document):
         if any(board.terrain[r][c] != MINE for r, c in values):
             _fail("Стартовый ресурс не является шахтой.")
         board.resource_guarantees[who] = values
+    if "armies" in board_data:
+        from .armies import validate_armies, segment
+        board.armies = _unpack(board_data["armies"])
+        board.next_lot_ids = _unpack(board_data.get("next_lot_ids"))
+        try:
+            validate_armies(board)
+            board.armies = {tuple(cell): [segment(item) for item in groups]
+                            for cell, groups in board.armies.items()}
+        except (TypeError, ValueError, KeyError) as error:
+            raise SaveError(f"Некорректный состав армии: {error}") from error
     board.rebuild_statistics()
     board.dirty_cells.clear()
     rng = _mapping(document.get("rng"), "rng")
@@ -412,6 +422,16 @@ def _decode_document(document):
         if not isinstance(value, factory):
             _fail(f"Неправильный тип раздела {name}.")
         setattr(state, name, value)
+    from .orders import normalize_loaded_order_extensions
+    normalize_loaded_order_extensions(state)
+    if "armies" not in board_data:
+        from . import orders as order_module
+        migrate = getattr(order_module, "migrate_order_extensions", None)
+        if migrate is not None:
+            try:
+                migrate(state)
+            except (TypeError, ValueError, KeyError) as error:
+                raise SaveError(f"Не удалось восстановить старые резервы: {error}") from error
     try:
         state.validate_extensions()
     except (TypeError, ValueError, KeyError) as error:
@@ -433,6 +453,7 @@ def _serialize_game(state, presentation=None):
         "board": {
             "size": board.size, "faction_ids": list(board.faction_ids),
             "owner": board.owner, "power": board.power, "terrain": board.terrain,
+            "armies": _pack(board.armies), "next_lot_ids": _pack(board.next_lot_ids),
             "starts": [{"faction": who, "cell": cell} for who, cell in board.starts.items()],
             "towers": sorted(board.towers), "world_revision": board.world_revision,
             "repaired_mountains": board.repaired_mountains,
@@ -646,6 +667,10 @@ def snapshot_for_save(state):
     board.starts, board.start_cells = dict(original.starts), dict(original.start_cells)
     board.resource_guarantees = dict(original.resource_guarantees)
     board.generated_ruins = _snapshot_plain(original.generated_ruins)
+    board.armies = _snapshot_plain(original.armies)
+    board.next_lot_ids = dict(original.next_lot_ids)
+    from .armies import rebuild_index
+    rebuild_index(board)
     board._intel_deltas = []
     board.rng = random.Random()
     board.rng.setstate(original.rng.getstate())

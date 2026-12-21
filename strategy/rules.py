@@ -44,6 +44,20 @@ class CombatForecast:
     defense_multiplier_numerator: int = 1
     defense_multiplier_denominator: int = 1
     defense_notes: tuple[str, ...] = ()
+    effective_attack: int | None = None
+    raw_attack_numerator: int = 0
+    raw_attack_denominator: int = 1
+    raw_defense_numerator: int = 0
+    raw_defense_denominator: int = 1
+    attacker_selection: tuple = ()
+    defender_selection: tuple = ()
+    attacker_survivors: tuple = ()
+    defender_survivors: tuple = ()
+    attacker_lost: tuple = ()
+    defender_lost: tuple = ()
+    support: tuple = ()
+    flank_percent: float = 0
+    attack_notes: tuple[str, ...] = ()
 
     @property
     def target_remaining(self) -> int:
@@ -51,7 +65,7 @@ class CombatForecast:
 
     @property
     def attack_power(self) -> int:
-        return self.committed
+        return self.committed if self.effective_attack is None else self.effective_attack
 
     @property
     def defense_power(self) -> int:
@@ -59,7 +73,12 @@ class CombatForecast:
 
     @property
     def unit_type(self) -> str:
-        return "infantry"
+        kinds = {item["type"] for item in self.attacker_selection}
+        return next(iter(kinds)) if len(kinds) == 1 else "mixed" if kinds else "infantry"
+
+    @property
+    def support_cells(self):
+        return tuple(cell for cell, _ in self.support)
 
     @property
     def defense_percent(self) -> float:
@@ -158,6 +177,210 @@ def capture_price(settings, terrain):
     return settings.capture_cost * multiplier
 
 
+def recruit_price(settings, terrain_building, unit_type="infantry"):
+    price = settings.recruit_cost if unit_type == "infantry" else getattr(settings, unit_type + "_cost")
+    return max(1, price - (1 if terrain_building == "barracks" and settings.rules_version >= 2 else 0))
+
+
+def supercover_line(source, target):
+    """Integer center-to-center supercover, including both corner-touch cells."""
+    y, x = source
+    dy, dx = target[0] - y, target[1] - x
+    ny, nx, iy, ix = abs(dy), abs(dx), 0, 0
+    sy, sx = (1 if dy > 0 else -1), (1 if dx > 0 else -1)
+    result = [tuple(source)]
+    while ix < nx or iy < ny:
+        decision = (1 + 2 * ix) * ny - (1 + 2 * iy) * nx
+        if decision == 0:
+            for cell in ((y, x + sx), (y + sy, x)):
+                if cell not in result:
+                    result.append(cell)
+            x, y, ix, iy = x + sx, y + sy, ix + 1, iy + 1
+        elif decision < 0:
+            x, ix = x + sx, ix + 1
+        else:
+            y, iy = y + sy, iy + 1
+        if (y, x) not in result:
+            result.append((y, x))
+    return tuple(result)
+
+
+def line_of_fire(state, actor, source, target):
+    from .intel import UNKNOWN, action_view
+    view = action_view(state, actor)
+    cells = supercover_line(source, target)
+    middle = tuple(cell for cell in cells if cell not in (tuple(source), tuple(target)))
+    # All knowledge is checked before any intermediate terrain is consulted.
+    if any(view.status(cell) == UNKNOWN for cell in middle):
+        return cells, False, "Нет данных о линии огня."
+    if any(view.terrain[r][c] == MOUNTAIN for r, c in middle):
+        return cells, True, "Горы перекрывают линию огня."
+    return cells, True, ""
+
+
+def _count(segments):
+    return sum(item["count"] for item in segments)
+
+
+def _ceil(value):
+    return (value.numerator + value.denominator - 1) // value.denominator
+
+
+def _veteran(settings, item):
+    return (Fraction(1) + Fraction(str(getattr(settings, "veteran_bonus", .1)))) \
+        if item["xp"] >= getattr(settings, "veteran_xp", 3) else Fraction(1)
+
+
+def _percent(value):
+    return f"{float(Fraction(str(value)) * 100):g}"
+
+
+def _attack_unit_strength(settings, item, building):
+    value = Fraction(*defaults.MELEE_WEIGHTS[item["type"]]) * _veteran(settings, item)
+    if item["type"] == "cavalry":
+        value *= (1 - Fraction(str(settings.cavalry_fort_penalty)) if building == "fort" else
+                  1 + Fraction(str(settings.cavalry_charge_bonus)) if not item["charge_used"] else 1)
+    return value
+
+
+def _automatic_melee_selection(state, actor, source, target, amount, excluded=None):
+    """Best known contribution, using only own groups and permitted target data."""
+    from .armies import select_troops, selection_key
+    from .intel import action_view
+    free = select_troops(state, actor, source, leave_garrison=False, exclude_order_id=excluded)
+    available = _count(free) - state.settings.min_garrison
+    needed = available if amount is None else amount
+    if type(needed) is not int or not 1 <= needed <= available:
+        raise ValueError("Нужно оставить гарнизон1 и чужие резервы.")
+    building = (getattr(action_view(state, actor), "buildings", None) or {}).get(target)
+    result = []
+    for item in sorted(free, key=lambda group: (-_attack_unit_strength(state.settings, group, building), selection_key(group))):
+        take = min(needed, item["count"])
+        if take:
+            result.append({**item, "count": take})
+            needed -= take
+        if not needed:
+            break
+    return tuple(result)
+
+
+def calculate_mixed_combat(settings, attacker_before, attackers, defenders, *, terrain,
+                           building=None, support=()):
+    """Pure compact-cohort forecast; actual execution commits these exact records."""
+    from .armies import evolve_segments, split_losses
+    multiplier, defense_notes = defense_modifiers(settings, terrain, building)
+    yellow = settings.rules_version >= 2
+    attack, defense = Fraction(0), Fraction(0)
+    attack_notes = []
+    if yellow and any(item["xp"] >= getattr(settings, "veteran_xp", 3) for item in attackers):
+        attack_notes.append(f"Ветераны: +{_percent(settings.veteran_bonus)}% только к своему вкладу")
+    if yellow and any(item["type"] in {"archer", "artillery"} for item in attackers):
+        attack_notes.append("Лучники и артиллерия в ближнем бою: ½ силы")
+    for item in attackers:
+        value = item["count"] * (_attack_unit_strength(settings, item, building) if yellow else 1)
+        if yellow and item["type"] == "cavalry":
+            if building == "fort":
+                attack_notes.append(f"Кавалерия против форта −{_percent(settings.cavalry_fort_penalty)}%")
+            elif not item["charge_used"]:
+                attack_notes.append(f"Натиск кавалерии +{_percent(settings.cavalry_charge_bonus)}%")
+        attack += value
+    flank = Fraction(str(getattr(settings, "flank_bonus", .25))) if yellow and len(support) >= 3 else Fraction(0)
+    if flank:
+        attack *= 1 + flank
+        attack_notes.append(f"Фланг +{_percent(settings.flank_bonus)}%")
+    for item in defenders:
+        weight = Fraction(*defaults.MELEE_WEIGHTS[item["type"]]) if yellow else Fraction(1)
+        defense += item["count"] * weight * (_veteran(settings, item) if yellow else 1)
+    defense *= multiplier
+    defense_notes = list(defense_notes)
+    if yellow and any(item["xp"] >= getattr(settings, "veteran_xp", 3) for item in defenders):
+        defense_notes.append(f"Ветераны: +{_percent(settings.veteran_bonus)}% только к своему вкладу")
+    if yellow and any(item["type"] in {"archer", "artillery"} for item in defenders):
+        defense_notes.append("Лучники и артиллерия в ближнем бою: ½ защиты")
+    a, d, na, nd = _ceil(attack), _ceil(defense), _count(attackers), _count(defenders)
+    captured = a > d
+    lost_a = min(na - 1, int(na * d / attack)) if captured else na
+    lost_d = nd if captured else min(nd - 1, int(nd * a / defense)) if defense else 0
+    alive_a, dead_a = split_losses(attackers, lost_a)
+    alive_d, dead_d = split_losses(defenders, lost_d)
+    xp = 1 if yellow and lost_a + lost_d else 0
+    evolved_a = []
+    for item in alive_a:
+        charge = True if yellow and item["type"] == "cavalry" and building != "fort" else None
+        evolved_a.extend(evolve_segments((item,), xp_delta=xp, charge_used=charge))
+    alive_d = evolve_segments(alive_d, xp_delta=xp)
+    return CombatForecast(
+        attacker_before, nd, na, attacker_before - na, _count(evolved_a), _count(alive_d), captured,
+        lost_a, lost_d, effective_defense=d if multiplier != 1 or d != nd else None,
+        defense_multiplier_numerator=multiplier.numerator, defense_multiplier_denominator=multiplier.denominator,
+        defense_notes=tuple(defense_notes), effective_attack=a if a != na else None,
+        raw_attack_numerator=attack.numerator, raw_attack_denominator=attack.denominator,
+        raw_defense_numerator=defense.numerator, raw_defense_denominator=defense.denominator,
+        attacker_selection=tuple(attackers), defender_selection=tuple(defenders),
+        attacker_survivors=tuple(evolved_a), defender_survivors=tuple(alive_d),
+        attacker_lost=tuple(dead_a), defender_lost=tuple(dead_d), support=tuple(support) if flank else (),
+        flank_percent=float(flank * 100), attack_notes=tuple(dict.fromkeys(attack_notes)))
+
+
+@dataclass(frozen=True)
+class RangedForecast:
+    source_before: int
+    defender_before: int
+    committed: int
+    damage: int
+    defender_remaining: int
+    participants: tuple
+    defenders: tuple
+    shooter_survivors: tuple
+    defender_survivors: tuple
+    defender_lost: tuple
+    line_cells: tuple
+    known_line: bool = True
+    notes: tuple = ()
+
+    @property
+    def target_remaining(self):
+        return self.defender_remaining
+
+    @property
+    def source_remaining(self):
+        return self.source_before
+
+    @property
+    def attacker_losses(self):
+        return 0
+
+    @property
+    def defender_losses(self):
+        return self.damage
+
+
+def calculate_ranged_combat(settings, source_before, shooters, defenders, *, terrain,
+                            building=None, line_cells=()):
+    from .armies import evolve_segments, split_losses
+    forest = Fraction(str(settings.forest_defense_bonus)) if terrain == defaults.FOREST else Fraction(0)
+    fort = Fraction(str(settings.fort_defense_bonus)) if building == "fort" else Fraction(0)
+    damage = Fraction(0)
+    for item in shooters:
+        raw = Fraction(str(getattr(settings, item["type"] + "_damage", .5 if item["type"] == "archer" else 1)))
+        denominator = 1 + forest + (fort if item["type"] == "archer" else 0)
+        damage += item["count"] * raw * _veteran(settings, item) / denominator
+    count = _count(defenders)
+    veterans = sum(item["count"] for item in defenders if item["xp"] >= getattr(settings, "veteran_xp", 3))
+    damage /= 1 + Fraction(str(getattr(settings, "veteran_bonus", .1))) * Fraction(veterans, count)
+    losses = min(count - 1, damage.numerator // damage.denominator)
+    survivors, lost = split_losses(defenders, losses)
+    xp = int(losses > 0)
+    return RangedForecast(source_before, count, _count(shooters), losses, count - losses,
+                          tuple(shooters), tuple(defenders),
+                          tuple(evolve_segments(shooters, xp_delta=xp, shot_used=True)),
+                          tuple(evolve_segments(survivors, xp_delta=xp)), tuple(lost), tuple(line_cells),
+                          notes=(f"Лучники: урон {settings.archer_damage:g}, дальность {settings.archer_range}; "
+                                 f"артиллерия: урон {settings.artillery_damage:g}, дальность {settings.artillery_range}, без бонуса форта.",
+                                 f"Ветераны: +{_percent(settings.veteran_bonus)}% к своему урону; "
+                                 "защита от обстрела зависит от доли ветеранов."))
+
+
 @dataclass
 class ActionResult:
     ok: bool
@@ -176,6 +399,9 @@ class ActionResult:
     pillage_preview: dict | None = None
     unit_type: str = "infantry"
     income_preview: dict | None = None
+    selection: tuple = ()
+    ranged: RangedForecast | None = None
+    source_remaining: int | None = None
 
     def __bool__(self):
         return self.ok
@@ -184,7 +410,7 @@ class ActionResult:
 class Rules:
     BUILDINGS = {"build_tower": "tower", "build_fort": "fort",
                  "build_barracks": "barracks", "build_market": "market"}
-    ACTIONS = frozenset({"capture", "recruit", "move", "attack", "spy", "end_turn", *BUILDINGS})
+    ACTIONS = frozenset({"capture", "recruit", "move", "attack", "shoot", "spy", "end_turn", *BUILDINGS})
 
     def __init__(self, settings=None):
         self.settings = settings
@@ -219,6 +445,21 @@ class Rules:
         row, col = target
         return defense_modifiers(state.settings, state.board.terrain[row][col], cls._building(state, target))
 
+    def _support(self, state, actor, source, target, attackers):
+        if not self._yellow(state.settings) or not hasattr(state.board, "armies"):
+            return ()
+        from .armies import select_troops
+        support = [(source, tuple(attackers))]
+        for cell in state.board.neighbors(*target):
+            if cell == source or state.board.owner[cell[0]][cell[1]] != actor:
+                continue
+            try:
+                chosen = select_troops(state, actor, cell, 1)
+            except ValueError:
+                continue
+            support.append((cell, tuple(chosen)))
+        return tuple(support) if len(support) >= 3 else ()
+
     def validate(self, state, action: Action) -> ActionResult:
         """Проверка без мутации, денежных расходов, журнала или случайности."""
         if not isinstance(action, Action):
@@ -242,8 +483,13 @@ class Rules:
             return self._fail("settings_mismatch", "Правила не соответствуют настройкам этой партии.")
         if not isinstance(action.options, dict):
             return self._fail("invalid_options", "Некорректные параметры приказа.")
-        if "unit_type" in action.options and action.options["unit_type"] != state.settings.unit_type:
-            return self._fail("unsupported_unit", "Доступна только базовая пехота.")
+        unit_type = action.options.get("unit_type", "infantry")
+        if (unit_type not in getattr(defaults, "UNIT_TYPES", ("infantry",))
+                or not self._yellow(state.settings) and unit_type != "infantry"
+                or action.kind != "recruit" and unit_type != "infantry"):
+            return self._fail("unsupported_unit", "Этот класс войск недоступен для приказа.")
+        if any(key in action.options for key in ("selection", "composition")) and action.kind not in {"move", "attack", "shoot"}:
+            return self._fail("invalid_selection", "Состав задаётся только для переброски, атаки или обстрела.")
         if "pillage" in action.options and type(action.options["pillage"]) is not bool:
             return self._fail("invalid_pillage", "Выберите аннексию или разграбление до атаки.")
         if action.options.get("pillage") and action.kind != "attack":
@@ -262,6 +508,15 @@ class Rules:
         if target is None:
             return self._fail("invalid_target", "Выберите клетку внутри карты.")
         r, c = target
+        if action.kind == "shoot":
+            if not self._yellow(settings):
+                return self._fail("unsupported_rules", "Обстрел недоступен по правилам сохранённой партии.")
+            from .intel import VISIBLE, action_view
+            projection = action_view(state, action.actor)
+            if projection.status(target) != VISIBLE:
+                return self._fail("no_intel", "Обстрел требует текущих сведений о вражеском секторе.")
+            if projection.owner[r][c] in (NEUTRAL, action.actor):
+                return self._fail("not_enemy", "Обстрел возможен только по видимому вражескому сектору.")
         passable = board.is_passable(target) if hasattr(board, "is_passable") else board.terrain[r][c] != MOUNTAIN
         if not passable and action.kind != "spy":
             return self._fail("impassable", "Вода и горы непроходимы.")
@@ -284,9 +539,10 @@ class Rules:
                 return self._fail("not_owned", "Нанимать можно только на своей клетке.")
             if action.amount is not None and (type(action.amount) is not int or action.amount != 1):
                 return self._fail("invalid_amount", "Один приказ найма добавляет один отряд.")
-            result.cost, result.amount = settings.recruit_cost, 1
-            if self._yellow(settings) and self._building(state, target) == "barracks":
-                result.cost = max(1, result.cost - 1)
+            building = self._building(state, target)
+            if unit_type != "infantry" and building != "barracks":
+                return self._fail("barracks_required", "Этот класс нанимается только в казарме.")
+            result.cost, result.amount, result.unit_type = recruit_price(settings, building, unit_type), 1, unit_type
         elif action.kind in self.BUILDINGS:
             if action.kind != "build_tower" and not self._yellow(settings):
                 return self._fail("unsupported_rules", "Эта постройка недоступна по правилам сохранённой партии.")
@@ -319,11 +575,11 @@ class Rules:
             sr, sc = source
             if board.owner[sr][sc] != action.actor:
                 return self._fail("not_owned_source", "Исходная клетка должна принадлежать вам.")
-            if target not in board.neighbors(sr, sc):
+            if action.kind != "shoot" and target not in board.neighbors(sr, sc):
                 return self._fail("not_adjacent", "Цель должна быть соседней проходимой клеткой.")
             if action.kind == "move" and owner != action.actor:
                 return self._fail("not_owned", "Переброска возможна только на свою клетку.")
-            if action.kind == "attack" and (owner == NEUTRAL or owner == action.actor):
+            if action.kind in {"attack", "shoot"} and (owner == NEUTRAL or owner == action.actor):
                 return self._fail("not_enemy", "Атаковать можно только вражескую клетку.")
             if (action.kind == "attack" and action.options.get("pillage")
                     and state.pillage.get(target, {}).get("claimed")):
@@ -333,12 +589,42 @@ class Rules:
             if "order_id" in action.options and route_order is None:
                 return self._fail("invalid_order", "Шаг не соответствует активному приказу.")
             excluded = route_order["id"] if route_order is not None else None
-            available = (board.power[sr][sc] - self._minimum(settings)
-                         - reserved_at(state, action.actor, source, excluded))
-            amount = available if action.amount is None else action.amount
-            if type(amount) is not int or amount < 1 or amount > available:
-                return self._fail("invalid_amount", "Нужен хотя бы один отряд; в источнике должен остаться гарнизон1.")
+            if hasattr(board, "armies"):
+                from .armies import select_troops
+                selection = action.options.get("selection")
+                if route_order is not None:
+                    selection = route_order.get("troops", selection)
+                allowed = None
+                if action.kind == "shoot":
+                    distance = abs(sr - r) + abs(sc - c)
+                    allowed = [kind for kind in ("archer", "artillery")
+                               if 1 <= distance <= getattr(settings, kind + "_range")]
+                    if not allowed:
+                        return self._fail("out_of_range", "Цель вне дальности обстрела.")
+                    _, _, reason = line_of_fire(state, action.actor, source, target)
+                    if reason:
+                        return self._fail("no_line_of_fire", reason)
+                try:
+                    if (action.kind == "attack" and self._yellow(settings) and selection is None
+                            and action.options.get("composition") is None):
+                        selection = _automatic_melee_selection(state, action.actor, source, target, action.amount, excluded)
+                    selected = select_troops(state, action.actor, source, action.amount,
+                        action.options.get("composition"), selection=selection, exclude_order_id=excluded,
+                        leave_garrison=action.kind != "shoot", allowed_types=allowed,
+                        require_shot_ready=action.kind == "shoot")
+                except ValueError as error:
+                    return self._fail("invalid_amount", str(error))
+                result.selection, amount = tuple(selected), _count(selected)
+                classes = {item["type"] for item in selected}
+                result.unit_type = next(iter(classes)) if len(classes) == 1 else "mixed"
+            else:
+                available = (board.power[sr][sc] - self._minimum(settings)
+                             - reserved_at(state, action.actor, source, excluded))
+                amount = available if action.amount is None else action.amount
+                if type(amount) is not int or amount < 1 or amount > available:
+                    return self._fail("invalid_amount", "Нужен хотя бы один отряд; в источнике должен остаться гарнизон1.")
             result.source, result.amount = source, amount
+            result.source_remaining = board.power[sr][sc] - (0 if action.kind == "shoot" else amount)
         if state.factions[action.actor].gold < result.cost:
             result.ok, result.code = False, "insufficient_gold"
             result.reason = f"Нужно {result.cost} монет."
@@ -354,11 +640,24 @@ class Rules:
             sr, sc = result.source
             r, c = result.target
             settings = self.settings if self.settings is not None else state.settings
-            multiplier, notes = self._defense(state, result.target)
-            result.combat = calculate_combat(
-                state.board.power[sr][sc], state.board.power[r][c],
-                result.amount, self._minimum(settings), defense_multiplier=multiplier,
-                defense_notes=notes)
+            if hasattr(state.board, "armies"):
+                from .armies import army_at
+                result.combat = calculate_mixed_combat(settings, state.board.power[sr][sc], result.selection,
+                    army_at(state.board, result.target), terrain=state.board.terrain[r][c],
+                    building=self._building(state, result.target),
+                    support=self._support(state, action.actor, result.source, result.target, result.selection))
+            else:
+                multiplier, notes = self._defense(state, result.target)
+                result.combat = calculate_combat(
+                    state.board.power[sr][sc], state.board.power[r][c],
+                    result.amount, self._minimum(settings), defense_multiplier=multiplier,
+                    defense_notes=notes)
+        if result.ok and action.kind == "shoot":
+            from .armies import army_at
+            r, c = result.target
+            result.ranged = calculate_ranged_combat(state.settings, state.board.power[result.source[0]][result.source[1]],
+                result.selection, army_at(state.board, result.target), terrain=state.board.terrain[r][c],
+                building=self._building(state, result.target), line_cells=supercover_line(result.source, result.target))
         if result.ok and action.kind in {"capture", "attack"}:
             captured = action.kind == "capture" or result.combat.captured
             result.final_target_power = 1 if action.kind == "capture" else result.combat.target_remaining
@@ -393,12 +692,12 @@ class Rules:
         try:
             result = self._apply_validated(state, action, result, context)
             if not getattr(state, "_planning_only", False):
-                if action.kind == "attack":
+                if action.kind in {"attack", "shoot"}:
                     from .statistics import record_combat
                     for index, event in enumerate(state.events[journal_start:], journal_start + 1):
-                        if event.kind == "attack":
+                        if event.kind == action.kind:
                             record_combat(state, action.actor, event.payload["defender"],
-                                          result.combat, event_token=index)
+                                          result.combat if action.kind == "attack" else result.ranged, event_token=index)
                             break
                 if state.scenario:
                     from .scenarios import evaluate_scenario
@@ -418,6 +717,10 @@ class Rules:
         if action.kind == "end_turn":
             return self._end_turn(state, action, result, context)
         board = state.board
+        modern = hasattr(board, "armies")
+        if modern:
+            from .armies import add_recruit, add_troops, mark_used, remove_troops, replace_traits, transfer_troops
+        newborn = ()
         route_order = None
         if "order_id" in action.options:
             from .orders import authorized_order
@@ -434,7 +737,7 @@ class Rules:
             "gold_before": gold_before, "gold_after": faction.gold,
             "owner_before": owner_before, "power_before": power_before,
             "terrain": board.terrain[r][c],
-            "unit_type": getattr(state.settings, "unit_type", "infantry"),
+            "unit_type": result.unit_type,
             "round": state.round_number, "turn": state.turn_number,
         }
         event_kind = action.kind
@@ -444,9 +747,15 @@ class Rules:
             payload.update(center=spy["center"], radius=spy["radius"], expires_on=spy["expires_on"])
         elif action.kind == "capture":
             board.set_owner(r, c, action.actor)
-            board.set_power(r, c, 1)
+            if modern:
+                add_recruit(state, action.actor, result.target, "infantry", 1, provenance=False)
+            else:
+                board.set_power(r, c, 1)
         elif action.kind == "recruit":
-            board.set_power(r, c, power_before + 1)
+            if modern:
+                newborn = add_recruit(state, action.actor, result.target, result.unit_type)
+            else:
+                board.set_power(r, c, power_before + 1)
         elif action.kind in self.BUILDINGS:
             building = self.BUILDINGS[action.kind]
             if hasattr(state, "set_building"):
@@ -460,16 +769,32 @@ class Rules:
         elif action.kind == "move":
             sr, sc = result.source
             payload["source_before"] = board.power[sr][sc]
-            board.set_power(sr, sc, board.power[sr][sc] - result.amount)
-            board.set_power(r, c, power_before + result.amount)
+            if modern:
+                moved = transfer_troops(board, result.source, result.target, result.selection)
+                mark_used(state, moved, "move")
+            else:
+                board.set_power(sr, sc, board.power[sr][sc] - result.amount)
+                board.set_power(r, c, power_before + result.amount)
             payload["source_after"] = board.power[sr][sc]
         elif action.kind == "attack":
             sr, sc = result.source
             combat = result.combat
-            board.set_power(sr, sc, combat.source_remaining)
-            if combat.captured:
-                board.set_owner(r, c, action.actor)
-            board.set_power(r, c, combat.target_remaining)
+            if modern:
+                remove_troops(board, result.source, combat.attacker_selection)
+                remove_troops(board, result.target, combat.defender_selection)
+                if combat.captured:
+                    board.set_owner(r, c, action.actor)
+                add_troops(board, result.target,
+                           combat.attacker_survivors if combat.captured else combat.defender_survivors)
+                mark_used(state, (*combat.attacker_selection, *combat.defender_selection), "melee")
+                for cell, supporters in combat.support:
+                    if cell != result.source:
+                        mark_used(state, supporters, "support")
+            else:
+                board.set_power(sr, sc, combat.source_remaining)
+                if combat.captured:
+                    board.set_owner(r, c, action.actor)
+                board.set_power(r, c, combat.target_remaining)
             payload.update(
                 captured=combat.captured, source_before=combat.attacker_before,
                 source_after=combat.source_remaining,
@@ -477,6 +802,15 @@ class Rules:
                 defender=owner_before,
             )
             payload["pillage"] = bool(action.options.get("pillage"))
+        elif action.kind == "shoot":
+            ranged = result.ranged
+            replace_traits(board, result.source, ranged.participants, ranged.shooter_survivors)
+            remove_troops(board, result.target, ranged.defenders)
+            add_troops(board, result.target, ranged.defender_survivors)
+            mark_used(state, (*ranged.participants, *ranged.defenders), "shoot")
+            payload.update(source_before=ranged.source_before, source_after=ranged.source_before,
+                           damage=ranged.damage, attacker_losses=0, defender_losses=ranged.damage,
+                           defender=owner_before, captured=False)
         rewards = []
         successfully_captured = (action.kind == "capture" or
                                  action.kind == "attack" and result.combat.captured)
@@ -508,7 +842,8 @@ class Rules:
             result.events.extend(commit_order_move(state, route_order))
         if action.kind == "recruit":
             from .orders import dispatch_recruit
-            result.events.extend(dispatch_recruit(state, action.actor, result.target, result.amount))
+            result.events.extend(dispatch_recruit(state, action.actor, result.target, result.amount,
+                                                  troops=newborn if modern else None))
         for faction_id in state.turn_order:
             if faction_id in living_before and faction_id not in state.alive_ids:
                 result.events.append(state.emit(
@@ -519,7 +854,7 @@ class Rules:
             state.phase = "finished"
             result.events.append(state.emit("victory", actor=result.winner, cell=result.target,
                                             payload={"round": state.round_number, "turn": state.turn_number}))
-        if action.kind == "attack":
+        if action.kind in {"attack", "shoot"}:
             from .orders import OrdersEngine
             for stopped in OrdersEngine(state, self).reconcile():
                 result.events.extend(stopped.events)
@@ -545,7 +880,11 @@ class Rules:
             r, c = cell
             reward.update(power_before=state.board.power[r][c],
                           power_after=state.board.power[r][c] + amount, unit_type="infantry")
-            state.board.set_power(r, c, state.board.power[r][c] + amount)
+            if hasattr(state.board, "armies"):
+                from .armies import add_recruit
+                add_recruit(state, actor, cell, "infantry", amount, provenance=False)
+            else:
+                state.board.set_power(r, c, state.board.power[r][c] + amount)
         elif kind == "intel":
             from .intel import grant_ruin_intel
             spy = grant_ruin_intel(state, actor, cell)
@@ -577,6 +916,12 @@ class Rules:
         # Третья подавленная возможность ещё не даёт денег. Только после неё
         # remaining=0 открывает обычный доход для СЛЕДУЮЩЕГО начисления.
         pillage_ticks = state.tick_pillage(incoming) if state.pillage else []
+        if hasattr(state.board, "armies"):
+            from .armies import reset_readiness
+            from .orders import OrdersEngine
+            for stopped in OrdersEngine(state, self).reconcile():
+                result.events.extend(stopped.events)
+            reset_readiness(state, incoming)
         refresh_after_action(state, context)
         result.events.append(state.emit(
             "turn", actor=incoming, payload={

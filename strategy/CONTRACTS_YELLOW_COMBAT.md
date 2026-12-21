@@ -1,7 +1,8 @@
-# Stage 5 combat proposal — approved initial formulas, implementation pending
+# Stage 5 shared combat contract
 
-This document defines the next stage. Stage4 production still uses infantry.
-It does not claim that mixed units, shots, XP or flank are already playable.
+Rules implements mixed units, shots, XP and flank through these shared formulas.
+The initial numbers are not a claim of measured full-party balance. Backend
+actual-Rules tests are separate from the UI/integration gate.
 Physical identities/selection/reservations are in CONTRACTS_YELLOW_ARMIES.md.
 
 ## Shared melee calculation
@@ -91,6 +92,8 @@ Existing move/attack amount remains a total warrior cap. options.composition map
 class to exact counts; options.selection may name exact physical ranges. A given
 composition and amount must agree. Auto and explicit selection apply identical
 readiness/range/reservation constraints, with no silent substitution of lost lots.
+Automatic partial melee selects the strongest permitted own contributions;
+its cavalry choice consults only known target buildings, never a hidden fort.
 Recruit options.unit_type chooses an implemented class; infantry is available on
 every owned sector, other classes only at local barracks. Prices4/4/8 for cavalry/
 archer/artillery use the same local barracks discount1/min1 as infantry.

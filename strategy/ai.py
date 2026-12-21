@@ -10,7 +10,7 @@ from .events import freeze
 from .model import BoardModel, Faction, GameState
 from .orders import OrdersEngine
 from .rules import Action, Rules
-from .settings import AI, MINE, MOUNTAIN, NEUTRAL, terrain_is_passable
+from .settings import AI, MINE, MOUNTAIN, NEUTRAL, UNIT_TYPES, terrain_is_passable
 
 
 def _thaw(value):
@@ -19,6 +19,21 @@ def _thaw(value):
     if isinstance(value, (tuple, list)):
         return [_thaw(item) for item in value]
     return value
+
+
+def _copy_data(value):
+    """Copy model containers, including frozen views, without pickle hooks."""
+    if isinstance(value, Mapping):
+        return {key: _copy_data(item) for key, item in value.items()}
+    if isinstance(value, tuple):
+        return tuple(_copy_data(item) for item in value)
+    if isinstance(value, list):
+        return [_copy_data(item) for item in value]
+    if isinstance(value, (set, frozenset)):
+        return type(value)(_copy_data(item) for item in value)
+    if value is None or type(value) in (str, int, float, bool):
+        return value
+    raise ValueError("Команда содержит неподдерживаемые данные.")
 
 
 def _gameplay_settings(settings):
@@ -34,6 +49,8 @@ class RouteCommand:
     amount: int
     path: tuple = ()
     kind: str = "route"
+    composition: object = None
+    selection: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -67,13 +84,15 @@ class AISnapshot:
     buildings: object = None
     capital: tuple | None = None
     supplied: frozenset = frozenset()
+    armies: object = None
+    next_lot_id: int = 1
 
     @classmethod
     def from_state(cls, state, actor=None):
         actor = state.current_actor if actor is None else actor
         faction = state.factions[actor]
-        from .intel import view_for
-        view = view_for(state, actor)
+        from .intel import action_view
+        view = action_view(state, actor)
         return cls(actor, state.revision, state.settings, view.faction_ids,
                    view.public_alive_ids, tuple(state.turn_order), state.turn_number,
                    state.round_number, view.owner, view.power, view.terrain,
@@ -83,7 +102,8 @@ class AISnapshot:
                    faction.difficulty, faction.personality,
                    freeze(state.ai_memory.get(actor, {})), state.rng_ai.getstate(),
                    not state.settings.fog_enabled, view.visibility, view.ruins, view.pillage,
-                   view.known_cells, view.known_mines, view.buildings, view.capital, view.supplied)
+                   view.known_cells, view.known_mines, view.buildings, view.capital, view.supplied,
+                   view.armies, view.next_lot_id)
 
     size = property(lambda self: len(self.owner))
     unit_type = property(lambda self: self.settings.unit_type)
@@ -92,6 +112,15 @@ class AISnapshot:
         return (isinstance(cell, (tuple, list)) and len(cell) == 2
                 and all(type(value) is int and 0 <= value < self.size for value in cell)
                 and terrain_is_passable(self.terrain[cell[0]][cell[1]]))
+
+    def in_bounds(self, cell):
+        return (isinstance(cell, (tuple, list)) and len(cell) == 2
+                and all(type(value) is int and 0 <= value < self.size for value in cell))
+
+    def status(self, cell):
+        if not self.in_bounds(cell):
+            return 0
+        return self.visibility[cell[0]][cell[1]] if self.visibility else 2
 
 
 class _PlanningState(GameState):
@@ -103,7 +132,10 @@ class _PlanningState(GameState):
         return super().alive_ids
 
 
-def _simulation(snapshot):
+def _simulation_steps(snapshot, budget):
+    if not budget.take():
+        return None
+    yield
     board = BoardModel(settings=snapshot.settings, faction_ids=snapshot.faction_ids)
     board.owner, board.power, board.terrain = ([list(row) for row in grid]
                                              for grid in (snapshot.owner, snapshot.power, snapshot.terrain))
@@ -115,17 +147,42 @@ def _simulation(snapshot):
                 board.owner[r][c], board.power[r][c], board.terrain[r][c] = NEUTRAL, 0, MOUNTAIN
             elif board.power[r][c] is None:
                 board.power[r][c] = 0
+        if r % 32 == 31:
+            if not budget.take():
+                return None
+            yield
     board.starts, board.towers = dict(snapshot.starts), set(snapshot.towers)
-    board.rebuild_statistics()
+    board.armies = {}
+    board.next_lot_ids = dict.fromkeys(snapshot.faction_ids, 1)
+    for index, (cell, groups) in enumerate((snapshot.armies or {}).items()):
+        if board.owner[cell[0]][cell[1]] is not NEUTRAL:
+            # Cohort values are scalar traits and immutable identity tuples.
+            # Copy the records directly instead of recursively thawing each key.
+            copied = [dict(item) for item in groups]
+            board.armies[tuple(cell)] = copied
+            for item in copied:
+                origin, sequence = item["lot_id"]
+                board.next_lot_ids[origin] = max(board.next_lot_ids[origin], sequence + 1)
+        if index % 256 == 255:
+            if not budget.take():
+                return None
+            yield
+    board.next_lot_ids[snapshot.actor] = snapshot.next_lot_id
+    board.rebuild_statistics(refresh_economy=False)
+    if not budget.take():
+        return None
+    yield
     factions = [Faction(who, str(who), "bot", snapshot.gold if who == snapshot.actor else 0,
                         snapshot.difficulty if who == snapshot.actor else "normal",
                         snapshot.personality if who == snapshot.actor else "balanced")
                 for who in snapshot.faction_ids]
     state = _PlanningState(board, factions=factions, turn_order=snapshot.turn_order,
                            current_index=snapshot.turn_order.index(snapshot.actor),
-                           turn_number=snapshot.turn_number, round_number=snapshot.round_number)
+                           turn_number=snapshot.turn_number, round_number=snapshot.round_number,
+                           defer_economy=True)
     state._complete_information, state._public_alive_ids = snapshot.complete_information, snapshot.public_alive_ids
     state._planning_only = True
+    state._knowledge_source = snapshot
     state.orders = [_thaw(order) for order in snapshot.orders]
     state.ruins = _thaw(snapshot.ruins or {})
     state.pillage = _thaw(snapshot.pillage or {})
@@ -133,9 +190,21 @@ def _simulation(snapshot):
                        if board.is_passable(cell) and board.owner[cell[0]][cell[1]] is not NEUTRAL}
     state.capitals = {who: snapshot.capital if who == snapshot.actor else None for who in snapshot.faction_ids}
     state.bind_economy()
+    if not budget.take():
+        return None
+    yield
     state.rallies = {who: {tuple(source): tuple(target) for source, target in points.items()}
                      for who, points in snapshot.rallies.items()}
     return state
+
+
+def _simulation(snapshot):
+    iterator = _simulation_steps(snapshot, _Budget(100000000))
+    while True:
+        try:
+            next(iterator)
+        except StopIteration as result:
+            return result.value
 
 
 @dataclass(frozen=True)
@@ -164,11 +233,16 @@ class AIPlan:
 
 def command_to_dict(command):
     if isinstance(command, RouteCommand):
-        return dict(kind="route", actor=command.actor, source=command.source,
+        data = dict(kind="route", actor=command.actor, source=command.source,
                     target=command.target, amount=command.amount, path=list(command.path))
+        if command.composition is not None:
+            data["composition"] = _thaw(command.composition)
+        if command.selection:
+            data["selection"] = _thaw(command.selection)
+        return data
     if isinstance(command, Action):
         return dict(kind=command.kind, actor=command.actor, source=command.source,
-                    target=command.target, amount=command.amount, options=copy.deepcopy(command.options))
+                    target=command.target, amount=command.amount, options=_copy_data(command.options))
     raise ValueError("Неизвестная команда ИИ.")
 
 
@@ -176,8 +250,15 @@ def command_from_dict(data):
     if not isinstance(data, dict):
         raise ValueError("Некорректная команда ИИ.")
     if data.get("kind") == "route":
+        if set(data) - {"kind", "actor", "source", "target", "amount", "path", "composition", "selection"}:
+            raise ValueError("Неизвестные поля маршрута ИИ.")
+        if "selection" in data and (not isinstance(data["selection"], (list, tuple)) or not data["selection"]):
+            raise ValueError("Некорректный выбор физических отрядов маршрута.")
+        if "path" in data and not isinstance(data["path"], (list, tuple)):
+            raise ValueError("Некорректная форма маршрута.")
         return RouteCommand(data["actor"], tuple(data["source"]), tuple(data["target"]),
-                            data["amount"], tuple(tuple(cell) for cell in data.get("path", ())))
+                            data["amount"], tuple(tuple(cell) for cell in data.get("path", ())),
+                            composition=data.get("composition"), selection=tuple(data.get("selection", ())))
     return Action(**data)
 
 
@@ -226,7 +307,10 @@ def accept_plan(state, plan):
             or state.revision != plan.base_revision or state.turn_number != plan.turn_number
             or _gameplay_settings(state.settings) != plan.settings_signature):
         return False
-    memory = copy.deepcopy(plan.memory)
+    try:
+        memory = _copy_data(plan.memory)
+    except ValueError:
+        return False
     if "turn_context" in state.ai_memory.get(plan.actor, {}):
         memory["turn_context"] = state.ai_memory[plan.actor]["turn_context"]
     memory["pending_plan"] = {
@@ -250,7 +334,7 @@ def _validate_command(state, data, actor):
     if (not isinstance(data, dict) or data.get("actor") != actor
             or isinstance(data.get("actor"), bool) or not isinstance(data.get("actor"), (str, int))):
         raise ValueError("Команда ИИ принадлежит другой стороне.")
-    if data.get("kind") not in {"capture", "recruit", "move", "attack", "build_tower", "route"}:
+    if data.get("kind") not in {"capture", "recruit", "move", "attack", "build_tower", "build_fort", "build_barracks", "build_market", "shoot", "route"}:
         raise ValueError("Неизвестная команда ИИ.")
     command = command_from_dict(data)
     if not state.board.in_bounds(command.target):
@@ -279,10 +363,30 @@ def _validate_command(state, data, actor):
                                             or command.kind != "move"):
         raise ValueError("Некорректный резерв команды ИИ.")
     if isinstance(command, Action):
-        if "unit_type" in command.options and command.options["unit_type"] != state.settings.unit_type:
+        if "unit_type" in command.options and command.options["unit_type"] not in (UNIT_TYPES if state.settings.rules_version >= 2 else (state.settings.unit_type,)):
             raise ValueError("Неизвестный тип войск команды ИИ.")
         if "pillage" in command.options and (command.kind != "attack" or not isinstance(command.options["pillage"], bool)):
             raise ValueError("Некорректный режим атаки ИИ.")
+    if state.settings.rules_version == 1 and command.kind in {"shoot", "build_fort", "build_barracks", "build_market"}:
+        raise ValueError("Команда не поддерживается сохранёнными правилами1.")
+    options = dict(composition=command.composition, selection=command.selection) if isinstance(command, RouteCommand) else command.options
+    mix, selected = options.get("composition"), options.get("selection")
+    if isinstance(command, Action) and "selection" in options and selected is not None and (not isinstance(selected, (list, tuple)) or not selected):
+        raise ValueError("Некорректный выбор физических отрядов команды.")
+    if mix is not None:
+        if (not isinstance(mix, Mapping) or not mix
+                or any(kind not in UNIT_TYPES or type(count) is not int or count < 1 for kind, count in mix.items())
+                or command.amount is not None and sum(mix.values()) != command.amount):
+            raise ValueError("Некорректный состав команды ИИ.")
+    if selected:
+        from .armies import validate_identity_refs, count_troops, composition
+        if not isinstance(selected, (list, tuple)):
+            raise ValueError("Некорректные физические отряды команды ИИ.")
+        refs = validate_identity_refs(selected)
+        if any(ref["lot_id"][0] not in state.factions for ref in refs):
+            raise ValueError("Неизвестное происхождение отрядов ИИ.")
+        if command.amount is not None and count_troops(refs) != command.amount or mix is not None and composition(refs) != dict(mix):
+            raise ValueError("Физические отряды не соответствуют составу команды.")
 
 
 def _validate_pending(state, actor, pending):
@@ -356,7 +460,8 @@ def execute_command(state, command, rules=None):
     if isinstance(command, RouteCommand):
         return OrdersEngine(state, rules).queue_route(
             command.actor, command.source, command.target, command.amount,
-            path=list(command.path) if command.path else None)
+            path=list(command.path) if command.path else None,
+            composition=command.composition, selection=command.selection or None)
     return (rules if rules is not None else Rules(state.settings)).apply(state, command)
 
 
@@ -554,12 +659,16 @@ def iter_ai_plan(position, ai_gold=None, *, actor=None, rules=None, rng=None,
         board.owner, board.power, board.terrain = ([row[:] for row in grid] for grid in
                                                   (original.owner, original.power, original.terrain))
         board.starts, board.towers = dict(original.starts), set(original.towers)
+        board.armies = copy.deepcopy(original.armies)
+        board.next_lot_ids = dict(original.next_lot_ids)
         board.generated_ruins = copy.deepcopy(original._ruins)
         board.rebuild_statistics()
         position = GameState(board, factions=[
             Faction(fid, str(fid), "bot", ai_gold or 0) for fid in original.faction_ids],
             current_index=original.faction_ids.index(actor))
         position.pillage = copy.deepcopy(original._pillage)
+        position.buildings = copy.deepcopy(original.buildings)
+        position.capitals = dict(original._capitals)
         position.bind_economy()
     snapshot = position if isinstance(position, AISnapshot) else AISnapshot.from_state(position, actor)
     local_rng = random.Random()
@@ -569,7 +678,15 @@ def iter_ai_plan(position, ai_gold=None, *, actor=None, rules=None, rng=None,
         if type(work_limit) is not int or work_limit < 0:
             raise ValueError("Planning work limit must be a nonnegative integer.")
         maximum = min(maximum, work_limit)
-    simulation, budget = _simulation(snapshot), _Budget(maximum, progress)
+    budget = _Budget(maximum, progress)
+    simulation = yield from _simulation_steps(snapshot, budget)
+    if simulation is None:
+        memory = _copy_data(snapshot.memory)
+        memory.pop("pending_plan", None)
+        memory.pop("turn_context", None)
+        plan = AIPlan(snapshot.actor, snapshot.base_revision, (), local_rng.getstate(), memory,
+                      budget.done, _gameplay_settings(snapshot.settings), snapshot.turn_number, "work_limit")
+        return [] if legacy else plan
     board, actor = simulation.board, snapshot.actor
     rules, commands, routes = Rules(snapshot.settings), [], []
     engine = OrdersEngine(simulation, rules)
@@ -695,7 +812,9 @@ def iter_ai_plan(position, ai_gold=None, *, actor=None, rules=None, rng=None,
                 if budget.exhausted:
                     break
                 continue
-            command = RouteCommand(actor, source, target, amount, path)
+            from .armies import identity_refs, select_troops
+            picked = select_troops(simulation, actor, source, amount)
+            command = RouteCommand(actor, source, target, amount, path, selection=identity_refs(picked))
         if not budget.take():
             break
         result = execute_command(simulation, command, rules)

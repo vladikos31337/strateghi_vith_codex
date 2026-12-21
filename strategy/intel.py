@@ -26,6 +26,7 @@ class CellView:
     supplied: bool | None = None
     capital: bool | None = None
     building: str | None = None
+    army: tuple | None = None
 
     status_name = property(lambda self: ("unknown", "explored", "visible")[self.status])
 
@@ -62,6 +63,8 @@ class FactionView:
     capital: tuple | None
     supplied: frozenset
     cell_incomes: object
+    armies: object
+    next_lot_id: int
 
     epoch = property(lambda self: self.world_id)
 
@@ -86,6 +89,9 @@ class FactionView:
     def is_visible(self, cell):
         return self.in_bounds(cell) and self.visibility[cell[0]][cell[1]] == VISIBLE
 
+    def status(self, cell):
+        return self.visibility[cell[0]][cell[1]] if self.in_bounds(cell) else UNKNOWN
+
     def cell(self, r, c):
         terrain, owner = self.terrain[r][c], self.owner[r][c]
         income = None
@@ -95,7 +101,8 @@ class FactionView:
         return CellView(self.visibility[r][c], owner, terrain, self.power[r][c], income,
                         (r, c) in self.towers, self.objects.get((r, c), MappingProxyType({})),
                         (r, c) in self.supplied if own else None,
-                        (r, c) == self.capital if own else None, self.buildings.get((r, c)))
+                        (r, c) == self.capital if own else None, self.buildings.get((r, c)),
+                        self.armies.get((r, c), ()) if self.visibility[r][c] == VISIBLE else None)
 
 @dataclass(frozen=True)
 class KnowledgeContext:
@@ -131,6 +138,8 @@ class _Runtime:
         self.dirty = {actor: set() for actor in state.factions}
         self.observed_dirty = {actor: set() for actor in state.factions}
         self.observed_power = {actor: {} for actor in state.factions}
+        self.observed_armies = {actor: {} for actor in state.factions}
+        self.allocators = dict(state.board.next_lot_ids)
         self.views = {}
         self.towers = frozenset(state.board.towers)
         self.world_revision = state.board.world_revision
@@ -251,6 +260,9 @@ def refresh_intel(state, *, emit_spotted=False):
         runtime.visibility_changed.clear()
         runtime.world_revision = board.world_revision
     economic_changed = set()
+    allocator_changed = {actor for actor in state.factions
+                         if runtime.allocators.get(actor) != board.next_lot_ids.get(actor)}
+    runtime.allocators = dict(board.next_lot_ids)
     for actor in state.factions:
         if runtime.economy_versions.get(actor) != board._economy_versions.get(actor):
             economic_changed.add(actor)
@@ -261,7 +273,8 @@ def refresh_intel(state, *, emit_spotted=False):
     spotted = []
     for actor in state.factions:
         entry = state.intel[actor]
-        colored = changed = actor in economic_changed
+        colored = actor in economic_changed
+        changed = colored or actor in allocator_changed
         for cell in runtime.observed_dirty[actor]:
             r, c = cell
             old = entry["cells"].get(cell)
@@ -303,8 +316,16 @@ def refresh_intel(state, *, emit_spotted=False):
                 if previous_power is not None and previous_power != board.power[r][c]:
                     changed = True
                 runtime.observed_power[actor][cell] = board.power[r][c]
+                fingerprint = tuple(tuple(item[field] for field in
+                                          ("lot_id", "offset", "count", "type", "xp", "shot_used", "charge_used", "recruit_id"))
+                                    for item in board.armies.get(cell, ()))
+                previous_army = runtime.observed_armies[actor].get(cell)
+                if previous_army is not None and previous_army != fingerprint:
+                    changed = True
+                runtime.observed_armies[actor][cell] = fingerprint
             else:
                 runtime.observed_power[actor].pop(cell, None)
+                runtime.observed_armies[actor].pop(cell, None)
         if changed:
             entry["revision"] += 1
         if colored:
@@ -442,7 +463,7 @@ def view_for(state, actor):
         known_mines = frozenset(mines)
     view = FactionView(actor, n, tuple(state.board.faction_ids), tuple(state.alive_ids),
                        tuple(visibility), tuple(owners), tuple(terrain), tuple(powers),
-                       frozenset(towers), MappingProxyType(dict(entry["known_starts"])),
+                       frozenset(towers), MappingProxyType({who: tuple(cell) for who, cell in entry["known_starts"].items()}),
                        territories, incomes,
                        tuple(freeze(spy) for spy in entry["spies"]), entry["turns_started"],
                        entry["revision"], entry["world_revision"], runtime.epoch, frozenset(dirty),
@@ -453,11 +474,58 @@ def view_for(state, actor):
                        MappingProxyType({cell: values["building"] for cell, values in objects.items()
                                          if "building" in values}),
                        state.capitals.get(actor), state.supplied_cells(actor),
-                       MappingProxyType(dict(state.board._cell_incomes.get(actor, {}))))
+                       MappingProxyType(dict(state.board._cell_incomes.get(actor, {}))),
+                       _project_armies(state, actor, dirty, old, runtime.visible[actor]),
+                       state.board.next_lot_ids[actor])
     runtime.views[actor] = view
     runtime.dirty[actor].clear()
     runtime.projection_builds += 1
     return view
+
+
+def _project_armies(state, actor, dirty, old, visible):
+    from .armies import army_at
+    projected = dict(old.armies) if old is not None else {}
+    for cell in dirty:
+        if cell in visible and state.board.owner[cell[0]][cell[1]] is not NEUTRAL:
+            projected[cell] = army_at(state.board, cell)
+        else:
+            projected.pop(cell, None)
+    return MappingProxyType(projected)
+
+
+def action_view(state, actor):
+    source = getattr(state, "_knowledge_source", None)
+    if getattr(state, "_planning_only", False):
+        if source is None or source.actor != actor:
+            raise ValueError("У планирующего клона нет разрешённого источника знаний.")
+        return source
+    runtime = getattr(state, "_intel_runtime", None)
+    board = state.board
+    vision = (state.settings.fog_enabled, state.settings.base_vision_radius, state.settings.tower_radius)
+    clean = (runtime is not None and runtime.board is board and runtime.intel is state.intel
+             and runtime.model_epoch == board._intel_epoch and runtime.settings == vision
+             and runtime.world_revision == board.world_revision
+             and not board._intel_deltas and not board._supply_dirty and not board._economy_dirty
+             and runtime.towers == frozenset(board.towers)
+             and runtime.allocators == board.next_lot_ids
+             and runtime.economy_versions == board._economy_versions)
+    if clean:
+        for who in state.factions:
+            entry = state.intel.get(who)
+            if (entry is None or runtime.observed_dirty[who]
+                    or not board.territories[who] and entry["spies"]
+                    or runtime.spy_signatures.get(who) != tuple(
+                        (tuple(spy["center"]), spy["radius"], spy["expires_on"]) for spy in entry["spies"])):
+                clean = False
+                break
+    if clean:
+        return view_for(state, actor)
+    # Forecasting cold/dirty knowledge must not mutate the persistent journal
+    # or consume discoveries before the real action context is established.
+    from .persistence import snapshot_for_save
+    detached = snapshot_for_save(state)
+    return view_for(detached, actor)
 
 
 def event_views(state, kind, actor, cell, payload, context=None):
@@ -474,7 +542,7 @@ def event_views(state, kind, actor, cell, payload, context=None):
     views = {}
     for viewer in state.factions:
         own = actor == viewer
-        defender = kind == "attack" and payload.get("defender", payload.get("owner_before")) == viewer
+        defender = kind in {"attack", "shoot"} and payload.get("defender", payload.get("owner_before")) == viewer
         before_cells, after_cells = before.get(viewer, ()), runtime.frozen_visible[viewer]
         before_target, after_target = target in before_cells, target in after_cells
         before_source = source is not None and source in before_cells

@@ -21,15 +21,15 @@ from .settings import *
 from .model import BoardModel, GameState, Faction
 from .rules import Action, ActionResult, Rules, capture_price
 from .camera import Camera
-from .rendering import MapRenderer, WorldRaster, faction_color, TERRAIN_NAMES
+from .rendering import MapRenderer, WorldRaster, faction_color, TERRAIN_NAMES, UNIT_ABBREVIATIONS
 from .ai import (iter_ai_plan, accept_plan, has_pending_plan, pending_commands,
                  advance_pending, clear_pending, execute_command)
 from .ai_turn import AITurn
 from . import persistence as saves
 from .orders import OrdersEngine
-from .panels import PanelController, StatisticsPanel
+from .panels import PanelController, StatisticsPanel, army_description
 from .intel import view_for, ensure_intel, refresh_intel, UNKNOWN, VISIBLE
-from .reports import forecast_attack
+from .reports import forecast_attack, forecast_shot, shot_targets
 from .statistics import finalize_game
 from .records import RecordManager, RecordError
 from .scenarios import scenario_catalog, build_scenario, restart_scenario, scenario_status
@@ -71,6 +71,8 @@ class StrategyGame:
         self.selected_cells = set()
         self._attack_preview = self._rally_source = self._group_target = None
         self._spy_target_mode = False
+        self._shoot_target_mode = False
+        self._shot_targets, self._shot_cache_key = (), None
         self.map_layers = {"owners": True, "resources": True, "routes": True, "threats": False, "supply": False}
         self.float_texts = []
         self._render_after = self._float_after = self._ai_after = self._pan_after = self._orders_after = None
@@ -202,6 +204,7 @@ class StrategyGame:
             if planner is not None:
                 planner.pause()
         self._clear_keys()
+        self._clear_shot_mode()
         if self.panels.window is not None:
             self.panels.window.withdraw()
         self.stats_panel.close()
@@ -256,6 +259,9 @@ class StrategyGame:
         controls.add_command(label="Итоги партии", command=lambda: self.stats_panel.show("results"))
         controls.add_command(label="Рекорды", command=lambda: self.stats_panel.show("records"))
         controls.add_command(label="Разведать область…", command=self.choose_spy)
+        controls.add_command(label="Выстрел выбранной армии…", command=self.begin_shot_mode)
+        self._combat_controls_menu = controls
+        self._shoot_menu_index = controls.index("end")
         self._attack_mode_var = tk.StringVar(self.root, value="annex")
         self.war_available = hasattr(self.state.settings, "pillage_loot")
         if self.war_available:
@@ -787,6 +793,7 @@ class StrategyGame:
         self.selected_cells.clear()
         self._attack_preview = self._rally_source = self._group_target = None
         self._spy_target_mode = False
+        self._clear_shot_mode()
         self.panels.reset_context()
         if self.panels.window is not None:
             self.panels.window.withdraw()
@@ -937,6 +944,7 @@ class StrategyGame:
         enabled = yellow and self.state.settings.supply_enabled
         self._layers_menu.entryconfigure(self._supply_layer_index, state=tk.NORMAL if enabled else tk.DISABLED)
         self._capital_menu.entryconfigure(1, state=tk.NORMAL if enabled else tk.DISABLED)
+        self._combat_controls_menu.entryconfigure(self._shoot_menu_index, state=tk.NORMAL if yellow else tk.DISABLED)
         if not enabled:
             self.map_layers["supply"] = False
             self._layer_vars["supply"].set(False)
@@ -960,6 +968,7 @@ class StrategyGame:
         self.selected_cells.clear()
         self._attack_preview = self._rally_source = self._group_target = None
         self._spy_target_mode = False
+        self._clear_shot_mode()
         self.request_render("overlay", "orders")
         self._refresh_panels()
 
@@ -1048,10 +1057,21 @@ class StrategyGame:
         self.request_render("view")
         return True
 
-    def confirm_attack(self, source, target, amount=None):
+    @staticmethod
+    def _composition_options(composition=None, selection=None):
+        options = {}
+        if composition is not None:
+            options["composition"] = composition
+        if selection is not None:
+            options["selection"] = selection
+        return options
+
+    def confirm_attack(self, source, target, amount=None, *, composition=None, selection=None):
         if self.paused or self.handoff_active or self.saving_active or self.ai_busy or self.game_over or self.state.current_faction.controller != "human":
             return None
-        options = self.attack_options()
+        self._clear_shot_mode()
+        self.request_render("overlay", "orders")
+        options = {**self.attack_options(), **self._composition_options(composition, selection)}
         action = Action("attack", self.actor, source=source, target=target, amount=amount, options=options)
         preview = forecast_attack(self.state, self.viewer_id, target, source=source, amount=amount,
                                   rules=self.rules, options=options)
@@ -1061,18 +1081,24 @@ class StrategyGame:
             return preview
         combat = preview.combat
         generation, revision = self._generation, self.state.revision
-        self._attack_preview = {"source": preview.source, "target": target}
+        self._attack_preview = {"source": preview.source, "target": target,
+                                "support_cells": getattr(combat, "support_cells", ()) if combat is not None else ()}
         self.request_render("orders")
         self.root.update_idletasks()
-        message = (f"Отправить пехоту: {combat.committed}; в источнике останется {combat.source_remaining}.\n"
+        message = (f"Отправить {'пехоту' if combat.unit_type == 'infantry' else 'воинов'}: {combat.committed}; в источнике останется {combat.source_remaining}.\n"
                    f"Защитник: {combat.defender_before}.\n"
                    f"{'Сектор будет захвачен' if combat.captured else 'Атака будет отбита'}; "
                    f"в секторе останется {combat.target_remaining}.\n"
                    f"Потери: ваши {combat.attacker_losses}, противника {combat.defender_losses}.") if combat is not None else (
-                   "Нет сведений о текущем гарнизоне противника.\nИсход боя и потери неизвестны.")
+                   f"Отправить воинов: {preview.amount}; в источнике останется {preview.source_remaining}.\n"
+                   + (army_description(preview.selection) + "\n" if preview.selection else "")
+                   + "Нет сведений о текущем гарнизоне противника.\nИсход боя и потери неизвестны.")
         if combat is not None and getattr(combat, "effective_defense", None) is not None:
             message += (f"\nЭффективная защита: {combat.defense_power} (+{combat.defense_percent:g}%). "
-                        + "; ".join(combat.defense_notes))
+                        + "Бонус местности и форта. " + "; ".join(combat.defense_notes))
+        if combat is not None:
+            message += (f"\nСила атаки: {combat.attack_power}; сила защиты: {combat.defense_power}.\n"
+                        + "; ".join(combat.attack_notes))
         mode = "Грабёж" if options.get("pillage") else "Аннексия"
         effect = ""
         if options.get("pillage"):
@@ -1081,7 +1107,7 @@ class StrategyGame:
         note = getattr(preview, "reward_note", "")
         final = getattr(preview, "final_target_power", None)
         if combat is not None and final is not None and final != combat.target_remaining:
-            note += f" Итоговая пехота в секторе после награды: {final}."
+            note += f" Итоговая численность в секторе после награды: {final}."
         message = (f"Режим: {mode}.\n{effect}" + message + (f"\n\n{note}" if note else "")
                    + "\n\nПодтвердить атаку?")
         self._io_dialog = True
@@ -1100,6 +1126,83 @@ class StrategyGame:
         self.selected_cells.clear()
         return self._apply_action(action)
 
+    def _clear_shot_mode(self):
+        self._shoot_target_mode = False
+        self._shot_targets, self._shot_cache_key = (), None
+
+    def _refresh_shot_targets(self):
+        if not self._shoot_target_mode or self.selected is None or self.handoff_active or self.paused:
+            return ()
+        try:
+            amount = self.panels.requested_amount()
+            composition = self.panels.requested_composition()
+        except ValueError:
+            self._shot_targets = ()
+            self._shot_cache_key = None
+            return ()
+        key = (self.state, self.state.revision, self.viewer_id, self.selected, amount,
+               tuple(sorted(composition.items())) if composition is not None else None)
+        if key != self._shot_cache_key:
+            self._shot_targets = shot_targets(self.state, self.viewer_id, self.selected,
+                                              amount=amount, composition=composition)
+            self._shot_cache_key = key
+        return self._shot_targets
+
+    def begin_shot_mode(self):
+        if (self.paused or self.handoff_active or self.saving_active or self.ai_busy or self.game_over
+                or self.state.settings.rules_version < 2):
+            return False
+        view = self._view()
+        if self.selected is None or view.owner[self.selected[0]][self.selected[1]] != self.actor:
+            self.status_lbl.config(text="Сначала выберите свою армию со стрелками.")
+            return False
+        self._spy_target_mode = False
+        self._rally_source = self._group_target = None
+        self._shoot_target_mode = True
+        self._shot_cache_key = None
+        targets = self._refresh_shot_targets()
+        self.status_lbl.config(text="Выберите видимого противника для выстрела. Зелёная рамка — доступная цель; Esc/ПКМ отменяет."
+                               if targets else "Для выбранного состава нет доступных видимых целей выстрела. Esc/ПКМ отменяет.")
+        self.request_render("overlay", "orders")
+        return True
+
+    def confirm_shot(self, source, target, amount=None, *, composition=None, selection=None):
+        if (self.paused or self.handoff_active or self.saving_active or self.ai_busy or self.game_over
+                or self.state.current_faction.controller != "human"):
+            return None
+        preview = forecast_shot(self.state, self.viewer_id, target, source=source, amount=amount,
+                                rules=self.rules, composition=composition, selection=selection)
+        if not preview.ok or preview.ranged is None:
+            self.status_lbl.config(text=preview.reason)
+            self._refresh_panels(preview)
+            return preview
+        ranged = preview.ranged
+        generation, revision = self._generation, self.state.revision
+        self._attack_preview = {"source": preview.source, "target": target, "kind": "shoot",
+                                "line_cells": ranged.line_cells}
+        self.request_render("orders")
+        self.root.update_idletasks()
+        description = army_description(ranged.participants)
+        message = (f"Стрелков: {ranged.committed}; выстрел нанесёт потери {ranged.damage}.\n"
+                   f"На цели останется {ranged.target_remaining}. Выстрел не захватывает территорию.\n"
+                   f"{description}\n" + "; ".join(ranged.notes) +
+                   "\nВыбранные стрелки израсходуют свой выстрел до следующего собственного хода.\n\nПодтвердить выстрел?")
+        self._io_dialog = True
+        try:
+            accepted = messagebox.askyesno("Прогноз выстрела", message, parent=self.root)
+        finally:
+            self._io_dialog = False
+            self._attack_preview = None
+            self.request_render("orders")
+        if not accepted:
+            return None
+        if generation != self._generation or revision != self.state.revision:
+            self.status_lbl.config(text="Обстановка изменилась. Проверьте новый прогноз.")
+            return None
+        self._clear_shot_mode()
+        return self._apply_action(Action("shoot", self.actor, source=preview.source, target=target, amount=amount,
+                                         options=self._composition_options(composition, selection)))
+
     def _publish_order_result(self, result):
         if hasattr(result, "results"):
             self.status_lbl.config(text=f"Маршруты: {len(result.successful)} принято,"
@@ -1111,22 +1214,24 @@ class StrategyGame:
         self._start_orders()
         return result
 
-    def issue_route(self, source, target, amount=None):
+    def issue_route(self, source, target, amount=None, *, composition=None, selection=None):
         if self.paused or self.handoff_active or self.saving_active or self.ai_busy or self.game_over:
             return None
         if not self.board.in_bounds(source) or not self.board.in_bounds(target):
             return self._publish_order_result(self.orders.queue_route(self.actor, source, target, amount))
         if target in self.board.neighbors(*source):
-            return self._apply_action(Action("move", self.actor, source=source, target=target, amount=amount))
-        return self._publish_order_result(self.orders.queue_route(self.actor, source, target, amount))
+            return self._apply_action(Action("move", self.actor, source=source, target=target, amount=amount,
+                                             options=self._composition_options(composition, selection)))
+        return self._publish_order_result(self.orders.queue_route(self.actor, source, target, amount,
+                                                                  composition=composition, selection=selection))
 
-    def issue_selection_route(self, target, amount=None):
+    def issue_selection_route(self, target, amount=None, *, composition=None):
         if self.paused or self.handoff_active or self.saving_active:
             return None
         sources = sorted(self.selected_cells) if self.selected_cells else ([self.selected] if self.selected else [])
         if len(sources) == 1:
-            return self.issue_route(sources[0], target, amount)
-        return self._publish_order_result(self.orders.batch_group(self.actor, sources, target, amount))
+            return self.issue_route(sources[0], target, amount, composition=composition)
+        return self._publish_order_result(self.orders.batch_group(self.actor, sources, target, amount, composition=composition))
 
     def save_selected_group(self, name=None):
         if self.paused or self.handoff_active or self.saving_active or self.ai_busy or not (self.selected_cells or self.selected):
@@ -1180,6 +1285,7 @@ class StrategyGame:
         if self.state.factions[self.viewer_id].gold < cfg.spy_cost:
             self.status_lbl.config(text=f"Для разведки нужно {cfg.spy_cost} монеты.")
             return False
+        self._clear_shot_mode()
         self._spy_target_mode = True
         self._rally_source = self._group_target = None
         self.request_render("overlay")
@@ -1503,6 +1609,7 @@ class StrategyGame:
         self.selected = self.hover_cell = self._pointer = None
         self.selected_cells.clear()
         self._attack_preview = self._rally_source = self._group_target = None
+        self._clear_shot_mode()
         self._orders_busy = self._ai_waiting_for_orders = False
         self._orders_pending_ids.clear()
         self._ai_turn_token = None
@@ -1611,6 +1718,7 @@ class StrategyGame:
         self.selected = self.hover_cell = None
         self.selected_cells.clear()
         self._attack_preview = self._rally_source = self._group_target = None
+        self._clear_shot_mode()
         self.camera.size, self.camera.zoom = size, 1.0
         self.camera.x = self.camera.y = 0.0
         self.camera.clamp()
@@ -1664,6 +1772,8 @@ class StrategyGame:
         if "view" in flags and self._pointer is not None:
             self.hover_cell = self.screen_to_cell(*self._pointer)
             self._update_hint()
+        elif "world" in flags and self.hover_cell in view.dirty_cells:
+            self._update_hint()
         if flags & {"view", "overlay", "world"}:
             self.renderer.render_overlays(view, self.camera, self.selected, self.hover_cell,
                                           actor=self.viewer_id)
@@ -1680,6 +1790,9 @@ class StrategyGame:
             self.renderer.render_orders(self.camera, own_orders,
                                          selected_cells=selected, target=self._attack_preview,
                                          visible=self.map_layers["routes"])
+        if flags & {"view", "world", "orders", "overlay"}:
+            line_cells = self._attack_preview.get("line_cells", ()) if self._attack_preview else ()
+            self.renderer.render_tactical(self.camera, targets=self._refresh_shot_targets(), line_cells=line_cells)
         if flags & {"view", "floats"}:
             self._position_floats()
         if "world" in flags:
@@ -1815,9 +1928,10 @@ class StrategyGame:
             return "break"
         if self._fullscreen:
             return self.exit_fullscreen()
-        if self._attack_preview or self._rally_source or self._group_target or self._spy_target_mode:
+        if self._attack_preview or self._rally_source or self._group_target or self._spy_target_mode or self._shoot_target_mode:
             self._attack_preview = self._rally_source = self._group_target = None
             self._spy_target_mode = False
+            self._clear_shot_mode()
             self.request_render("overlay", "orders")
             return "break"
         if self.application is not None:
@@ -1984,12 +2098,22 @@ class StrategyGame:
         elif info.terrain == WATER:
             text = "Река: непроходима. Используйте видимую переправу."
         elif info.owner == self.viewer_id:
-            text = f"Ваша пехота: {info.power}. ЛКМ = выбор / наём, ПКМ = переброска"
+            text = f"Ваши воины: {info.power}. ЛКМ = выбор / наём, ПКМ = переброска"
         elif info.owner is NEUTRAL:
             text = f"Нейтральная клетка: захват стоит {capture_price(self.state.settings, info.terrain)} монеты"
         else:
-            text = f"Пехота противника: {info.power}. ЛКМ = прогноз и подтверждение атаки"
+            text = f"Воины противника: {info.power}. ЛКМ = прогноз и подтверждение атаки"
         objects = getattr(info, "objects", {})
+        groups = getattr(info, "army", None) if info.status == VISIBLE else None
+        if groups:
+            counts = {kind: sum(group["count"] for group in groups if group["type"] == kind) for kind in UNIT_ABBREVIATIONS}
+            veterans = sum(group["count"] for group in groups if group["xp"] >= self.state.settings.veteran_xp)
+            ready = sum(group["count"] for group in groups if group["type"] in {"archer", "artillery"} and not group["shot_used"])
+            text += " | " + ", ".join(f"{UNIT_ABBREVIATIONS[kind]}{count}" for kind, count in counts.items() if count)
+            if veterans:
+                text += f"; ветеранов {veterans}"
+            if any(group["type"] in {"archer", "artillery"} for group in groups):
+                text += f"; готовы к выстрелу {ready}"
         if info.status == VISIBLE and info.terrain in {FOREST, SWAMP, BRIDGE}:
             text = TERRAIN_NAMES[info.terrain] + " | " + text
         if info.owner == self.viewer_id and self.state.settings.supply_enabled:
@@ -2121,6 +2245,13 @@ class StrategyGame:
         self.panels.select_cell(cell)
         if self._spy_target_mode:
             return self.spy_at(cell)
+        if self._shoot_target_mode:
+            try:
+                amount, composition = self.panels.requested_amount(), self.panels.requested_composition()
+            except ValueError as error:
+                self.status_lbl.config(text=str(error))
+                return
+            return self.confirm_shot(self.selected, cell, amount, composition=composition)
         if info.status == UNKNOWN:
             self.status_lbl.config(text="Область неизвестна. Выберите «Разведать область» в меню или инспекторе.")
             return
@@ -2140,10 +2271,11 @@ class StrategyGame:
             name, self._group_target = self._group_target, None
             try:
                 amount = self.panels.requested_amount()
+                composition = self.panels.requested_composition()
             except ValueError as error:
                 self.status_lbl.config(text=str(error))
                 return
-            return self._publish_order_result(self.orders.issue_group(self.actor, name, cell, amount))
+            return self._publish_order_result(self.orders.issue_group(self.actor, name, cell, amount, composition=composition))
         if getattr(event, "state", 0) & 0x4:
             if who == self.actor and info.status == VISIBLE:
                 if cell in self.selected_cells:
@@ -2157,7 +2289,9 @@ class StrategyGame:
             return
         if who == self.actor and info.status == VISIBLE:
             if self.selected == cell:
-                self._apply_action(Action("recruit", self.actor, target=cell))
+                unit = self.panels.requested_unit_type()
+                self._apply_action(Action("recruit", self.actor, target=cell,
+                                          options={"unit_type": unit} if unit != "infantry" else {}))
             else:
                 self.selected = cell
                 self.selected_cells = {cell}
@@ -2182,10 +2316,11 @@ class StrategyGame:
                 source = None
             try:
                 amount = self.panels.requested_amount()
+                composition = self.panels.requested_composition()
             except ValueError as error:
                 self.status_lbl.config(text=str(error))
                 return
-            self.confirm_attack(source, cell, amount)
+            self.confirm_attack(source, cell, amount, composition=composition)
 
     def on_right_click(self, event):
         if self.paused:
@@ -2193,6 +2328,11 @@ class StrategyGame:
         if self.saving_active:
             return
         if self.handoff_active:
+            return
+        if self._shoot_target_mode:
+            self._clear_shot_mode()
+            self.status_lbl.config(text="Выбор цели выстрела отменён.")
+            self.request_render("overlay", "orders")
             return
         if self._spy_target_mode:
             self._spy_target_mode = False
@@ -2208,10 +2348,11 @@ class StrategyGame:
             return
         try:
             amount = self.panels.requested_amount()
+            composition = self.panels.requested_composition()
         except ValueError as error:
             self.status_lbl.config(text=str(error))
             return
-        result = self.issue_selection_route(cell, amount)
+        result = self.issue_selection_route(cell, amount, composition=composition)
         if result is not None and getattr(result, "ok", False) and not self._orders_busy:
             self.selected = cell
             self.selected_cells = {cell}
@@ -2292,6 +2433,7 @@ class StrategyGame:
         self.selected_cells.clear()
         self._attack_preview = self._rally_source = self._group_target = None
         self._spy_target_mode = False
+        self._clear_shot_mode()
         self._update_hint()
         if self.check_winner():
             return
@@ -2422,6 +2564,7 @@ class StrategyGame:
             return False
         if not self.game_over:
             self._discard_planner("finished")
+            self._clear_shot_mode()
             self.game_over = True
             self.state.phase = "finished"
             self.ai_busy = False

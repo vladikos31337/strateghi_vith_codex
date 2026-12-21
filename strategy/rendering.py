@@ -15,6 +15,22 @@ TERRAIN_NAMES = {PLAIN: "Земля", MINE: "Шахта", MOUNTAIN: "Гора", 
 BUILDING_NAMES = {"tower": "Сторожевая башня", "fort": "Форт", "barracks": "Казарма", "market": "Рынок"}
 BUILDING_COLORS = {"tower": "#f9e2af", "fort": "#e6b07d", "barracks": "#f5c2e7", "market": "#94e2d5"}
 TERRAIN_TINTS = {FOREST: "#286843", SWAMP: "#687347", BRIDGE: "#b68c58"}
+UNIT_ABBREVIATIONS = {"infantry": "П", "cavalry": "К", "archer": "Л", "artillery": "А"}
+
+
+def _army_label(board, cell, power, size):
+    groups = getattr(board, "armies", {}).get(cell, ())
+    counts = {}
+    for group in groups:
+        kind, count = group["type"], group["count"]
+        counts[kind] = counts.get(kind, 0) + count
+    types = [kind for kind in UNIT_ABBREVIATIONS if counts.get(kind)]
+    if size < 50 or not types or types == ["infantry"]:
+        return str(power)
+    if size < 100:
+        return f"{power}\n" + " ".join(UNIT_ABBREVIATIONS[kind] for kind in types)
+    parts = [f"{UNIT_ABBREVIATIONS[kind]}{counts[kind]}" for kind in types]
+    return f"{power}\n" + "\n".join(" ".join(parts[index:index + 2]) for index in range(0, len(parts), 2))
 
 
 def _blend(color, tint, amount=.55):
@@ -228,6 +244,7 @@ class MapRenderer:
         self.vision_item = None
         self.capital_item = None
         self.show_capital = True
+        self.tactical_rects = []
         self._batch_commands = None
         self.tile_updates = 0
         self.overview_updates = 0
@@ -329,8 +346,9 @@ class MapRenderer:
                 "market": (.75, .08, .94, .25, .75, .42, .56, .25),
             }
             points = shapes[building]
-            self._coords(icon, *(origin + value * size for origin, value in
-                                 zip((x, y) * (len(points) // 2), points)))
+            self._coords(icon, *(origin + (.78 + (value - .56) * .42 if index % 2 == 0 else
+                                           .08 + (value - .08) * .42) * size
+                                 for index, (origin, value) in enumerate(zip((x, y) * (len(points) // 2), points))))
             color = BUILDING_COLORS[building]
             self._configure(icon, fill=_dim(color) if visibility == 1 else color, outline="", state=tk.NORMAL)
         elif ruin and visibility and self.layers.get("resources", True):
@@ -365,9 +383,10 @@ class MapRenderer:
             self._configure(icon, fill=_dim("#e8c78b") if visibility == 1 else "#e8c78b", outline="", state=tk.NORMAL)
         else:
             self._configure(icon, state=tk.HIDDEN)
+        label = _army_label(board, cell, power, size) if power is not None and visibility == 2 else ""
         self._coords(number, *camera.cell_to_screen(r, c, center=True))
-        self._configure(number, text=str(power) if power is not None and visibility == 2 else "", fill="white",
-                                  font=("Segoe UI", -max(8, round(size * 16 / 68)), "bold"),
+        self._configure(number, text=label, fill="white",
+                                  font=("Segoe UI", -max(8, round(size * (12 if "\n" in label else 16) / 68)), "bold"),
                                   state=tk.NORMAL if power is not None and power > 0 and visibility == 2 and size >= 30
                                   and terrain not in {MOUNTAIN, WATER} else tk.HIDDEN)
         self.tile_updates += 1
@@ -380,7 +399,12 @@ class MapRenderer:
         dirty_cells = (board.dirty_cells if not projected or
                        getattr(self, "_last_map_revision", None) != revision else ())
         if dirty_cells:
-            self._power_revision += 1
+            previous = self.board
+            same_view = (projected and previous is not None and
+                         getattr(previous, "viewer_id", None) == board.viewer_id and
+                         getattr(previous, "epoch", None) == getattr(board, "epoch", None))
+            if not same_view or any(board.power[r][c] != previous.power[r][c] for r, c in dirty_cells):
+                self._power_revision += 1
         if board is not self.board:
             compatible_projection = (hasattr(board, "viewer_id") and self.board is not None
                                      and getattr(self.board, "viewer_id", None) == board.viewer_id
@@ -439,6 +463,7 @@ class MapRenderer:
         self._raise("overlay")
         self._raise("orders")
         self._raise("float")
+        self._raise("float")
         self._last_map_revision = revision
         if isinstance(board.dirty_cells, set):
             board.dirty_cells.clear()
@@ -456,7 +481,10 @@ class MapRenderer:
             return
         if self.capital_item is None:
             self.capital_item = self.canvas.create_polygon(0, 0, 0, 0, fill="#ffe08a", outline="#11111b", tags="capital")
-        radius = max(4, min(18, camera.cell_size * .23))
+        radius = max(4, min(12, camera.cell_size * .10))
+        if camera.cell_size >= 24:
+            left, top = camera.cell_to_screen(*cell)
+            x, y = left + radius + 2, top + camera.cell_size - radius - 2
         points = []
         for index in range(10):
             angle, extent = -math.pi / 2 + index * math.pi / 5, radius * (1 if index % 2 == 0 else .44)
@@ -553,9 +581,12 @@ class MapRenderer:
             if run and len(lines) < limit:
                 lines.append((run, color))
 
+        if target:
+            append_path((target["source"], target["target"]), "#fab387" if target.get("kind") == "shoot" else "#f38ba8")
+            for supporter in target.get("support_cells", ()):
+                if tuple(supporter) != tuple(target["source"]):
+                    append_path((supporter, target["target"]), "#a6e3a1")
         if visible:
-            if target:
-                append_path((target["source"], target["target"]), "#f38ba8")
             active_ids = {id(order) for order in orders}
             self._route_bounds = {key: value for key, value in self._route_bounds.items() if key in active_ids}
             prioritized = sorted(orders, key=lambda order:
@@ -616,4 +647,26 @@ class MapRenderer:
             self._coords(item, x + 1, y + 1, x + size * width - 1, y + size * height - 1)
             self._configure(item, state=tk.NORMAL, width=max(1, min(4, size * .04)))
         self._raise("orders")
+
+    @_canvas_frame
+    def render_tactical(self, camera, *, targets=(), line_cells=()):
+        cells = [(cell, "#a6e3a1") for cell in targets]
+        cells.extend((cell, "#fab387") for cell in line_cells if cell not in targets)
+        cells = cells[:32]
+        while len(self.tactical_rects) < len(cells):
+            self.tactical_rects.append(self.canvas.create_rectangle(0, 0, 0, 0, fill="", tags="tactical"))
+        for index, item in enumerate(self.tactical_rects):
+            if index >= len(cells):
+                self._configure(item, state=tk.HIDDEN)
+                continue
+            cell, color = cells[index]
+            x, y = camera.cell_to_screen(*cell)
+            size = camera.cell_size
+            if x + size < 0 or y + size < 0 or x > camera.width or y > camera.height:
+                self._configure(item, state=tk.HIDDEN)
+                continue
+            gap = min(2, size * .05)
+            self._coords(item, x + gap, y + gap, x + size - gap, y + size - gap)
+            self._configure(item, fill="", outline=color, width=max(1, min(4, size * .035)), state=tk.NORMAL)
+        self._raise("tactical")
         self._raise("float")

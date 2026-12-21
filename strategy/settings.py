@@ -30,7 +30,11 @@ SUPPORTED_RULES_VERSIONS = (1, 2)
 SUPPORTED_SAVE_VERSIONS = (1, 2)
 SUPPORTED_GENERATOR_VERSIONS = (2, 3, 4, 5)
 INFANTRY = "infantry"
-UNIT_TYPES = (INFANTRY,)
+CAVALRY, ARCHER, ARTILLERY = "cavalry", "archer", "artillery"
+UNIT_TYPES = (INFANTRY, CAVALRY, ARCHER, ARTILLERY)
+UNIT_PRICES = {INFANTRY: 2, CAVALRY: 4, ARCHER: 4, ARTILLERY: 8}
+UNIT_RANGES = {INFANTRY: 0, CAVALRY: 0, ARCHER: 2, ARTILLERY: 3}
+MELEE_WEIGHTS = {INFANTRY: (1, 1), CAVALRY: (1, 1), ARCHER: (1, 2), ARTILLERY: (1, 2)}
 
 
 def terrain_is_passable(kind):
@@ -42,6 +46,18 @@ class GameSettings:
     map_size: int = DEFAULT_MAP_SIZE
     capture_cost: int = 3
     recruit_cost: int = 2
+    cavalry_cost: int = 4
+    archer_cost: int = 4
+    artillery_cost: int = 8
+    archer_range: int = 2
+    artillery_range: int = 3
+    veteran_xp: int = 3
+    veteran_bonus: float = .1
+    cavalry_charge_bonus: float = .25
+    cavalry_fort_penalty: float = .25
+    flank_bonus: float = .25
+    archer_damage: float = .5
+    artillery_damage: float = 1
     plain_income: int = 1
     mine_income: int = 3
     initial_gold: int = 6
@@ -97,6 +113,8 @@ class GameSettings:
         bounds = {
             "map_size": (4, 512), "capture_cost": (1, 1000000),
             "recruit_cost": (1, 1000000), "plain_income": (0, 1000000),
+            "cavalry_cost": (1, 1000000), "archer_cost": (1, 1000000), "artillery_cost": (1, 1000000),
+            "archer_range": (1, 20), "artillery_range": (1, 20), "veteran_xp": (3, 3),
             "mine_income": (0, 1000000), "initial_gold": (0, 1000000000),
             "initial_power": (1, 1000000000), "start_clear_radius": (0, 10),
             "min_start_distance": (1, 1024), "start_mine_count": (0, 2),
@@ -124,6 +142,11 @@ class GameSettings:
             value = getattr(self, field)
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= 1:
                 raise ValueError(f"{field} должен быть конечной плотностью 0..1.")
+        for field in ("veteran_bonus", "cavalry_charge_bonus", "cavalry_fort_penalty", "flank_bonus",
+                      "archer_damage", "artillery_damage"):
+            value = getattr(self, field)
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= 10:
+                raise ValueError(f"Некорректный модификатор {field}.")
         if sum(getattr(self, name) for name in ("mountain_density", "mine_density", "forest_density", "swamp_density", "river_density")) > 1:
             raise ValueError("Суммарная плотность типов местности превышает 1.")
         if self.start_clear_radius >= self.map_size:

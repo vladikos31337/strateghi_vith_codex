@@ -24,6 +24,7 @@ STATE_EXTENSION_FIELDS = {
     "intel": dict, "ruins": dict, "pillage": dict, "stats": dict, "ai_memory": dict,
     "scenario": dict,
     "buildings": dict, "capitals": dict, "world_turns": dict,
+    "recruit_usage": dict, "readiness_turns": dict, "xp_tokens": dict,
 }
 SAFE_PHASES = frozenset({"human", "bot", "handoff", "orders", "finished"})
 
@@ -108,10 +109,16 @@ class BoardModel:
         self._supply_rebuilds = 0
         self._economy_bound = False
         self._economy_versions, self._economy_knowledge, self._previous_cell_incomes = {}, {}, {}
+        self.armies, self.next_lot_ids = {}, dict.fromkeys(self.faction_ids, 1)
+        self._lot_index = {}
 
     unit_type = property(lambda self: self.settings.unit_type)
     infantry = property(lambda self: self.power)
     buildings = property(lambda self: self._buildings)
+
+    def army_at(self, cell):
+        from .armies import army_at
+        return army_at(self, cell)
 
     def is_passable(self, cell):
         return self.in_bounds(cell) and terrain_is_passable(self.terrain[cell[0]][cell[1]])
@@ -242,6 +249,8 @@ class BoardModel:
         self._supply_dirty, self._economy_dirty = set(self.faction_ids), set(self.faction_ids)
         self._economy_versions, self._economy_knowledge, self._previous_cell_incomes = {}, {}, {}
         self._economy_bound = False
+        self.armies, self.next_lot_ids = {}, dict.fromkeys(self.faction_ids, 1)
+        self._lot_index = {}
         radius = self.settings.start_clear_radius
         protected = set()
         for r, c in self.starts.values():
@@ -608,7 +617,7 @@ class BoardModel:
             return 0
         return 0 if self._pillage.get((r, c), {}).get("remaining", 0) > 0 else self.base_cell_income(r, c)
 
-    def rebuild_statistics(self):
+    def rebuild_statistics(self, *, refresh_economy=True):
         self._intel_epoch += 1
         self.territories = {who: set() for who in self.faction_ids}
         self.income = {who: 0 for who in self.faction_ids}
@@ -621,9 +630,12 @@ class BoardModel:
                     raise ValueError(f"В карте неизвестная сторона: {who!r}")
                 self.territories[who].add((r, c))
                 self.income[who] += self.base_cell_income(r, c)
+        from .armies import migrate_scalar_armies
+        migrate_scalar_armies(self)
         from .economy import invalidate, refresh
         invalidate(self, connectivity=True)
-        refresh(self)
+        if refresh_economy:
+            refresh(self)
 
     def set_owner(self, r, c, who):
         if not self.in_bounds((r, c)):
@@ -641,6 +653,8 @@ class BoardModel:
             self.territories[who].add((r, c))
             self.income[who] += income
         self.owner[r][c] = who
+        from .armies import legacy_set_power
+        legacy_set_power(self, (r, c), self.power[r][c])
         from .economy import invalidate
         invalidate(self, (old, who), connectivity=True)
         self._intel_deltas.append(("owner", (r, c), old, who))
@@ -652,6 +666,8 @@ class BoardModel:
             raise ValueError("Некорректная клетка или численность армии.")
         old = self.power[r][c]
         self.power[r][c] = power
+        from .armies import legacy_set_power
+        legacy_set_power(self, (r, c), power)
         if old != power:
             self._intel_deltas.append(("power", (r, c), old, power))
         self.dirty_cells.add((r, c))
@@ -685,7 +701,7 @@ class BoardModel:
 class GameState:
     def __init__(self, board: BoardModel, settings: GameSettings | None = None,
                  factions=None, turn_order=None, current_index=0, round_number=1,
-                 turn_number=1, revision=0, events=None, rng_ai=None, phase=None):
+                 turn_number=1, revision=0, events=None, rng_ai=None, phase=None, *, defer_economy=False):
         self.board = board
         self.settings = settings or board.settings
         if self.settings != board.settings:
@@ -732,8 +748,10 @@ class GameState:
             raise ValueError("Неподдерживаемая фаза игры.")
         for name, factory in STATE_EXTENSION_FIELDS.items():
             setattr(self, name, factory())
+        self.readiness_turns[self.current_actor] = self.turn_number
         self.ruins = copy.deepcopy(board.generated_ruins)
-        self.bind_economy()
+        if not defer_economy:
+            self.bind_economy()
 
     def bind_economy(self):
         self.board._pillage = self.pillage
@@ -969,6 +987,8 @@ class GameState:
     def validate_extensions(self):
         self.validate_war()
         self.validate_world()
+        from .armies import validate_army_extensions
+        validate_army_extensions(self)
         self.bind_economy()
         from .orders import validate_order_extensions
         validate_order_extensions(self)

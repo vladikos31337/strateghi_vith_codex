@@ -29,7 +29,9 @@ def build_position(size, gold, profile, own, enemies, *, fog=False, pillage_loot
     settings = GameSettings(
         map_size=size, seed=17, initial_gold=gold, mountain_density=0,
         mine_density=0, ruin_density=0, fog_enabled=fog, base_vision_radius=2,
-        ai_work_budget=50000, pillage_loot=pillage_loot)
+        ai_work_budget=50000, pillage_loot=pillage_loot, rules_version=1,
+        supply_enabled=False, isolation_attrition=False,
+        forest_density=0, swamp_density=0, river_density=0)
     board = BoardModel(settings=settings, faction_ids=("bot", "enemy"))
     board.starts = {"bot": next(iter(own)), "enemy": next(iter(enemies))}
     for actor, cells in (("bot", own), ("enemy", enemies)):
@@ -137,6 +139,15 @@ def write_baseline(path):
 
 
 class ActiveOldRulesTargets(unittest.TestCase):
+    def test_exact_reproductions_pin_saved_green_rules_and_disabled_yellow_systems(self):
+        for state in (repro_a(), repro_b(), repro_c()):
+            self.assertEqual(state.settings.rules_version, 1)
+            self.assertFalse(state.settings.supply_enabled)
+            self.assertFalse(state.settings.isolation_attrition)
+            self.assertFalse(getattr(state.settings, "upkeep_enabled", False))
+            self.assertEqual((state.settings.forest_density, state.settings.swamp_density,
+                              state.settings.river_density, state.settings.ruin_density), (0, 0, 0, 0))
+
     def test_A_balanced_and_aggressor_choose_two_safe_captures_before_unthreatened_recruits(self):
         for profile in ("balanced", "aggressor"):
             with self.subTest(profile=profile):

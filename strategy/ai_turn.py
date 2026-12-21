@@ -5,7 +5,7 @@ public meter at each yielded slice, including discarded/paused computations.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import json
 from collections.abc import Mapping
@@ -33,10 +33,27 @@ def meaningful_signature(state, actor=None):
         for order in state.orders if order.get("actor") == actor and order.get("status") == "active")
     rallies = sorted((tuple(source), tuple(target))
                      for source, target in state.rallies.get(actor, {}).items())
+    def traits(items):
+        grouped = {}
+        for item in items:
+            key = (item["type"], item["xp"], item["shot_used"], item["charge_used"])
+            grouped[key] = grouped.get(key, 0) + item["count"]
+        return [(key, count) for key, count in sorted(grouped.items())]
+    army_data = [(cell, traits(groups)) for cell, groups in sorted(view.armies.items())]
+    reserved_data = []
+    from .armies import resolve_troops, SelectionError
+    for order in state.orders:
+        if order.get("actor") == actor and order.get("status") == "active":
+            try:
+                groups = resolve_troops(state.board, current_cell(order), order.get("troops", ()))
+                reserved_data.append((current_cell(order), traits(groups)))
+            except SelectionError:
+                reserved_data.append((current_cell(order), "damaged"))
     data = [state.factions[actor].gold, view.owner, view.terrain, view.power, view.visibility,
             sorted(view.towers), [(who, view.starts[who]) for who in view.faction_ids if who in view.starts],
             [(cell, _plain(objects)) for cell, objects in sorted(view.objects.items())],
-            view.public_alive_ids, active, rallies]
+            view.public_alive_ids, active, rallies, army_data, sorted(reserved_data, key=repr),
+            sorted(view.buildings.items()), view.capital, sorted(view.supplied)]
     encoded = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
 
@@ -52,7 +69,6 @@ def _context(state, actor):
     unknown = ai.has_pending_plan(state, actor) or any(
         order.get("actor") == actor and order.get("status") == "active" for order in state.orders)
     initial = 0 if unknown else state.settings.ai_work_budget
-    signature = meaningful_signature(state, actor)
     context = {
         "version": 1, "actor": actor, "turn_number": state.turn_number,
         "configured_limit": state.settings.ai_work_budget, "legacy_budget_unknown": bool(unknown),
@@ -60,9 +76,9 @@ def _context(state, actor):
         "passes_started": 0, "passes_finished": 0, "commands_attempted": 0,
         "progress_batches": 0, "status": "active",
         "stop_reason": "legacy_budget_unknown_until_next_turn" if unknown else "",
-        "accepted_signature": signature if unknown else None, "accepted_commands": 0,
+        "accepted_signature": None, "accepted_commands": 0,
         "last_plan_signature": None, "last_plan_stop_reason": "",
-        "settled_signatures": [signature], "end_committed": False,
+        "settled_signatures": [], "end_committed": False,
     }
     memory["turn_context"] = context
     return context
@@ -93,17 +109,67 @@ class PlanningPass:
         self.progress = ai.PlannerProgress()
         self.charged = 0
         self.finished = False
-        self.signature = meaningful_signature(controller.state, controller.actor)
+        self.signature = None
+        self.preparation_work = 0
         controller.context["passes_started"] += 1
         controller.context["status"] = "active"
-        self.iterator = ai.iter_ai_plan(
-            ai.AISnapshot.from_state(controller.state, controller.actor),
-            work_limit=controller.context["remaining"], progress=self.progress)
+        self.iterator = self._iterate()
 
     work_done = property(lambda self: self.progress.work_done)
 
     def __iter__(self):
         return self
+
+    def _preparation_unit(self):
+        if self.controller.context["remaining"] <= 0:
+            return False
+        self.preparation_work += 1
+        self.progress.work_done = self.preparation_work
+        return True
+
+    def _limit_plan(self):
+        state, actor = self.controller.state, self.controller.actor
+        memory = ai._copy_data(state.ai_memory.get(actor, {}))
+        memory.pop("pending_plan", None)
+        memory.pop("turn_context", None)
+        return ai.AIPlan(actor, state.revision, (), state.rng_ai.getstate(), memory,
+                         self.work_done, ai._gameplay_settings(state.settings), state.turn_number, "work_limit")
+
+    def _iterate(self):
+        # A public, charged slice precedes snapshot/signature preparation. This
+        # separates it from the real incoming-turn callbacks without free work.
+        if not self._preparation_unit():
+            return self._limit_plan()
+        yield
+        if self.controller.context["remaining"] <= 0:
+            return self._limit_plan()
+        self.signature = meaningful_signature(self.controller.state, self.controller.actor)
+        history = self.controller.context["settled_signatures"]
+        if not history:
+            history.append(self.signature)
+        self._preparation_unit()
+        yield
+        if self.controller.context["remaining"] <= 0:
+            return self._limit_plan()
+        snapshot = ai.AISnapshot.from_state(self.controller.state, self.controller.actor)
+        self._preparation_unit()
+        yield
+        if self.controller.context["remaining"] <= 0:
+            return self._limit_plan()
+        owner = self
+
+        class OffsetProgress:
+            @property
+            def work_done(self):
+                return owner.progress.work_done - owner.preparation_work
+
+            @work_done.setter
+            def work_done(self, value):
+                owner.progress.work_done = owner.preparation_work + value
+
+        plan = yield from ai.iter_ai_plan(snapshot, work_limit=self.controller.context["remaining"],
+                                          progress=OffsetProgress())
+        return replace(plan, work_done=self.work_done)
 
     def _charge(self):
         delta = self.progress.work_done - self.charged
@@ -199,9 +265,9 @@ class AITurn:
         context = self.context
         if context["status"] in {"stopped", "finished"}:
             return "end"
-        signature = meaningful_signature(self.state, self.actor)
         accepted = context["accepted_signature"]
         if accepted is not None:
+            signature = meaningful_signature(self.state, self.actor)
             ai.clear_pending(self.state, self.actor)
             if signature == accepted:
                 context["stop_reason"] = (context["last_plan_stop_reason"] if context["accepted_commands"] == 0

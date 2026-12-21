@@ -1,0 +1,8 @@
+{
+  "end_turn_ms": 493.689,
+  "controller_context_ms": 345.114,
+  "start_planning_ms": 123.983,
+  "first_next_ms": 1051.528,
+  "source": "stage5-before-cooperative-preparation",
+  "work_after_first_yield": 128
+}

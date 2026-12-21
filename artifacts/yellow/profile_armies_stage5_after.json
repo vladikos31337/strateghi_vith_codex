@@ -1,0 +1,26 @@
+{
+  "end_turn_ms": 15.609,
+  "controller_context_ms": 0.019,
+  "start_planning_ms": 0.01,
+  "source": "stage5-cooperative-preparation",
+  "first_next_ms": 0.006,
+  "max_next_ms": 343.903,
+  "max_next_index": 1,
+  "slices": 452,
+  "total_planning_ms": 1550.752,
+  "work": 50000,
+  "commands": 6,
+  "charged": 50000,
+  "top_slices_ms": [
+    343.903,
+    89.618,
+    55.851,
+    45.829,
+    14.678,
+    13.911,
+    12.059,
+    11.339
+  ],
+  "accept_ms": 0.367,
+  "accepted": true
+}

@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from . import settings as defaults
 from .rules import Action, ActionResult, Rules, defense_modifiers, preview_ruin_reward
 from .settings import MINE, MOUNTAIN, NEUTRAL
-from .intel import view_for, UNKNOWN, VISIBLE
+from .intel import action_view, view_for, UNKNOWN, VISIBLE
 
 
 def _terrain_name(terrain):
@@ -51,6 +51,7 @@ class TerritoryRow:
     building: str | None = None
     supplied: bool | None = None
     capital: bool | None = None
+    army: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -82,7 +83,8 @@ def owned_overview(state, viewer_id, *, owner_id=None, kind="all",
                                  board.power[r][c], board.cell_income(r, c),
                                  (r, c) in board.towers, getattr(state, "buildings", {}).get((r, c)),
                                  (r, c) in supplied if supplied is not None else None,
-                                 (r, c) == capital if yellow else None))
+                                 (r, c) == capital if yellow else None,
+                                 tuple(getattr(board, "armies", {}).get((r, c), ()))))
     totals = (len(rows), sum(row.terrain == "Шахта" for row in rows),
               sum(row.power for row in rows), sum(row.tower for row in rows),
               board.calc_income(owner))
@@ -200,6 +202,10 @@ class ActionAvailability:
     cost: int
     path: tuple[tuple[int, int], ...] = ()
     income_preview: dict | None = None
+    amount: int | None = None
+    selection: tuple = ()
+    source_remaining: int | None = None
+    source: tuple[int, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -224,6 +230,7 @@ class InspectorReport:
     income_reason: str = ""
     defense_notes: tuple[str, ...] = ()
     defense_percent: float | None = None
+    army: tuple = ()
 
 
 def _blind_attack(state, viewer, view, target, source, amount, options=None):
@@ -238,29 +245,52 @@ def _blind_attack(state, viewer, view, target, source, amount, options=None):
         return ActionResult(False, "Нет сведений о вражеском секторе.", [], code="no_intel")
     if state.current_actor != viewer:
         return ActionResult(False, "Действия доступны в ваш ход.", [], code="wrong_actor")
+    if state.phase in {"handoff", "finished"}:
+        return ActionResult(False, "Действия сейчас недоступны.", [], code=state.phase)
     from .orders import OrdersEngine
     engine = OrdersEngine(state)
     candidates = [cell for cell in view.neighbors(r, c) if view.owner[cell[0]][cell[1]] == viewer
                   and view.power[cell[0]][cell[1]] is not None and engine.available(viewer, cell) > 0]
     if source is not None:
+        if not view.in_bounds(source):
+            return ActionResult(False, "Выберите свою соседнюю армию.", [], code="invalid_source")
         source = tuple(source)
         candidates = [source] if source in candidates else []
     if not candidates:
         return ActionResult(False, "Нет вашей соседней армии для атаки.", [], code="no_attacker")
-    source = max(candidates, key=lambda cell: view.power[cell[0]][cell[1]])
-    available = engine.available(viewer, source)
-    if amount is not None and (isinstance(amount, bool) or not isinstance(amount, int) or not 1 <= amount <= available):
-        return ActionResult(False, "Не хватает свободных войск; гарнизон и резервы должны остаться.", [],
+    chosen = None
+    for candidate in sorted(candidates, key=lambda cell: -view.power[cell[0]][cell[1]]):
+        available = engine.available(viewer, candidate)
+        if hasattr(state.board, "armies"):
+            from .armies import select_troops
+            try:
+                selected = select_troops(state, viewer, candidate, amount,
+                    options.get("composition") if options else None,
+                    selection=options.get("selection") if options else None)
+            except ValueError:
+                continue
+            committed = sum(group["count"] for group in selected)
+        else:
+            committed, selected = available if amount is None else amount, ()
+            if type(committed) is not int or not 1 <= committed <= available:
+                continue
+        chosen = candidate, committed, tuple(selected)
+        break
+    if chosen is None:
+        return ActionResult(False, "Не хватает свободных войск указанного состава; гарнизон и резервы должны остаться.", [],
                             code="invalid_amount")
+    source, committed, selected = chosen
     known_pillage = getattr(known, "objects", {}).get("pillage")
     if options and options.get("pillage") and known_pillage and known_pillage.get("claimed"):
         return ActionResult(False, "По имеющимся данным сектор уже разграблен. Выберите аннексию.", [],
                             source=source, target=tuple(target), code="already_pillaged")
     return ActionResult(True, "Нет сведений о текущем гарнизоне. Исход боя неизвестен.", [],
-                        source=source, target=tuple(target), code="hidden_defender")
+                        source=source, target=tuple(target), amount=committed, selection=selected,
+                        source_remaining=view.power[source[0]][source[1]] - committed, code="hidden_defender")
 
 
-def inspector_report(state, viewer_id, cell, *, source=None, amount=None, rules=None):
+def inspector_report(state, viewer_id, cell, *, source=None, amount=None, rules=None,
+                     recruit_type="infantry", composition=None, selection=None):
     viewer = _viewer(state, viewer_id)
     view = view_for(state, viewer)
     if not view.in_bounds(cell):
@@ -275,15 +305,19 @@ def inspector_report(state, viewer_id, cell, *, source=None, amount=None, rules=
     actions = {}
     kinds = ["capture", "recruit", "move", "attack", "build_tower", "spy"]
     if state.settings.rules_version >= 2:
-        kinds.extend(("build_fort", "build_barracks", "build_market"))
+        kinds.extend(("build_fort", "build_barracks", "build_market", "shoot"))
     for kind in kinds:
-        candidate = Action(kind, viewer, source=source if kind in {"move", "attack"} else None,
-                           target=cell, amount=amount if kind in {"move", "attack"} else None)
+        army_action = kind in {"move", "attack", "shoot"}
+        options = {"unit_type": recruit_type} if kind == "recruit" else (
+            {**({"composition": composition} if composition is not None else {}),
+             **({"selection": selection} if selection is not None else {})} if army_action else {})
+        candidate = Action(kind, viewer, source=source if army_action else None,
+                           target=cell, amount=amount if army_action else None, options=options)
         path = ()
         if kind == "spy":
             result = rules.validate(state, candidate)
         elif kind == "attack" and not visible:
-            result = _blind_attack(state, viewer, view, cell, source, amount)
+            result = _blind_attack(state, viewer, view, cell, source, amount, options)
         elif not visible:
             result = ActionResult(False, "Нет текущих сведений. Сначала разведайте область.", [], code="no_intel")
         else:
@@ -294,10 +328,11 @@ def inspector_report(state, viewer_id, cell, *, source=None, amount=None, rules=
                     route = find_route(state, viewer, tuple(source), cell)
                     if route and len(route) > 1:
                         path = tuple(route)
-                        candidate = Action("move", viewer, source=tuple(source), target=route[1], amount=amount)
+                        candidate = Action("move", viewer, source=tuple(source), target=route[1], amount=amount, options=options)
             result = rules.forecast(state, candidate) if kind == "build_market" else rules.validate(state, candidate)
         actions[kind] = ActionAvailability(candidate, result.ok, result.reason, result.cost, path,
-                                           result.income_preview)
+                                           result.income_preview, result.amount, result.selection,
+                                           result.source_remaining, result.source)
     terrain_name = "Неизвестно" if not known else _terrain_name(terrain)
     name = "Неизвестно" if not known else "Нейтральная" if owner is NEUTRAL else state.factions[owner].name
     if known and not visible:
@@ -326,22 +361,32 @@ def inspector_report(state, viewer_id, cell, *, source=None, amount=None, rules=
             income_reason = "Лес не даёт базового дохода."
     multiplier, defense_notes = defense_modifiers(state.settings, terrain, building) if known else (None, ())
     defense_percent = float((multiplier - 1) * 100) if multiplier is not None else None
+    army = tuple(getattr(view, "armies", {}).get(cell, ())) if visible else ()
+    classes = {item["type"] for item in army}
+    unit_type = next(iter(classes)) if len(classes) == 1 else "mixed" if classes else "unknown"
     return InspectorReport(cell, owner, name, terrain_name, info.power, info.income, potential,
                            info.tower if known else None, owned, actions,
-                           getattr(state.settings, "unit_type", "infantry"), ruin, pillage, note,
-                           building, supplied, capital, income_reason, defense_notes, defense_percent)
+                           unit_type, ruin, pillage, note,
+                           building, supplied, capital, income_reason, defense_notes, defense_percent, army)
 
 
-def forecast_attack(state, viewer_id, target, *, source=None, amount=None, rules=None, options=None):
+def forecast_attack(state, viewer_id, target, *, source=None, amount=None, rules=None, options=None,
+                    composition=None, selection=None):
     viewer = _viewer(state, viewer_id)
-    view = view_for(state, viewer)
+    view = action_view(state, viewer)
     if not view.in_bounds(target):
         return ActionResult(False, "Клетка находится вне карты.", [], code="invalid_cell")
+    action_options = {} if options is None else dict(options) if isinstance(options, dict) else options
+    if isinstance(action_options, dict):
+        if composition is not None:
+            action_options["composition"] = composition
+        if selection is not None:
+            action_options["selection"] = selection
     if not view.is_visible(target):
-        return _blind_attack(state, viewer, view, target, source, amount, options)
+        return _blind_attack(state, viewer, view, target, source, amount, action_options)
     rules = rules if rules is not None else Rules(state.settings)
     result = rules.forecast(state, Action("attack", viewer, source=source, target=target, amount=amount,
-                                         options={} if options is None else options))
+                                         options=action_options))
     if result.ok and result.combat is not None and result.combat.captured:
         # Прогноз награды строится только по разрешённому объекту. Даже если
         # backend знает скрытую награду, она не должна появиться в отчёте.
@@ -356,6 +401,36 @@ def forecast_attack(state, viewer_id, target, *, source=None, amount=None, rules
                          f"без дохода на {result.pillage_preview['remaining']} начисления.")
         result.reward_note = " ".join(notes)
     return result
+
+
+def forecast_shot(state, viewer_id, target, *, source=None, amount=None, rules=None,
+                  composition=None, selection=None):
+    viewer = _viewer(state, viewer_id)
+    view = action_view(state, viewer)
+    if not view.in_bounds(target):
+        return ActionResult(False, "Клетка находится вне карты.", [], code="invalid_cell")
+    if not view.is_visible(target):
+        return ActionResult(False, "Обстрел требует текущих сведений о вражеском секторе.", [], code="no_intel")
+    rules = rules if rules is not None else Rules(state.settings)
+    options = {**({"composition": composition} if composition is not None else {}),
+               **({"selection": selection} if selection is not None else {})}
+    return rules.forecast(state, Action("shoot", viewer, source=source, target=target,
+                                        amount=amount, options=options))
+
+
+def shot_targets(state, viewer_id, source, *, amount=None, composition=None):
+    """Default24 range cells; all legality/knowledge comes from shared Rules."""
+    viewer = _viewer(state, viewer_id)
+    view = action_view(state, viewer)
+    if not view.in_bounds(source):
+        return ()
+    row, col = source
+    maximum = max(state.settings.archer_range, state.settings.artillery_range)
+    return tuple((r, c) for r in range(max(0, row - maximum), min(view.size, row + maximum + 1))
+                 for c in range(max(0, col - maximum), min(view.size, col + maximum + 1))
+                 if 1 <= abs(row - r) + abs(col - c) <= maximum
+                 and forecast_shot(state, viewer, (r, c), source=tuple(source), amount=amount,
+                                   composition=composition).ok)
 
 
 @dataclass(frozen=True)
@@ -375,7 +450,9 @@ def _notification(event, index, viewer):
     data, kind = view.payload, view.kind
     own = view.actor == viewer
     text = None
-    if kind == "attack" and (own or data.get("defender") == viewer):
+    if kind == "shoot" and (own or data.get("defender") == viewer):
+        text = "Ваш обстрел" if own else "Обстрел вашей территории"
+    elif kind == "attack" and (own or data.get("defender") == viewer):
         lost = data.get("owner_before") == viewer and data.get("owner_after") != viewer
         text = ("Потеряна шахта" if data.get("terrain") == MINE else "Потеряна территория") if lost else (
             "Ваша атака" if own else "Атака на вашу территорию")
@@ -387,7 +464,7 @@ def _notification(event, index, viewer):
         if data.get("reason"):
             text += f": {data['reason']}"
     elif own and kind == "attrition":
-        text = f"Потери от изоляции: {data.get('losses', 0)} пехоты"
+        text = f"Потери от изоляции: {data.get('losses', 0)} воинов"
     elif own and kind in {"reward", "build", "spotted", "enemy_spotted", "spy", "eliminated", "victory"}:
         text = {"reward": "Получена награда", "build": "Построена башня",
                 "spotted": "Замечен противник", "enemy_spotted": "Замечен противник",

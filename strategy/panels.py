@@ -5,12 +5,40 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import ttk
 
-from .reports import ReportCache, forecast_attack, inspector_report
+from .reports import ReportCache, forecast_attack, forecast_shot, inspector_report
 from .rules import Action
 from .intel import view_for
 from .statistics import history_for, current_stats, ended_results
 from .records import RecordManager, RecordError
 from .rendering import BUILDING_NAMES
+
+UNIT_NAMES = {"infantry": "Пехота", "cavalry": "Конница", "archer": "Лучники", "artillery": "Полевая артиллерия"}
+
+
+def unit_name_to_key(value):
+    return next((kind for kind, title in UNIT_NAMES.items() if title == value), value)
+
+
+def army_description(groups):
+    """Describe permitted compact groups, without exposing physical IDs."""
+    lines = []
+    for kind, title in UNIT_NAMES.items():
+        cohorts = [group for group in groups if group["type"] == kind]
+        if not cohorts:
+            continue
+        total = sum(group["count"] for group in cohorts)
+        xp = {}
+        for group in cohorts:
+            xp[group["xp"]] = xp.get(group["xp"], 0) + group["count"]
+        experience = ", ".join(f"{count} × {'ветеран' if level >= 3 else 'опыт ' + str(level)}"
+                               for level, count in sorted(xp.items()))
+        ready = ""
+        if kind in {"archer", "artillery"}:
+            ready = f"; готово к выстрелу {sum(group['count'] for group in cohorts if not group['shot_used'])}"
+        elif kind == "cavalry":
+            ready = f"; готово к натиску {sum(group['count'] for group in cohorts if not group['charge_used'])}"
+        lines.append(f"{title}: {total} ({experience}){ready}.")
+    return "\n".join(lines)
 
 
 def _position(cell):
@@ -27,6 +55,10 @@ class PanelController:
         self.cache = ReportCache()
         self.amount_mode = tk.StringVar(app.root, value="all")
         self.amount_value = tk.StringVar(app.root, value="1")
+        self.recruit_type = tk.StringVar(app.root, value="Пехота")
+        self.composition_mode = tk.BooleanVar(app.root, value=False)
+        self.composition_values = {kind: tk.StringVar(app.root, value="0") for kind in UNIT_NAMES}
+        self.army_text = tk.StringVar(app.root)
         self.inspector_text = tk.StringVar(app.root)
         self.forecast_text = tk.StringVar(app.root)
         self.source_text = tk.StringVar(app.root)
@@ -39,6 +71,8 @@ class PanelController:
         self.refresh_count = 0
         self.amount_mode.trace_add("write", self._amount_changed)
         self.amount_value.trace_add("write", self._amount_changed)
+        for variable in (self.recruit_type, self.composition_mode, *self.composition_values.values()):
+            variable.trace_add("write", self._amount_changed)
 
     @property
     def viewer(self):
@@ -47,6 +81,10 @@ class PanelController:
         return self.app.viewer_id
 
     def requested_amount(self):
+        if self.composition_mode.get():
+            composition = self.requested_composition()
+            if composition is not None:
+                return sum(composition.values())
         mode = self.amount_mode.get()
         if mode == "all":
             return None
@@ -61,19 +99,47 @@ class PanelController:
             raise ValueError("Укажите положительное целое число отрядов.")
         return count
 
+    def requested_composition(self):
+        if not self.composition_mode.get() or self.app.state.settings.rules_version < 2:
+            return None
+        counts = {}
+        for kind, variable in self.composition_values.items():
+            value = variable.get().strip()
+            if not value.isdecimal():
+                raise ValueError("Укажите целое неотрицательное число воинов каждого типа.")
+            number = int(value)
+            if number:
+                counts[kind] = number
+        if not counts:
+            raise ValueError("Выберите хотя бы одного воина в составе.")
+        return counts
+
+    def requested_unit_type(self):
+        if self.app.state.settings.rules_version < 2:
+            return "infantry"
+        return unit_name_to_key(self.recruit_type.get())
+
     def reset_context(self):
         self.cell = None
         self.cache = ReportCache()
         self._rows, self._notices, self._page = (), (), 0
         for variable in (self.inspector_text, self.forecast_text, self.source_text,
-                         self.economy_text, self.owned_text, self.feedback):
+                         self.economy_text, self.owned_text, self.feedback, self.army_text):
             variable.set("")
+        for variable in getattr(self, "reasons", {}).values():
+            variable.set("")
+        for button in getattr(self, "buttons", {}).values():
+            button.state(["disabled"])
         for name in ("owned_tree", "notice_tree"):
             tree = getattr(self, name, None)
             if tree is not None:
                 tree.delete(*tree.get_children())
         self.amount_mode.set("all")
         self.amount_value.set("1")
+        self.recruit_type.set("Пехота")
+        self.composition_mode.set(False)
+        for variable in self.composition_values.values():
+            variable.set("0")
 
     def _ensure_window(self):
         if self.window is not None and self.window.winfo_exists():
@@ -113,17 +179,46 @@ class PanelController:
         canvas.bind("<Configure>", lambda e: canvas.itemconfigure(item, width=e.width))
         ttk.Label(frame, textvariable=self.inspector_text, justify=tk.LEFT,
                   font=("Segoe UI", 10), wraplength=700).pack(anchor="w")
+        self.army_label = ttk.Label(frame, textvariable=self.army_text, justify=tk.LEFT, wraplength=700)
+        self.army_label.pack(anchor="w", pady=5)
         source = ttk.Frame(frame)
+        self._source_frame = source
         source.pack(fill=tk.X, pady=6)
         ttk.Label(source, textvariable=self.source_text).pack(side=tk.LEFT)
         self.source_button = ttk.Button(source, text="Сделать источником", command=self._choose_source)
         self.source_button.pack(side=tk.RIGHT)
-        amount = ttk.LabelFrame(frame, text="Отправить отряды", padding=5)
+        self.shot_mode_button = ttk.Button(source, text="Выбрать цель выстрела…", command=self._begin_shot)
+        self.shot_mode_button.pack(side=tk.RIGHT, padx=6)
+        self.recruit_frame = ttk.Frame(frame)
+        self.recruit_frame.pack(fill=tk.X, pady=4)
+        ttk.Label(self.recruit_frame, text="Нанять тип:").pack(side=tk.LEFT)
+        self.recruit_combo = ttk.Combobox(self.recruit_frame, textvariable=self.recruit_type,
+                                         values=tuple(UNIT_NAMES.values()), state="readonly", width=25)
+        self.recruit_combo.pack(side=tk.LEFT, padx=8)
+        ttk.Label(self.recruit_frame, text="Кроме пехоты нужна казарма.").pack(side=tk.LEFT)
+        amount = ttk.LabelFrame(frame, text="Количество воинов", padding=5)
+        self._amount_frame = amount
         amount.pack(fill=tk.X, pady=4)
-        for label, value in (("Всех кроме гарнизона", "all"), ("Один", "one"), ("Часть", "part")):
-            ttk.Radiobutton(amount, text=label, variable=self.amount_mode, value=value).pack(side=tk.LEFT, padx=5)
+        self._amount_radios = []
+        for label, value in (("Все доступные", "all"), ("Один", "one"), ("Часть", "part")):
+            radio = ttk.Radiobutton(amount, text=label, variable=self.amount_mode, value=value)
+            radio.pack(side=tk.LEFT, padx=5)
+            self._amount_radios.append(radio)
         self.amount_entry = ttk.Entry(amount, textvariable=self.amount_value, width=8)
         self.amount_entry.pack(side=tk.LEFT, padx=4)
+        self.composition_frame = ttk.LabelFrame(frame, text="Точный состав для приказа", padding=5)
+        self.composition_frame.pack(fill=tk.X, pady=4)
+        ttk.Checkbutton(self.composition_frame, text="Выбирать по типам вместо общего количества",
+                        variable=self.composition_mode).grid(row=0, column=0, columnspan=4, sticky="w")
+        self.composition_entries = {}
+        for index, (kind, title) in enumerate(UNIT_NAMES.items()):
+            row, col = 1 + index // 2, (index % 2) * 2
+            ttk.Label(self.composition_frame, text=title).grid(row=row, column=col, sticky="w", padx=5)
+            entry = ttk.Entry(self.composition_frame, textvariable=self.composition_values[kind], width=8)
+            entry.grid(row=row, column=col + 1, sticky="w", padx=5, pady=2)
+            self.composition_entries[kind] = entry
+        ttk.Label(self.composition_frame, text="При движении/атаке остаётся один воин. При выстреле стрелки остаются на клетке.",
+                  wraplength=660).grid(row=3, column=0, columnspan=4, sticky="w", pady=4)
         if getattr(self.app, "war_available", False):
             battle_mode = ttk.LabelFrame(frame, text="Перед атакой", padding=4)
             battle_mode.pack(fill=tk.X, pady=4)
@@ -141,7 +236,7 @@ class PanelController:
                 ("move", "Перебросить / маршрут"), ("attack", "Атаковать…"),
                 ("build_tower", "Построить башню"), ("spy", "Разведать область"),
                 ("build_fort", "Построить форт"), ("build_barracks", "Построить казарму"),
-                ("build_market", "Построить рынок"))):
+                ("build_market", "Построить рынок"), ("shoot", "Выстрел…"))):
             button = ttk.Button(actions, text=title, command=lambda key=kind: self._act(key))
             button.grid(row=index, column=0, sticky="ew", padx=(0, 10), pady=2)
             reason = tk.StringVar(self.app.root)
@@ -270,14 +365,29 @@ class PanelController:
             self.reset_context()
             return
         yellow = self.app.state.settings.rules_version >= 2
-        for kind in ("build_fort", "build_barracks", "build_market"):
+        for kind in ("build_fort", "build_barracks", "build_market", "shoot"):
             for widget in (self.buttons[kind], self.reason_labels[kind]):
                 widget.grid() if yellow else widget.grid_remove()
-        self.amount_entry.configure(state=tk.NORMAL if self.amount_mode.get() == "part" else tk.DISABLED)
+        if yellow:
+            self.army_label.pack(before=self._source_frame, anchor="w", pady=5)
+            self.recruit_frame.pack(before=self._amount_frame, fill=tk.X, pady=4)
+            self.composition_frame.pack(after=self._amount_frame, fill=tk.X, pady=4)
+        else:
+            for widget in (self.recruit_frame, self.composition_frame, self.army_label):
+                widget.pack_forget()
+        self.shot_mode_button.pack(side=tk.RIGHT, padx=6) if yellow else self.shot_mode_button.pack_forget()
+        mixed = yellow and self.composition_mode.get()
+        for radio in self._amount_radios:
+            radio.state(["disabled"] if mixed else ["!disabled"])
+        for entry in self.composition_entries.values():
+            entry.configure(state=tk.NORMAL if mixed else tk.DISABLED)
+        self.amount_entry.configure(state=tk.NORMAL if self.amount_mode.get() == "part" and not mixed else tk.DISABLED)
         if self.cell is None:
             self.inspector_text.set("Выберите клетку карты или строку в списке владений.")
             self.source_text.set("Источник не выбран")
             self.forecast_text.set("Для прогноза выберите вражескую клетку.")
+            self.army_text.set("")
+            self.shot_mode_button.state(["disabled"])
             for kind, button in self.buttons.items():
                 button.state(["disabled"])
                 self.reasons[kind].set("Клетка не выбрана.")
@@ -287,20 +397,23 @@ class PanelController:
         invalid_amount = ""
         try:
             amount = self.requested_amount()
+            composition = self.requested_composition()
         except ValueError as error:
-            amount, invalid_amount = None, str(error)
+            amount, composition, invalid_amount = None, None, str(error)
         report = inspector_report(self.app.state, self.viewer, self.cell,
-                                  source=self.app.selected, amount=amount, rules=self.app.rules)
+                                  source=self.app.selected, amount=amount, rules=self.app.rules,
+                                  recruit_type=self.requested_unit_type(), composition=composition)
         power = report.power if report.power is not None else "нет сведений"
         income = report.income if report.income is not None else "нет сведений"
         tower = "нет сведений" if report.tower is None else "есть" if report.tower else "нет"
         cfg = self.app.state.settings
+        unit_title = UNIT_NAMES.get(report.unit_type, "Воины") if yellow else "Пехота"
         building = ("нет сведений" if report.tower is None else BUILDING_NAMES.get(report.building, "нет"))
         known_now = view_for(self.app.state, self.viewer).is_visible(self.cell)
         structure_title = "Здание" if known_now else "Здание (последние данные)"
         self.inspector_text.set(
             f"Клетка {_position(report.cell)}\nВладелец: {report.owner_name} | {report.terrain}\n"
-            f"Пехота: {power} | Доход: {income}"
+            f"{unit_title}: {power} | Доход: {income}"
             + (f" (после захвата: {report.potential_income})"
                if report.owner_id is None and report.potential_income is not None else "")
             + (f" | {structure_title}: {building}\n" if yellow else f" | Башня: {tower}\n")
@@ -329,6 +442,8 @@ class PanelController:
         else:
             self.inspector_text.set(self.inspector_text.get() +
                                     "\nСохранённые классические правила: снабжение и новые здания отключены.")
+        self.army_text.set(army_description(report.army) if getattr(report, "army", ()) else
+                           "Нет текущих сведений о составе и опыте." if power == "нет сведений" else "")
         if getattr(report, "ruin", None):
             self.inspector_text.set(self.inspector_text.get() + "\nРуины: " +
                                     ("исследованы, награда получена." if report.ruin["used"] else "награда ещё доступна.") +
@@ -348,7 +463,7 @@ class PanelController:
             enabled = availability.ok and can_act
             if not can_act:
                 reason = "Действия доступны в ваш ход."
-            if kind in {"move", "attack"} and invalid_amount:
+            if kind in {"move", "attack", "shoot"} and invalid_amount:
                 enabled, reason = False, invalid_amount
             self.buttons[kind].state(["!disabled"] if enabled else ["disabled"])
             if enabled:
@@ -356,7 +471,8 @@ class PanelController:
                 if availability.path:
                     reason += f" Шагов маршрута: {len(availability.path) - 1}."
             self.reasons[kind].set(reason)
-        for kind, title, field in (("recruit", "Пехота +1", "recruit_cost"),
+        unit = self.requested_unit_type()
+        for kind, title, field in (("recruit", UNIT_NAMES.get(unit, "Воин") + " +1", "recruit_cost" if unit == "infantry" else unit + "_cost"),
                                     ("capture", "Захватить", "capture_cost"),
                                     ("build_tower", "Построить башню", "tower_cost"),
                                     ("build_fort", "Построить форт", "fort_cost"),
@@ -368,16 +484,24 @@ class PanelController:
         self.buttons["spy"].configure(text=f"Разведать {cfg.spy_radius * 2 + 1}×{cfg.spy_radius * 2 + 1} ({cfg.spy_cost})")
         owned = report.owned_by_viewer and can_act
         self.source_button.state(["!disabled"] if owned else ["disabled"])
+        source = self.app.selected
+        can_target = can_act and source is not None and view_for(self.app.state, self.viewer).owner[source[0]][source[1]] == self.viewer
+        self.shot_mode_button.state(["!disabled"] if yellow and can_target else ["disabled"])
         has_rally = self.cell in self.app.state.rallies.get(self.viewer, {})
         self.rally_button.state(["!disabled"] if owned and callable(getattr(self.app, "choose_rally", None)) else ["disabled"])
         self.cancel_rally_button.state(["!disabled"] if can_act and has_rally else ["disabled"])
         preview = forecast_attack(self.app.state, self.viewer, self.cell, source=self.app.selected,
                                   amount=amount, rules=self.app.rules,
-                                  options=self.app.attack_options() if callable(getattr(self.app, "attack_options", None)) else None)
+                                  options=self.app.attack_options() if callable(getattr(self.app, "attack_options", None)) else None,
+                                  composition=composition)
         if invalid_amount:
             self.forecast_text.set(invalid_amount)
         elif not preview.ok or preview.combat is None:
             self.forecast_text.set(preview.reason or "Для прогноза выберите вражескую клетку.")
+            if preview.ok and preview.combat is None and preview.selection:
+                self.forecast_text.set(self.forecast_text.get() +
+                                       f"\nОтправить {preview.amount}; в источнике останется {preview.source_remaining}.\n" +
+                                       army_description(preview.selection))
             if not preview.ok:
                 self.buttons["attack"].state(["disabled"])
                 self.reasons["attack"].set(preview.reason)
@@ -393,11 +517,14 @@ class PanelController:
                 self.forecast_text.set(self.forecast_text.get() +
                                        f"\nЭффективная защита: {combat.defense_power} (+{combat.defense_percent:g}%). "
                                        + "; ".join(combat.defense_notes))
+            self.forecast_text.set(self.forecast_text.get() +
+                                   f"\nСила атаки: {combat.attack_power}; сила защиты: {combat.defense_power}. "
+                                   + "; ".join(combat.attack_notes))
             if getattr(preview, "reward_note", ""):
                 self.forecast_text.set(self.forecast_text.get() + "\n" + preview.reward_note)
             final = getattr(preview, "final_target_power", None)
             if final is not None and final != combat.target_remaining:
-                self.forecast_text.set(self.forecast_text.get() + f"\nПосле награды в секторе: {final} пехоты.")
+                self.forecast_text.set(self.forecast_text.get() + f"\nПосле награды численность в секторе: {final}.")
         options = self.app.attack_options() if callable(getattr(self.app, "attack_options", None)) else {}
         mode = "Грабёж" if options.get("pillage") else "Аннексия"
         prefix = f"Режим: {mode}.\n"
@@ -405,6 +532,16 @@ class PanelController:
             prefix += (f"При первом грабеже сектора: +{cfg.pillage_loot} монет, "
                        f"без дохода на {cfg.pillage_turns} начисления.\n")
         self.forecast_text.set(prefix + self.forecast_text.get())
+        if yellow and not invalid_amount:
+            shot = forecast_shot(self.app.state, self.viewer, self.cell, source=self.app.selected, amount=amount,
+                                 rules=self.app.rules, composition=composition)
+            if shot.ok and shot.ranged is not None:
+                ranged = shot.ranged
+                self.forecast_text.set(self.forecast_text.get() +
+                                       f"\n\nВыстрел: {ranged.committed} стрелков, потери цели {ranged.damage}, "
+                                       f"останется {ranged.target_remaining}. Захвата нет.\n" + "; ".join(ranged.notes))
+            elif self.app.selected is not None:
+                self.forecast_text.set(self.forecast_text.get() + "\nВыстрел: " + shot.reason)
 
     def _render_economy(self):
         if getattr(self.app, "handoff_active", False):
@@ -468,6 +605,8 @@ class PanelController:
             return
         if self.window is not None and self.window.winfo_exists() and self.window.winfo_viewable():
             self._render_inspector()
+        if getattr(self.app, "_shoot_target_mode", False):
+            self.app.request_render("overlay", "orders")
 
     def _choose_source(self):
         if self.cell is None or not self._can_act():
@@ -483,19 +622,31 @@ class PanelController:
         if self.cell is None or not self._can_act():
             return
         try:
-            amount = self.requested_amount() if kind in {"move", "attack"} else None
+            amount = self.requested_amount() if kind in {"move", "attack", "shoot"} else None
+            composition = self.requested_composition() if kind in {"move", "attack", "shoot"} else None
         except ValueError as error:
             self.feedback.set(str(error))
             return
         if kind == "attack":
-            self.app.confirm_attack(self.app.selected, self.cell, amount)
+            self.app.confirm_attack(self.app.selected, self.cell, amount,
+                                    **({"composition": composition} if composition is not None else {}))
         elif kind == "move":
-            self.app.issue_route(self.app.selected, self.cell, amount)
+            self.app.issue_route(self.app.selected, self.cell, amount,
+                                 **({"composition": composition} if composition is not None else {}))
+        elif kind == "shoot":
+            self.app.confirm_shot(self.app.selected, self.cell, amount,
+                                  **({"composition": composition} if composition is not None else {}))
         elif kind == "spy":
             self.app.spy_at(self.cell)
         else:
-            self.app._apply_action(Action(kind, self.viewer, target=self.cell))
+            unit = self.requested_unit_type()
+            options = {"unit_type": unit} if kind == "recruit" and unit != "infantry" else {}
+            self.app._apply_action(Action(kind, self.viewer, target=self.cell, options=options))
         self.refresh()
+
+    def _begin_shot(self):
+        if self._can_act() and callable(getattr(self.app, "begin_shot_mode", None)):
+            self.app.begin_shot_mode()
 
     def _choose_rally(self):
         if self.cell is not None and self._can_act():

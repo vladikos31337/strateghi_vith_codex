@@ -64,6 +64,7 @@ def classic_document(state, presentation):
         "board": {
             "size": board.size, "faction_ids": list(board.faction_ids),
             "owner": board.owner, "power": board.power, "terrain": board.terrain,
+            "armies": classic_pack(board.armies), "next_lot_ids": classic_pack(board.next_lot_ids),
             "starts": [{"faction": who, "cell": cell} for who, cell in board.starts.items()],
             "towers": sorted(board.towers), "world_revision": board.world_revision,
             "repaired_mountains": board.repaired_mountains,
@@ -111,6 +112,8 @@ class StreamWireContractTests(unittest.TestCase):
         document["settings"]["save_version"] = 1
         document["settings"]["rules_version"] = 1
         document["settings"]["generator_version"] = 2
+        document["board"].pop("armies")
+        document["board"].pop("next_lot_ids")
         for field in ("unit_type", "start_mode", "district_size", "ruin_density", "ruin_gold",
                       "ruin_reinforcements", "ruin_intel_radius", "pillage_loot", "pillage_turns"):
             document["settings"].pop(field, None)

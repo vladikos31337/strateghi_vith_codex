@@ -1,4 +1,4 @@
-# Stage 5 proposal: compact exact warriors (no production implementation yet)
+# Stage 5 compact exact warriors
 
 Model owns authoritative board.armies[cell] -> list of plain compact segments:
 {lot_id:(origin_actor,local_sequence),offset:int,count:int,type:str,xp:int,
@@ -19,7 +19,7 @@ board.power remains the compatible cached sum(count). Legacy set_power and
 scalar-fixture rebuild_statistics convert/adjust infantry explicitly. Modern
 Rules never writes combat/recruit/movement outcomes through scalar replacement.
 
-Proposed pure helpers in strategy.armies (also Board wrappers):
+Helpers in strategy.armies (Board also exposes army_at):
 - army_at(board,cell) -> immutable tuple of frozen segment records.
   Reads/selectors/previews NEVER lazily migrate scalar armies or allocate IDs.
   Legacy migration happens only in set_power/rebuild_statistics/loader; a modern

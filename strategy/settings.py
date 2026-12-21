@@ -15,17 +15,26 @@ MOUNTAIN_DENSITY = 6 / 64
 MINE_DENSITY = 4 / 64
 START_CLEAR_RADIUS = 2
 NEUTRAL, PLAYER, AI = None, 1, 2
-PLAIN, MINE, MOUNTAIN = 0, 1, 2
+PLAIN, MINE, MOUNTAIN, FOREST, SWAMP, WATER, BRIDGE = range(7)
+TERRAIN_TYPES = (PLAIN, MINE, MOUNTAIN, FOREST, SWAMP, WATER, BRIDGE)
+BUILDING_TYPES = ("tower", "fort", "barracks", "market")
 COLORS = {NEUTRAL: "#313244", PLAYER: "#3b82f6", AI: "#ef4444"}
 FACTION_COLORS = ("#3b82f6", "#ef4444", "#22c55e", "#c084fc",
                   "#fb923c", "#22d3ee", "#f472b6", "#a3e635")
 MOUNTAIN_COLOR = "#181825"
 BACKGROUND = "#11111b"
-RULES_VERSION = SAVE_VERSION = 1
-GENERATOR_VERSION = 4
-SUPPORTED_GENERATOR_VERSIONS = (2, 3, 4)
+RULES_VERSION = CURRENT_RULES_VERSION = 2
+SAVE_VERSION = 2
+GENERATOR_VERSION = CURRENT_GENERATOR_VERSION = 5
+SUPPORTED_RULES_VERSIONS = (1, 2)
+SUPPORTED_SAVE_VERSIONS = (1, 2)
+SUPPORTED_GENERATOR_VERSIONS = (2, 3, 4, 5)
 INFANTRY = "infantry"
 UNIT_TYPES = (INFANTRY,)
+
+
+def terrain_is_passable(kind):
+    return type(kind) is int and kind in TERRAIN_TYPES and kind not in {MOUNTAIN, WATER}
 
 
 @dataclass(frozen=True)
@@ -41,6 +50,11 @@ class GameSettings:
     min_garrison: int = 1
     mountain_density: float = MOUNTAIN_DENSITY
     mine_density: float = MINE_DENSITY
+    forest_density: float = 0
+    swamp_density: float = 0
+    river_density: float = 0
+    forest_income: int = 0
+    swamp_income: int = 1
     start_clear_radius: int = START_CLEAR_RADIUS
     min_start_distance: int = 1
     start_mode: str = "single"
@@ -55,6 +69,14 @@ class GameSettings:
     pillage_loot: int = 5
     pillage_turns: int = 3
     tower_cost: int = 6
+    fort_cost: int = 8
+    barracks_cost: int = 8
+    market_cost: int = 10
+    forest_defense_bonus: float = .25
+    fort_defense_bonus: float = .25
+    swamp_capture_multiplier: int = 2
+    supply_enabled: bool = False
+    isolation_attrition: bool = False
     tower_radius: int = 3
     base_vision_radius: int = 2
     fog_enabled: bool = True
@@ -84,6 +106,9 @@ class GameSettings:
             "pillage_loot": (0, 1000000), "pillage_turns": (1, 100),
             "min_garrison": (1, 1),
             "tower_cost": (1, 1000000), "tower_radius": (1, 20),
+            "fort_cost": (1, 1000000), "barracks_cost": (1, 1000000),
+            "market_cost": (1, 1000000), "forest_income": (0, 0),
+            "swamp_income": (0, 1000000), "swamp_capture_multiplier": (1, 100),
             "base_vision_radius": (0, 20), "spy_cost": (1, 1000000),
             "spy_radius": (0, 20), "rules_version": (1, 1000000),
             "generator_version": (1, 1000000), "save_version": (1, 1000000),
@@ -94,12 +119,13 @@ class GameSettings:
             value = getattr(self, field)
             if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
                 raise ValueError(f"{field} должен быть целым числом {low}..{high}.")
-        for field in ("mountain_density", "mine_density", "ruin_density"):
+        for field in ("mountain_density", "mine_density", "ruin_density", "forest_density", "swamp_density", "river_density",
+                      "forest_defense_bonus", "fort_defense_bonus"):
             value = getattr(self, field)
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= 1:
                 raise ValueError(f"{field} должен быть конечной плотностью 0..1.")
-        if self.mountain_density + self.mine_density > 1:
-            raise ValueError("Суммарная плотность гор и шахт превышает 1.")
+        if sum(getattr(self, name) for name in ("mountain_density", "mine_density", "forest_density", "swamp_density", "river_density")) > 1:
+            raise ValueError("Суммарная плотность типов местности превышает 1.")
         if self.start_clear_radius >= self.map_size:
             raise ValueError("Свободный стартовый радиус не может превышать размер карты.")
         if self.min_start_distance > 2 * (self.map_size - 1):
@@ -126,6 +152,11 @@ class GameSettings:
             raise ValueError("sound_enabled должен быть bool.")
         if not isinstance(self.fog_enabled, bool):
             raise ValueError("fog_enabled должен быть bool.")
+        if type(self.supply_enabled) is not bool or type(self.isolation_attrition) is not bool:
+            raise ValueError("Настройки снабжения и истощения должны быть bool.")
+        if self.rules_version == 1 and (self.supply_enabled or self.isolation_attrition
+                                       or self.forest_density or self.swamp_density or self.river_density):
+            raise ValueError("Сохранённые правила1 не поддерживают новые системы мира.")
 
     @property
     def world_version(self):

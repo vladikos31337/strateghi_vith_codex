@@ -8,7 +8,7 @@ from unittest.mock import patch
 from strategy.configuration import NewGameConfig, prepare_new_game
 from strategy.model import BoardModel, Faction, GameState, measure_start_distances, placement_distance_band
 from strategy.persistence import dumps_game, loads_game
-from strategy.settings import GENERATOR_VERSION, GameSettings, MINE, MOUNTAIN, NEUTRAL
+from strategy.settings import GENERATOR_VERSION, GameSettings, MINE, MOUNTAIN, NEUTRAL, WATER
 
 
 IDS = (0, "red", -7, "0", 19, "blue", -55, "last")
@@ -27,7 +27,7 @@ def distances(terrain, sources, stop_cells=None, max_distance=None):
         if max_distance is not None and found[(row, col)] >= max_distance:
             continue
         for nr, nc in ((row - 1, col), (row + 1, col), (row, col - 1), (row, col + 1)):
-            if (0 <= nr < size and 0 <= nc < size and terrain[nr][nc] != MOUNTAIN
+            if (0 <= nr < size and 0 <= nc < size and terrain[nr][nc] not in {MOUNTAIN, WATER}
                     and (nr, nc) not in found):
                 found[(nr, nc)] = found[(row, col)] + 1
                 queue.append((nr, nc))
@@ -52,7 +52,7 @@ class YellowPlacementTests(unittest.TestCase):
         self.assertEqual((len(board.terrain), {len(row) for row in board.terrain}), (size, {size}))
         self.assertEqual((len(board.owner), {len(row) for row in board.owner}), (size, {size}))
         reached = distances(board.terrain, [next(iter(board.starts.values()))])
-        passable = {(r, c) for r in range(size) for c in range(size) if board.terrain[r][c] != MOUNTAIN}
+        passable = {(r, c) for r in range(size) for c in range(size) if board.terrain[r][c] not in {MOUNTAIN, WATER}}
         self.assertEqual(set(reached), passable)
         mines = {(r, c) for r in range(size) for c in range(size) if board.terrain[r][c] == MINE}
         self.assertLessEqual(abs(len(mines) - size * size * board.settings.mine_density), 2)

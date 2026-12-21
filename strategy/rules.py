@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from fractions import Fraction
 from typing import Any
 
+from . import settings as defaults
 from .settings import NEUTRAL, MOUNTAIN
 
 
@@ -38,6 +40,10 @@ class CombatForecast:
     captured: bool
     attacker_losses: int
     defender_losses: int
+    effective_defense: int | None = None
+    defense_multiplier_numerator: int = 1
+    defense_multiplier_denominator: int = 1
+    defense_notes: tuple[str, ...] = ()
 
     @property
     def target_remaining(self) -> int:
@@ -49,15 +55,20 @@ class CombatForecast:
 
     @property
     def defense_power(self) -> int:
-        return self.defender_before
+        return self.defender_before if self.effective_defense is None else self.effective_defense
 
     @property
     def unit_type(self) -> str:
         return "infantry"
 
+    @property
+    def defense_percent(self) -> float:
+        return float((Fraction(self.defense_multiplier_numerator, self.defense_multiplier_denominator) - 1) * 100)
+
 
 def calculate_combat(attacker_power: int, defender_power: int,
-                     amount: int | None = None, min_garrison: int = 1) -> CombatForecast:
+                     amount: int | None = None, min_garrison: int = 1, *,
+                     defense_multiplier=Fraction(1), defense_notes=()) -> CombatForecast:
     """Единственный расчёт боя, используемый и прогнозом, и выполнением.
 
     Отправляется выбранное число или весь гарнизон кроме обязательного остатка.
@@ -74,15 +85,28 @@ def calculate_combat(attacker_power: int, defender_power: int,
     if (not isinstance(committed, int) or isinstance(committed, bool)
             or committed < 1 or committed > attacker_power - min_garrison):
         raise ValueError("Attack must leave the minimum source garrison")
-    captured = committed > defender_power
-    attacker_remaining = committed - defender_power if captured else 0
-    defender_remaining = 0 if captured else max(min_garrison, defender_power - committed)
+    if isinstance(defense_multiplier, bool) or not isinstance(defense_multiplier, (int, Fraction)):
+        raise ValueError("Defense multiplier must be exact")
+    multiplier = Fraction(defense_multiplier)
+    if multiplier < 1:
+        raise ValueError("Defense multiplier must be at least one")
+    numerator, denominator = multiplier.numerator, multiplier.denominator
+    # One rounding after the total defense contribution; no second damage cut.
+    effective = (defender_power * numerator + denominator - 1) // denominator
+    captured = committed > effective
+    attacker_remaining = committed - effective if captured else 0
+    defender_remaining = 0 if captured else max(
+        min_garrison, defender_power - committed * denominator // numerator)
     return CombatForecast(
         attacker_before=attacker_power, defender_before=defender_power,
         committed=committed, source_remaining=attacker_power - committed,
         attacker_remaining=attacker_remaining, defender_remaining=defender_remaining,
         captured=captured, attacker_losses=committed - attacker_remaining,
         defender_losses=defender_power - defender_remaining,
+        effective_defense=effective if multiplier != 1 else None,
+        defense_multiplier_numerator=numerator,
+        defense_multiplier_denominator=denominator,
+        defense_notes=tuple(defense_notes),
     )
 
 
@@ -109,6 +133,31 @@ def preview_ruin_reward(ruin, garrison=None):
             "radius": ruin["radius"], "power_after": final, "note": note}
 
 
+def defense_modifiers(settings, terrain, building=None):
+    """Pure shared modifier over either authoritative or authorized memory data."""
+    if settings.rules_version < 2:
+        return Fraction(1), ()
+    bonus, notes = Fraction(0), []
+    if terrain == getattr(defaults, "FOREST", 3):
+        value = Fraction(str(settings.forest_defense_bonus))
+        bonus += value
+        if value:
+            notes.append(f"Лес +{value * 100}%")
+    if building == "fort":
+        value = Fraction(str(settings.fort_defense_bonus))
+        bonus += value
+        if value:
+            notes.append(f"Форт +{value * 100}%")
+    return Fraction(1) + bonus, tuple(notes)
+
+
+def capture_price(settings, terrain):
+    """Neutral capture price over authoritative or permitted terrain knowledge."""
+    multiplier = (settings.swamp_capture_multiplier if settings.rules_version >= 2
+                  and terrain == getattr(defaults, "SWAMP", 4) else 1)
+    return settings.capture_cost * multiplier
+
+
 @dataclass
 class ActionResult:
     ok: bool
@@ -126,13 +175,16 @@ class ActionResult:
     reward_note: str = ""
     pillage_preview: dict | None = None
     unit_type: str = "infantry"
+    income_preview: dict | None = None
 
     def __bool__(self):
         return self.ok
 
 
 class Rules:
-    ACTIONS = frozenset({"capture", "recruit", "move", "attack", "build_tower", "spy", "end_turn"})
+    BUILDINGS = {"build_tower": "tower", "build_fort": "fort",
+                 "build_barracks": "barracks", "build_market": "market"}
+    ACTIONS = frozenset({"capture", "recruit", "move", "attack", "spy", "end_turn", *BUILDINGS})
 
     def __init__(self, settings=None):
         self.settings = settings
@@ -152,6 +204,20 @@ class Rules:
     @staticmethod
     def _minimum(settings):
         return getattr(settings, "min_garrison", 1)
+
+    @staticmethod
+    def _yellow(settings):
+        return settings.rules_version >= 2
+
+    @staticmethod
+    def _building(state, cell):
+        return getattr(state, "buildings", {}).get(cell) or (
+            "tower" if cell in state.board.towers else None)
+
+    @classmethod
+    def _defense(cls, state, target):
+        row, col = target
+        return defense_modifiers(state.settings, state.board.terrain[row][col], cls._building(state, target))
 
     def validate(self, state, action: Action) -> ActionResult:
         """Проверка без мутации, денежных расходов, журнала или случайности."""
@@ -196,8 +262,9 @@ class Rules:
         if target is None:
             return self._fail("invalid_target", "Выберите клетку внутри карты.")
         r, c = target
-        if board.terrain[r][c] == MOUNTAIN and action.kind != "spy":
-            return self._fail("impassable", "Горы непроходимы.")
+        passable = board.is_passable(target) if hasattr(board, "is_passable") else board.terrain[r][c] != MOUNTAIN
+        if not passable and action.kind != "spy":
+            return self._fail("impassable", "Вода и горы непроходимы.")
         owner = board.owner[r][c]
         result = ActionResult(True, target=target)
         if action.kind == "spy":
@@ -211,21 +278,31 @@ class Rules:
                 return self._fail("not_adjacent", "Нужна соседняя принадлежащая вам клетка.")
             if action.amount is not None and (type(action.amount) is not int or action.amount != 1):
                 return self._fail("invalid_amount", "Захват размещает один отряд.")
-            result.cost, result.amount = settings.capture_cost, 1
+            result.cost, result.amount = capture_price(settings, board.terrain[r][c]), 1
         elif action.kind == "recruit":
             if owner != action.actor:
                 return self._fail("not_owned", "Нанимать можно только на своей клетке.")
             if action.amount is not None and (type(action.amount) is not int or action.amount != 1):
                 return self._fail("invalid_amount", "Один приказ найма добавляет один отряд.")
             result.cost, result.amount = settings.recruit_cost, 1
-        elif action.kind == "build_tower":
+            if self._yellow(settings) and self._building(state, target) == "barracks":
+                result.cost = max(1, result.cost - 1)
+        elif action.kind in self.BUILDINGS:
+            if action.kind != "build_tower" and not self._yellow(settings):
+                return self._fail("unsupported_rules", "Эта постройка недоступна по правилам сохранённой партии.")
             if owner != action.actor:
                 return self._fail("not_owned", "Строить можно только на своей клетке.")
-            if target in board.towers:
-                return self._fail("already_built", "На этой клетке уже есть сторожевая башня.")
+            occupied = self._building(state, target)
+            if occupied:
+                names = {"tower": "сторожевая башня", "fort": "форт", "barracks": "казарма", "market": "рынок"}
+                reason = (f"На этой клетке уже есть {names[occupied]}." if occupied == self.BUILDINGS[action.kind]
+                          else "В секторе одно место для постройки; оно уже занято.")
+                return self._fail("already_built", reason)
+            if self._yellow(settings) and state.ruins.get(target) and not state.ruins[target]["used"]:
+                return self._fail("unexplored_ruin", "Сначала исследуйте руины; строить можно после получения награды.")
             if action.amount is not None:
                 return self._fail("invalid_amount", "Для постройки не задаётся число отрядов.")
-            result.cost = settings.tower_cost
+            result.cost = getattr(settings, self.BUILDINGS[action.kind] + "_cost")
         else:
             source = action.source
             if source is None and action.kind == "attack":
@@ -263,18 +340,25 @@ class Rules:
                 return self._fail("invalid_amount", "Нужен хотя бы один отряд; в источнике должен остаться гарнизон1.")
             result.source, result.amount = source, amount
         if state.factions[action.actor].gold < result.cost:
-            return self._fail("insufficient_gold", f"Нужно {result.cost} монет.")
+            result.ok, result.code = False, "insufficient_gold"
+            result.reason = f"Нужно {result.cost} монет."
         return result
 
     def forecast(self, state, action: Action) -> ActionResult:
         result = self.validate(state, action)
+        if (isinstance(action, Action) and action.kind == "build_market"
+                and (result.ok or result.code == "insufficient_gold")
+                and hasattr(state, "preview_building_income")):
+            result.income_preview = state.preview_building_income(action.actor, result.target, "market")
         if result.ok and action.kind == "attack":
             sr, sc = result.source
             r, c = result.target
             settings = self.settings if self.settings is not None else state.settings
+            multiplier, notes = self._defense(state, result.target)
             result.combat = calculate_combat(
                 state.board.power[sr][sc], state.board.power[r][c],
-                result.amount, self._minimum(settings))
+                result.amount, self._minimum(settings), defense_multiplier=multiplier,
+                defense_notes=notes)
         if result.ok and action.kind in {"capture", "attack"}:
             captured = action.kind == "capture" or result.combat.captured
             result.final_target_power = 1 if action.kind == "capture" else result.combat.target_remaining
@@ -363,12 +447,16 @@ class Rules:
             board.set_power(r, c, 1)
         elif action.kind == "recruit":
             board.set_power(r, c, power_before + 1)
-        elif action.kind == "build_tower":
-            board.towers.add(result.target)
-            board.world_revision += 1
-            board.dirty_cells.add(result.target)
+        elif action.kind in self.BUILDINGS:
+            building = self.BUILDINGS[action.kind]
+            if hasattr(state, "set_building"):
+                state.set_building(result.target, building)
+            else:
+                board.towers.add(result.target)
+                board.world_revision += 1
+                board.dirty_cells.add(result.target)
             event_kind = "build"
-            payload["building"] = "tower"
+            payload["building"] = building
         elif action.kind == "move":
             sr, sc = result.source
             payload["source_before"] = board.power[sr][sc]
@@ -407,6 +495,8 @@ class Rules:
                 })
             result.final_target_power = board.power[r][c]
         payload.update(owner_after=board.owner[r][c], power_after=board.power[r][c])
+        if hasattr(state, "refresh_economy"):
+            state.refresh_economy()
         from .intel import refresh_after_action
         refresh_after_action(state, context)
         result.events.append(state.emit(event_kind, actor=action.actor, cell=result.target, payload=payload))
@@ -474,8 +564,14 @@ class Rules:
         # Истекает в НАЧАЛЕ следующего хода заказчика, включая сохранённые
         # шпионские области и очередь с пропущенными выбывшими сторонами.
         begin_turn(state, incoming)
+        if hasattr(state, "begin_world_turn"):
+            world_turn = state.begin_world_turn(incoming)
+            if world_turn["losses"]:
+                result.events.append(state.emit("attrition", actor=incoming,
+                                                cell=world_turn["cells"][0], payload=world_turn))
         faction = state.factions[incoming]
         before = faction.gold
+        income_breakdown = state.income_breakdown(incoming) if hasattr(state, "income_breakdown") else None
         income = state.board.calc_income(incoming)
         faction.gold += income
         # Третья подавленная возможность ещё не даёт денег. Только после неё
@@ -488,6 +584,7 @@ class Rules:
                 "gold_before": before, "gold_after": faction.gold,
                 "round": state.round_number, "turn": state.turn_number,
                 "pillage_ticks": pillage_ticks,
+                **({"income_breakdown": income_breakdown} if income_breakdown is not None else {}),
             }))
         return result
 

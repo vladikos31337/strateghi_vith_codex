@@ -15,7 +15,7 @@ from strategy.events import EventView, GameEvent
 from strategy.intel import ensure_intel
 from strategy.model import BoardModel, Faction, GameState, STATE_EXTENSION_FIELDS
 from strategy.persistence import AutoSaveManager, SaveError, dumps_game, loads_game, save_game
-from strategy.settings import GameSettings
+from strategy.settings import GameSettings, SAVE_VERSION
 from strategy.statistics import ensure_stats
 
 
@@ -59,7 +59,7 @@ def classic_pack(value):
 def classic_document(state, presentation):
     board = state.board
     return {
-        "format": "tk-strategy-save", "save_version": 1,
+        "format": "tk-strategy-save", "save_version": SAVE_VERSION,
         "settings": asdict(state.settings),
         "board": {
             "size": board.size, "faction_ids": list(board.faction_ids),
@@ -107,6 +107,9 @@ class StreamWireContractTests(unittest.TestCase):
     def test_legacy_generator_two_still_reads_without_regeneration_and_resaves_two(self):
         state = small_position()
         document = classic_document(state, {})
+        document["save_version"] = 1
+        document["settings"]["save_version"] = 1
+        document["settings"]["rules_version"] = 1
         document["settings"]["generator_version"] = 2
         for field in ("unit_type", "start_mode", "district_size", "ruin_density", "ruin_gold",
                       "ruin_reinforcements", "ruin_intel_radius", "pillage_loot", "pillage_turns"):

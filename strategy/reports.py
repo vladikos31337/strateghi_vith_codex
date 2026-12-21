@@ -8,9 +8,28 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .rules import Action, ActionResult, Rules, preview_ruin_reward
+from . import settings as defaults
+from .rules import Action, ActionResult, Rules, defense_modifiers, preview_ruin_reward
 from .settings import MINE, MOUNTAIN, NEUTRAL
 from .intel import view_for, UNKNOWN, VISIBLE
+
+
+def _terrain_name(terrain):
+    return {getattr(defaults, "FOREST", 3): "Лес", getattr(defaults, "SWAMP", 4): "Болото",
+            getattr(defaults, "WATER", 5): "Река", getattr(defaults, "BRIDGE", 6): "Переправа",
+            MOUNTAIN: "Гора", MINE: "Шахта"}.get(terrain, "Земля")
+
+
+def _base_income(settings, terrain):
+    if terrain in {MOUNTAIN, getattr(defaults, "WATER", 5)}:
+        return 0
+    if terrain == MINE:
+        return settings.mine_income
+    if terrain == getattr(defaults, "FOREST", 3):
+        return getattr(settings, "forest_income", 0)
+    if terrain == getattr(defaults, "SWAMP", 4):
+        return getattr(settings, "swamp_income", settings.plain_income)
+    return settings.plain_income
 
 
 def _viewer(state, viewer_id, owner_id=None):
@@ -29,6 +48,9 @@ class TerritoryRow:
     power: int
     income: int
     tower: bool
+    building: str | None = None
+    supplied: bool | None = None
+    capital: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -45,24 +67,31 @@ class OwnedOverview:
 def owned_overview(state, viewer_id, *, owner_id=None, kind="all",
                    sort_by="cell", reverse=False) -> OwnedOverview:
     owner = _viewer(state, viewer_id, owner_id)
-    if kind not in {"all", "mines", "armies", "towers"}:
+    if kind not in {"all", "mines", "armies", "towers", "buildings", "isolated"}:
         raise ValueError("Неизвестный список владений.")
     if sort_by not in {"cell", "terrain", "power", "income", "tower"}:
         raise ValueError("Неизвестный столбец сортировки.")
     board = state.board
     rows = []
+    yellow = state.settings.rules_version >= 2
+    supplied = state.supplied_cells(owner) if yellow and hasattr(state, "supplied_cells") else None
+    capital = getattr(state, "capitals", {}).get(owner) if yellow else None
     for r, c in board.territories[owner]:
         terrain = board.terrain[r][c]
-        rows.append(TerritoryRow((r, c), "Шахта" if terrain == MINE else "Земля",
+        rows.append(TerritoryRow((r, c), _terrain_name(terrain),
                                  board.power[r][c], board.cell_income(r, c),
-                                 (r, c) in board.towers))
+                                 (r, c) in board.towers, getattr(state, "buildings", {}).get((r, c)),
+                                 (r, c) in supplied if supplied is not None else None,
+                                 (r, c) == capital if yellow else None))
     totals = (len(rows), sum(row.terrain == "Шахта" for row in rows),
               sum(row.power for row in rows), sum(row.tower for row in rows),
               board.calc_income(owner))
     filtered = [row for row in rows if
                 kind == "all" or kind == "mines" and row.terrain == "Шахта"
                 or kind == "armies" and row.power > state.settings.min_garrison
-                or kind == "towers" and row.tower]
+                or kind == "towers" and row.tower
+                or kind == "buildings" and row.building is not None
+                or kind == "isolated" and row.supplied is False]
     filtered.sort(key=lambda row: (getattr(row, sort_by), row.cell), reverse=reverse)
     return OwnedOverview(owner, tuple(filtered), *totals)
 
@@ -118,6 +147,13 @@ class EconomicReport:
     spent_total: int
     adjustments: int
     accounted_balance: int
+    forest_income: int = 0
+    swamp_income: int = 0
+    supply_lost: int = 0
+    pillage_lost: int = 0
+    market_bonus: int = 0
+    supplied_base_income: int = 0
+    base_income: int = 0
 
 
 def economic_report(state, viewer_id, *, owner_id=None, _ledger=None) -> EconomicReport:
@@ -125,8 +161,17 @@ def economic_report(state, viewer_id, *, owner_id=None, _ledger=None) -> Economi
     board = state.board
     cells = board.territories[owner]
     mines = sum(board.terrain[r][c] == MINE for r, c in cells)
-    land_income = (len(cells) - mines) * state.settings.plain_income
-    mine_income = mines * state.settings.mine_income
+    if hasattr(state, "income_breakdown"):
+        breakdown = state.income_breakdown(owner)
+    else:
+        land = (len(cells) - mines) * state.settings.plain_income
+        mine = mines * state.settings.mine_income
+        actual = board.calc_income(owner)
+        breakdown = {"land": land, "mine": mine, "forest": 0, "swamp": 0,
+                     "base_income": land + mine, "supply_lost": 0,
+                     "pillage_lost": max(0, land + mine - actual), "market_bonus": 0,
+                     "supplied_base_income": actual, "total": actual}
+    land_income, mine_income = breakdown["land"], breakdown["mine"]
     actual_income = board.calc_income(owner)
     ledger = _ledger if _ledger is not None else _Ledger()
     if _ledger is None:
@@ -138,10 +183,13 @@ def economic_report(state, viewer_id, *, owner_id=None, _ledger=None) -> Economi
     spent = sum(ledger.expenses.values())
     accounted = opening + ledger.income_received + ledger.rewards_received + adjustments - spent
     return EconomicReport(owner, gold, len(cells), mines, land_income, mine_income,
-                          max(0, land_income + mine_income - actual_income), actual_income,
+                          breakdown["supply_lost"] + breakdown["pillage_lost"], actual_income,
                           gold + actual_income, opening, ledger.income_received,
                           ledger.rewards_received, dict(ledger.expenses), spent,
-                          adjustments, accounted)
+                          adjustments, accounted, breakdown["forest"], breakdown["swamp"],
+                          breakdown["supply_lost"], breakdown["pillage_lost"],
+                          breakdown["market_bonus"], breakdown["supplied_base_income"],
+                          breakdown["base_income"])
 
 
 @dataclass(frozen=True)
@@ -151,6 +199,7 @@ class ActionAvailability:
     reason: str
     cost: int
     path: tuple[tuple[int, int], ...] = ()
+    income_preview: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -169,6 +218,12 @@ class InspectorReport:
     ruin: dict | None = None
     pillage: dict | None = None
     reward_note: str = ""
+    building: str | None = None
+    supplied: bool | None = None
+    capital: bool | None = None
+    income_reason: str = ""
+    defense_notes: tuple[str, ...] = ()
+    defense_percent: float | None = None
 
 
 def _blind_attack(state, viewer, view, target, source, amount, options=None):
@@ -179,7 +234,7 @@ def _blind_attack(state, viewer, view, target, source, amount, options=None):
         return ActionResult(False, "Клетка находится вне карты.", [], code="invalid_cell")
     r, c = target
     known = view.cell(r, c)
-    if known.status == UNKNOWN or known.owner in (NEUTRAL, viewer) or known.terrain == MOUNTAIN:
+    if known.status == UNKNOWN or known.owner in (NEUTRAL, viewer) or known.terrain in {MOUNTAIN, getattr(defaults, "WATER", 5)}:
         return ActionResult(False, "Нет сведений о вражеском секторе.", [], code="no_intel")
     if state.current_actor != viewer:
         return ActionResult(False, "Действия доступны в ваш ход.", [], code="wrong_actor")
@@ -218,7 +273,10 @@ def inspector_report(state, viewer_id, cell, *, source=None, amount=None, rules=
     owned = visible and owner == viewer
     rules = rules if rules is not None else Rules(state.settings)
     actions = {}
-    for kind in ("capture", "recruit", "move", "attack", "build_tower", "spy"):
+    kinds = ["capture", "recruit", "move", "attack", "build_tower", "spy"]
+    if state.settings.rules_version >= 2:
+        kinds.extend(("build_fort", "build_barracks", "build_market"))
+    for kind in kinds:
         candidate = Action(kind, viewer, source=source if kind in {"move", "attack"} else None,
                            target=cell, amount=amount if kind in {"move", "attack"} else None)
         path = ()
@@ -237,15 +295,14 @@ def inspector_report(state, viewer_id, cell, *, source=None, amount=None, rules=
                     if route and len(route) > 1:
                         path = tuple(route)
                         candidate = Action("move", viewer, source=tuple(source), target=route[1], amount=amount)
-            result = rules.validate(state, candidate)
-        actions[kind] = ActionAvailability(candidate, result.ok, result.reason, result.cost, path)
-    terrain_name = ("Неизвестно" if not known else "Гора" if terrain == MOUNTAIN else
-                    "Шахта" if terrain == MINE else "Земля")
+            result = rules.forecast(state, candidate) if kind == "build_market" else rules.validate(state, candidate)
+        actions[kind] = ActionAvailability(candidate, result.ok, result.reason, result.cost, path,
+                                           result.income_preview)
+    terrain_name = "Неизвестно" if not known else _terrain_name(terrain)
     name = "Неизвестно" if not known else "Нейтральная" if owner is NEUTRAL else state.factions[owner].name
     if known and not visible:
         name += " (последние данные)"
-    potential = None if not visible else 0 if terrain == MOUNTAIN else (
-        state.settings.mine_income if terrain == MINE else state.settings.plain_income)
+    potential = None if not visible else _base_income(state.settings, terrain)
     objects = getattr(info, "objects", {}) if known else {}
     ruin = dict(objects["ruin"]) if objects.get("ruin") else None
     pillage = dict(objects["pillage"]) if objects.get("pillage") else None
@@ -253,9 +310,26 @@ def inspector_report(state, viewer_id, cell, *, source=None, amount=None, rules=
     note = reward["note"] if reward else ""
     if note and not visible:
         note = "По последним данным: " + note
+    building = objects.get("building") if known else None
+    if building is None and known and info.tower:
+        building = "tower"
+    yellow = state.settings.rules_version >= 2
+    supplied = (cell in view.supplied if yellow and owned and getattr(view, "supplied", None) is not None else None)
+    capital = (cell == view.capital if yellow and owned and hasattr(view, "capital") else None)
+    income_reason = ""
+    if owned:
+        if supplied is False:
+            income_reason = "Нет пути снабжения от столицы."
+        elif pillage and pillage["remaining"] > 0:
+            income_reason = f"Разграблен: осталось пропустить {pillage['remaining']} начисления."
+        elif terrain == getattr(defaults, "FOREST", 3):
+            income_reason = "Лес не даёт базового дохода."
+    multiplier, defense_notes = defense_modifiers(state.settings, terrain, building) if known else (None, ())
+    defense_percent = float((multiplier - 1) * 100) if multiplier is not None else None
     return InspectorReport(cell, owner, name, terrain_name, info.power, info.income, potential,
                            info.tower if known else None, owned, actions,
-                           getattr(state.settings, "unit_type", "infantry"), ruin, pillage, note)
+                           getattr(state.settings, "unit_type", "infantry"), ruin, pillage, note,
+                           building, supplied, capital, income_reason, defense_notes, defense_percent)
 
 
 def forecast_attack(state, viewer_id, target, *, source=None, amount=None, rules=None, options=None):
@@ -312,11 +386,17 @@ def _notification(event, index, viewer):
                 "order_cancelled": "Приказ отменён"}[kind]
         if data.get("reason"):
             text += f": {data['reason']}"
+    elif own and kind == "attrition":
+        text = f"Потери от изоляции: {data.get('losses', 0)} пехоты"
     elif own and kind in {"reward", "build", "spotted", "enemy_spotted", "spy", "eliminated", "victory"}:
         text = {"reward": "Получена награда", "build": "Построена башня",
                 "spotted": "Замечен противник", "enemy_spotted": "Замечен противник",
                 "spy": "Разведана область", "eliminated": "Ваша сторона выбыла",
                 "victory": "Победа"}[kind]
+        if kind == "build":
+            text = {"tower": "Построена сторожевая башня", "fort": "Построен форт",
+                    "barracks": "Построена казарма", "market": "Построен рынок"}.get(
+                        data.get("building"), "Построено здание")
         if kind == "reward":
             reward_kind, amount = data.get("reward_kind"), data.get("amount")
             if reward_kind in {"gold", "pillage"} and type(amount) is int:

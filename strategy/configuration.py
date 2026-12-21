@@ -110,6 +110,10 @@ class NewGameConfig:
     mountain_density: float = defaults.MOUNTAIN_DENSITY
     mine_density: float = defaults.MINE_DENSITY
     ruin_density: float = .01
+    forest_density: float = .08
+    swamp_density: float = .04
+    river_density: float = .015
+    isolation_attrition: bool = False
     fog_enabled: bool = True
     display_speed: str = "normal"
     sound_enabled: bool = True
@@ -156,14 +160,15 @@ class NewGameConfig:
             raise ConfigurationError("Старт: одна клетка или район.")
         if not isinstance(self.placement_mode, str) or self.placement_mode not in PLACEMENTS:
             raise ConfigurationError("Размещение: close, normal или far.")
-        for key in ("mountain_density", "mine_density", "ruin_density"):
+        for key in ("mountain_density", "mine_density", "ruin_density", "forest_density", "swamp_density", "river_density"):
             value = getattr(self, key)
             if (isinstance(value, bool) or not isinstance(value, (int, float))
                     or not 0 <= value <= 1 or not math.isfinite(value)):
                 raise ConfigurationError("Плотности объектов должны находиться в пределах 0–1.")
-        if self.mountain_density + self.mine_density > 1:
-            raise ConfigurationError("Суммарная плотность гор и шахт превышает 1.")
-        if type(self.fog_enabled) is not bool or type(self.sound_enabled) is not bool:
+        if sum((self.mountain_density, self.mine_density, self.forest_density, self.swamp_density, self.river_density)) > 1:
+            raise ConfigurationError("Суммарная плотность рельефа превышает 1.")
+        if (type(self.fog_enabled) is not bool or type(self.sound_enabled) is not bool
+                or type(self.isolation_attrition) is not bool):
             raise ConfigurationError("Флаги обзора и звука должны быть логическими.")
         if not isinstance(self.display_speed, str) or self.display_speed not in {"normal", "accelerated", "fast"}:
             raise ConfigurationError("Неизвестная скорость отображения.")
@@ -179,6 +184,9 @@ class NewGameConfig:
                 placement_mode=self.placement_mode,
                 mountain_density=self.mountain_density, mine_density=self.mine_density,
                 ruin_density=self.ruin_density, fog_enabled=self.fog_enabled,
+                forest_density=self.forest_density, swamp_density=self.swamp_density,
+                river_density=self.river_density, supply_enabled=True,
+                isolation_attrition=self.isolation_attrition,
                 display_speed=self.display_speed, sound_enabled=self.sound_enabled,
                 ai_difficulty="tactician", ai_personality="aggressor",
                 rules_version=current_rules, generator_version=current_generator)
@@ -226,7 +234,7 @@ class NewGameConfig:
             values["map_size"] = parse_count(values["map_size"], minimum=64, maximum=150, label="Размер карты")
         if "seed" in values:
             values["seed"] = parse_seed(values["seed"])
-        for key in ("mountain_density", "mine_density", "ruin_density"):
+        for key in ("mountain_density", "mine_density", "ruin_density", "forest_density", "swamp_density", "river_density"):
             value = values.get(key)
             if isinstance(value, str):
                 try:

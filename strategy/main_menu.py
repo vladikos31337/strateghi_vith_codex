@@ -49,7 +49,7 @@ class GameApplication:
         self.status = tk.StringVar(root)
         tk.Label(self.body, textvariable=self.status, bg="#11111b", fg="#f9e2af",
                  justify=tk.CENTER, wraplength=680, font=("Segoe UI", 10)).pack(pady=18)
-        tk.Label(self.body, text="Пошаговая стратегия • Tkinter\nF11 — полный экран • Esc — назад / пауза",
+        tk.Label(self.body, text="Пошаговая стратегия\nF11 — полный экран • Esc — назад / пауза",
                  bg="#11111b", fg="#a6adc8", font=("Segoe UI", 10)).pack(pady=(8, 0))
         self.menu = tk.Menu(root, tearoff=False)
         self.menu.add_command(label="Главное меню", command=self.show_main)

@@ -6,24 +6,24 @@ Git:main,origin vladikos31337/strateghi_vith_codex,ea18e62bb70f779c3797fa72aa93d
 ЭкспортдляOLDсравнения:.local/yellow_baseline_ea18(неоткатрабочейкопии,непубликуется).
 Сохраненияsaves/неизменять/непубликовать. Важныеисторическиелогина18/19непереписывать.
 
-Текущий этап:4,рельеф/снабжение/здания13/14/15/53/59/60/62.
-Этапы1–3проверены;послеsourcefreeze3коммитаRootразрешитproductionstage4.
-Менюужеentrydefaultбезмира,конфигурацияcurrentGREENпокаYellowнеimplemented.
-Следующий шаг:CONTRACTS_YELLOW_WORLD→model/settings/supply/terrain/data→Rules/econ→UI.
-Незавершённое:7механикэтапа4,потомсоставы/классы/содержание/логистика/undo/клавиши.
+Текущий этап:4 завершён, подготовлен переход к5.
+Этапы1–3 закреплены70c5901/07a79a2; этап4 прошёл backend и actualTk.
+Следующий шаг:коммит4→GO5 compactarmy/cohorts/sharedcombat→UI/save→регрессии.
+Все15пунктов в целом пока НЕ завершены: классы, опыт, окружение, содержание,
+логистика, отмена найма и новые клавиши ещё требуют реализации.
 
 | ID | Этап | Задача | Состояние | Реализация | Проверка |
 |---|---|---|---|---|---|
 | ИИ | 1,2,7 | Развитие/разведка/концентрация/новые правила | старые правила проверены; интеграция жёлтых правил не начата | strategy/ai.py,ai_turn.py,ui.py | A/B/C+threat/budget+15GUI+paired10cases/400own пройдены |
 | Главное меню | 3 | Нетскрытойпартии,config/pause/load/privacy | проверено; жёлтые опции добавляются в следующих этапах | strategy/main_menu.py,new_game.py,configuration.py,placement.py,ui.py | domain9 + GEN4 independent63/5 + backend6 + UI20 actualTk |
 | Размещение сторон | 3 | Реальныеclose/normal/far2–8 | проверено; жёлтые опции добавляются в следующих этапах | strategy/main_menu.py,new_game.py,configuration.py,placement.py,ui.py | domain9 + GEN4 independent63/5 + backend6 + UI20 actualTk |
-| 13 | 4 | Лес0доход/+25%def | не начато | — | ожидается |
-| 14 | 4 | Болотоneutralcapture×2 | не начато | — | ожидается |
-| 15 | 4 | Реки/проходимыепереправы | не начато | — | ожидается |
-| 53 | 4 | Столица/снабжение/изоляция/attritionOFF | не начато | — | ожидается |
-| 59 | 4 | Форт8/def25% | не начато | — | ожидается |
-| 60 | 4 | Казарма8/discount1 | не начато | — | ожидается |
-| 62 | 4 | Рынок10/baseincome×2once | не начато | — | ожидается |
+| 13 | 4 | Лес0доход/+25%def | проверено на этапе4; сквозные проверки после5–7 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
+| 14 | 4 | Болотоneutralcapture×2 | проверено на этапе4; сквозные проверки после5–7 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
+| 15 | 4 | Реки/проходимыепереправы | проверено на этапе4; сквозные проверки после5–7 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
+| 53 | 4 | Столица/снабжение/изоляция/attritionOFF | проверено на этапе4; сквозные проверки после5–7 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
+| 59 | 4 | Форт8/def25% | проверено на этапе4; сквозные проверки после5–7 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
+| 60 | 4 | Казарма8/discount1 | реализовано; классы найма проверяются на этапе5 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
+| 62 | 4 | Рынок10/baseincome×2once | проверено на этапе4; сквозные проверки после5–7 | strategy/model.py,settings.py,world economy helpers,rules.py,configuration.py,intel.py,ui.py | 13Rules/econ + GEN5matrix63 + actualTk16/16; см. gate4 |
 | 43 | 5 | Кавалерия4/натиск | не начато | — | ожидается |
 | 44 | 5 | Лучники4/артиллерия8/shots | не начато | — | ожидается |
 | 47 | 5 | XP/veteran3marks/10% | не начато | — | ожидается |
@@ -174,3 +174,41 @@ Mainloopодин,ownworkers/windows0.Снимкисвоихоконartifacts/yel
 ProductionlegacyBoardtupleAIadaptercompatfix:partialamountтеряласьприtuple3,
 теперьlegacyветкасимулируетfullattack,modernAIPlanpartialunchanged;
 new+legacy280+AITurn/repro19/19PASS15.2s.
+
+### Этап4 — production GO
+
+Stage3закреплёнcommit07a79a2,entryсглавнымменюостаётсяработающим.
+Текущаяработа:13/14/15/53/59/60/62. CONTRACTS_YELLOW_WORLD.mdопубликованпервым.
+model_checks:settings/model/supply/terrain/buildingdata/intel/persistence(+newhelpers).
+render_checks:Rules/reports/configurationfactory/rawvalidation+meaningfultests.
+ui_checks:forms/ui/panels/rendering+realTk,читаемыеRussianlabelsвместоmachineenums.
+Правила2/генератор5/формат2новыхparty;старые1/2–4/1сейвыпродолжаютsavedset,
+безводы/снабжения/экономическихизмененийпосерединепартии.
+УрoнпехотыбезмодификаторовR1сохранить,новыйR2forest+fort25+25=50,
+oneMajorSlotфорт/казарма/рынок/башня. Cohorts/ranged/upkeep/undo/roadsyetнеbegin.
+
+### Этап4 — промежуточный gate
+
+Backend8/8 PASS47.26s: внутри63GEN5(size64/100/150 ×2–8сторон×3preset),
+water-aware независимый BFS, water/bridge сохранены, density/ресурсы/симметрия,
+экономика/visibility cache, attritiononce/private/load, detached snapshot.
+Rules независимые13/13 PASS1.326s: лес+форт, болото, capital-largest,
+markets-overlap/isolation/pillage, actual3income vsnext9, bridge fixedN/supply,
+legacy1load→freshNEW2. СтарыйcodecheaderassertSAVE1 обновлённаSAVE_VERSION;
+byteequality+явноеold1loadсохранены, codec7/7 PASS0.416s.
+Combined137 выявилреальное расхождениеintelrevision послеload (5/6vs4/5),
+состояние/effect/combat равны. Тест НЕослаблен; modelownerисправляетcachetoken.
+UIstage4 ещёнепрошёлgate. Stage5productionпоканеbegin.
+
+## Этап4 — завершён
+
+GEN5/backend8+purepreview+oneslotvalidator проверки прошли; исправлен реальный
+live/loadintelrevision doubleincrement безослабления snapshotassertions.
+Render combined137found:130PASS/7GUIпропусков6.295s; новые13crosssystemPASS1.513s.
+ActualTk test_yellow_world_gui6 + test_neiroset_render10:16/16PASS15.029s.
+Realbuttons/costs/forecast forestfort50/barracks1/market10, futureincome/noinstantpay,
+Swamp6/Waterblock/BridgefixedN/supply; capitalrelocate≠historicalbase/save;
+hiddenbuilding/foreignsupply/capitalнеутекают; old1hide→freshNEW2;
+3sizesoverview/cache/nohoverrebuild. callbackexceptions0/shutdownqueue0/ownworkers0.
+Oldrenderpool≤1408,Canvas≤4231. Physicalmouse/touchpad/DPI/multimonitorsнепроверены.
+Stage5contractsARMIES/COMBAT — только согласованный план, неimplementedproduction.

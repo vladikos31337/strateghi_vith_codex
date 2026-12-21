@@ -13,7 +13,8 @@ from collections.abc import Mapping
 from .events import EventView, GameEvent
 from .placement import measure_start_distances, placement_distance_band, starting_positions
 from .settings import (
-    AI, GENERATOR_VERSION, MINE, MOUNTAIN, NEUTRAL, PLAIN, PLAYER, GameSettings,
+    AI, BRIDGE, BUILDING_TYPES, FOREST, GENERATOR_VERSION, MINE, MOUNTAIN, NEUTRAL,
+    PLAIN, PLAYER, SWAMP, TERRAIN_TYPES, WATER, GameSettings, terrain_is_passable,
 )
 
 FactionId = str | int
@@ -22,6 +23,7 @@ STATE_EXTENSION_FIELDS = {
     "orders": list, "groups": dict, "rallies": dict, "bookmarks": dict,
     "intel": dict, "ruins": dict, "pillage": dict, "stats": dict, "ai_memory": dict,
     "scenario": dict,
+    "buildings": dict, "capitals": dict, "world_turns": dict,
 }
 SAFE_PHASES = frozenset({"human", "bot", "handoff", "orders", "finished"})
 
@@ -100,9 +102,33 @@ class BoardModel:
         self.start_cells = self._allocate_districts(self.starts)
         self._pillage = {}
         self._ruins = {}
+        self._buildings, self._capitals = {}, {}
+        self._supplied, self._cell_incomes, self._income_articles = {}, {}, {}
+        self._supply_dirty, self._economy_dirty = set(self.faction_ids), set(self.faction_ids)
+        self._supply_rebuilds = 0
+        self._economy_bound = False
+        self._economy_versions, self._economy_knowledge, self._previous_cell_incomes = {}, {}, {}
 
     unit_type = property(lambda self: self.settings.unit_type)
     infantry = property(lambda self: self.power)
+    buildings = property(lambda self: self._buildings)
+
+    def is_passable(self, cell):
+        return self.in_bounds(cell) and terrain_is_passable(self.terrain[cell[0]][cell[1]])
+
+    def set_terrain(self, r, c, kind):
+        if not self.in_bounds((r, c)) or type(kind) is not int or kind not in TERRAIN_TYPES:
+            raise ValueError("Некорректная местность.")
+        if kind in {MOUNTAIN, WATER} and self.owner[r][c] is not NEUTRAL:
+            raise ValueError("Занятый сектор нельзя сделать непроходимым.")
+        old = self.terrain[r][c]
+        if old != kind:
+            self.terrain[r][c] = kind
+            self._intel_deltas.append(("terrain", (r, c), old, kind))
+            self.dirty_cells.add((r, c))
+            self.world_revision += 1
+            from .economy import invalidate
+            invalidate(self, connectivity=(old in {MOUNTAIN, WATER}) != (kind in {MOUNTAIN, WATER}))
 
     def _district(self, origin):
         desired = self.settings.district_size if self.settings.start_mode == "district" else 1
@@ -211,16 +237,23 @@ class BoardModel:
         self._pillage = {}
         self.dirty_cells = set()
         self._intel_deltas = []
+        self._buildings, self._capitals = {}, {}
+        self._supplied, self._cell_incomes, self._income_articles = {}, {}, {}
+        self._supply_dirty, self._economy_dirty = set(self.faction_ids), set(self.faction_ids)
+        self._economy_versions, self._economy_knowledge, self._previous_cell_incomes = {}, {}, {}
+        self._economy_bound = False
         radius = self.settings.start_clear_radius
         protected = set()
         for r, c in self.starts.values():
             protected.update((nr, nc) for nr in range(max(0, r - radius), min(n, r + radius + 1))
                              for nc in range(max(0, c - radius), min(n, c + radius + 1)))
+        self._generate_rivers(protected)
         pairs = []
         for r in range(n):
             for c in range(n):
                 mirror = (n - 1 - r, n - 1 - c)
-                if (r, c) not in protected and mirror not in protected and (r, c) < mirror:
+                if ((r, c) not in protected and mirror not in protected and (r, c) < mirror
+                        and self.terrain[r][c] == PLAIN and self.terrain[mirror[0]][mirror[1]] == PLAIN):
                     pairs.append(((r, c), mirror))
         self.rng.shuffle(pairs)
         mine_pairs = min(len(pairs), round(n * n * self.mine_density / 2))
@@ -241,6 +274,7 @@ class BoardModel:
             for pair in groups:
                 for r, c in pair:
                     self.terrain[r][c] = terrain
+        self._generate_soft_terrain(protected)
         self._repair_connectivity()
         if self.settings.placement_mode != "legacy":
             self._repair_start_routes()
@@ -260,13 +294,62 @@ class BoardModel:
         self.dirty_cells.clear()
         self.world_revision += 1
 
+    def _generate_rivers(self, protected):
+        if self.settings.rules_version < 2 or not self.settings.river_density:
+            return
+        n = self.size
+        target = round(n * n * self.settings.river_density / 2)
+        columns = list(range(2, n // 2))
+        self.rng.shuffle(columns)
+        used = 0
+        for column in columns:
+            rows = []
+            for r in range(n):
+                cell, mirror = (r, column), (n - 1 - r, n - 1 - column)
+                if cell in protected or mirror in protected:
+                    continue
+                if used >= target:
+                    break
+                for rr, cc in (cell, mirror):
+                    self.terrain[rr][cc] = WATER
+                rows.append(r)
+                used += 1
+            # Explicit visible fords scale with the number of participating sides.
+            crossing_count = min(len(rows), max(2, len(self.faction_ids) // 2))
+            for index in range(crossing_count):
+                row = rows[(index + 1) * len(rows) // (crossing_count + 1)]
+                for rr, cc in ((row, column), (n - 1 - row, n - 1 - column)):
+                    self.terrain[rr][cc] = BRIDGE
+            if used >= target:
+                break
+
+    def _generate_soft_terrain(self, protected):
+        if self.settings.rules_version < 2:
+            return
+        pairs = []
+        n = self.size
+        for r in range(n):
+            for c in range(n):
+                cell, mirror = (r, c), (n - 1 - r, n - 1 - c)
+                if (cell < mirror and cell not in protected and mirror not in protected
+                        and self.terrain[r][c] == PLAIN and self.terrain[mirror[0]][mirror[1]] == PLAIN):
+                    pairs.append((cell, mirror))
+        self.rng.shuffle(pairs)
+        offset = 0
+        for kind, density in ((FOREST, self.settings.forest_density), (SWAMP, self.settings.swamp_density)):
+            count = min(len(pairs) - offset, round(n * n * density / 2))
+            for pair in pairs[offset:offset + count]:
+                for r, c in pair:
+                    self.terrain[r][c] = kind
+            offset += count
+
     def _generate_ruins(self, protected):
         if self.settings.ruin_density == 0:
             self.generated_ruins = {}
             return
         n = self.size
         pairs = []
-        centers = [(r, c) for r in range(n) for c in range(n) if self.terrain[r][c] != MOUNTAIN]
+        centers = [(r, c) for r in range(n) for c in range(n) if self.is_passable((r, c))]
         for r in range(n):
             for c in range(n):
                 cell, mirror = (r, c), (n - 1 - r, n - 1 - c)
@@ -428,7 +511,9 @@ class BoardModel:
                 points.append((r, c))
             for r, c in points:
                 for rr, cc in ((r, c), (self.size - 1 - r, self.size - 1 - c)):
-                    if self.terrain[rr][cc] == MOUNTAIN:
+                    if self.terrain[rr][cc] == WATER:
+                        self.terrain[rr][cc] = BRIDGE
+                    elif self.terrain[rr][cc] == MOUNTAIN:
                         self.terrain[rr][cc] = PLAIN
                         self.repaired_mountains += 1
 
@@ -443,7 +528,7 @@ class BoardModel:
 
     def reachable(self, start: Cell | None = None) -> set[Cell]:
         start = next(iter(self.starts.values())) if start is None else tuple(start)
-        if not self.in_bounds(start) or self.terrain[start[0]][start[1]] == MOUNTAIN:
+        if not self.is_passable(start):
             return set()
         reached, queue = {start}, deque([start])
         while queue:
@@ -459,7 +544,7 @@ class BoardModel:
         n = self.size
         reached = self.reachable()
         self.repaired_mountains = 0
-        if len(reached) == sum(t != MOUNTAIN for row in self.terrain for t in row):
+        if len(reached) == sum(t not in {MOUNTAIN, WATER} for row in self.terrain for t in row):
             return
         total = n * n
         distances, parents = [total + 1] * total, [-1] * total
@@ -475,7 +560,7 @@ class BoardModel:
                 if not (0 <= nr < n and 0 <= nc < n):
                     continue
                 nxt = nr * n + nc
-                cost = int(self.terrain[nr][nc] == MOUNTAIN)
+                cost = int(not self.is_passable((nr, nc)))
                 distance = distances[index] + cost
                 if distance < distances[nxt]:
                     distances[nxt], parents[nxt] = distance, index
@@ -486,25 +571,41 @@ class BoardModel:
         traced = {r * n + c for r, c in reached}
         for r in range(n):
             for c in range(n):
-                if self.terrain[r][c] == MOUNTAIN:
+                if not self.is_passable((r, c)):
                     continue
                 index = r * n + c
                 while index not in traced and index != -1:
                     traced.add(index)
                     rr, cc = divmod(index, n)
-                    if self.terrain[rr][cc] == MOUNTAIN:
+                    if not self.is_passable((rr, cc)):
                         for mr, mc in ((rr, cc), (n - 1 - rr, n - 1 - cc)):
-                            if self.terrain[mr][mc] == MOUNTAIN:
+                            if self.terrain[mr][mc] == WATER:
+                                self.terrain[mr][mc] = BRIDGE
+                            elif self.terrain[mr][mc] == MOUNTAIN:
                                 self.terrain[mr][mc] = PLAIN
                                 self.repaired_mountains += 1
                     index = parents[index]
 
     def base_cell_income(self, r, c):
-        if self.terrain[r][c] == MOUNTAIN:
+        terrain = self.terrain[r][c]
+        if terrain in {MOUNTAIN, WATER}:
             return 0
-        return self.settings.mine_income if self.terrain[r][c] == MINE else self.settings.plain_income
+        if terrain == FOREST:
+            return self.settings.forest_income
+        if terrain == SWAMP:
+            return self.settings.swamp_income
+        return self.settings.mine_income if terrain == MINE else self.settings.plain_income
 
     def cell_income(self, r, c):
+        if not self._economy_bound:
+            return 0 if self._pillage.get((r, c), {}).get("remaining", 0) > 0 else self.base_cell_income(r, c)
+        from .economy import refresh
+        refresh(self)
+        owner = self.owner[r][c]
+        if owner in self._cell_incomes:
+            return self._cell_incomes[owner].get((r, c), 0)
+        if self.settings.supply_enabled:
+            return 0
         return 0 if self._pillage.get((r, c), {}).get("remaining", 0) > 0 else self.base_cell_income(r, c)
 
     def rebuild_statistics(self):
@@ -519,7 +620,10 @@ class BoardModel:
                 if who not in self.territories:
                     raise ValueError(f"В карте неизвестная сторона: {who!r}")
                 self.territories[who].add((r, c))
-                self.income[who] += self.cell_income(r, c)
+                self.income[who] += self.base_cell_income(r, c)
+        from .economy import invalidate, refresh
+        invalidate(self, connectivity=True)
+        refresh(self)
 
     def set_owner(self, r, c, who):
         if not self.in_bounds((r, c)):
@@ -537,6 +641,8 @@ class BoardModel:
             self.territories[who].add((r, c))
             self.income[who] += income
         self.owner[r][c] = who
+        from .economy import invalidate
+        invalidate(self, (old, who), connectivity=True)
         self._intel_deltas.append(("owner", (r, c), old, who))
         self.dirty_cells.add((r, c))
         self.world_revision += 1
@@ -552,8 +658,7 @@ class BoardModel:
 
     def neighbors(self, r, c):
         return [(r + dr, c + dc) for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1))
-                if 0 <= r + dr < self.size and 0 <= c + dc < self.size
-                and self.terrain[r + dr][c + dc] != MOUNTAIN]
+                if self.is_passable((r + dr, c + dc))]
 
     def has_adjacent_owner(self, r, c, who):
         return any(self.owner[nr][nc] == who for nr, nc in self.neighbors(r, c))
@@ -564,7 +669,14 @@ class BoardModel:
         return max(candidates, key=lambda p: self.power[p[0]][p[1]]) if candidates else None
 
     def calc_income(self, who):
+        from .economy import refresh
+        refresh(self)
         return self.income.get(who, 0)
+
+    def supply_base_income(self, who):
+        from .economy import refresh
+        refresh(self)
+        return self._income_articles.get(who, {}).get("supplied_base_income", 0)
 
     def count_cells(self, who):
         return len(self.territories.get(who, ()))
@@ -626,8 +738,79 @@ class GameState:
     def bind_economy(self):
         self.board._pillage = self.pillage
         self.board._ruins = self.ruins
-        self.board.income = {who: sum(self.board.cell_income(r, c) for r, c in cells)
-                             for who, cells in self.board.territories.items()}
+        self.board._buildings = self.buildings
+        if not self.buildings and self.board.towers:
+            self.buildings.update((cell, "tower") for cell in self.board.towers)
+        self.board.towers = {cell for cell, kind in self.buildings.items() if kind == "tower"}
+        for actor in self.factions:
+            self.capitals.setdefault(actor, self.board.starts.get(actor) if self.settings.supply_enabled else None)
+        self.board._capitals = self.capitals
+        self.board._economy_bound = True
+        from .economy import invalidate
+        invalidate(self.board, connectivity=True)
+        self.refresh_economy()
+
+    def refresh_economy(self):
+        from .economy import refresh
+        refresh(self.board)
+
+    def supplied_cells(self, actor):
+        _validate_id(actor)
+        if actor not in self.factions:
+            raise ValueError("Неизвестная сторона снабжения.")
+        self.refresh_economy()
+        return self.board._supplied.get(actor, frozenset())
+
+    def income_breakdown(self, actor):
+        _validate_id(actor)
+        if actor not in self.factions:
+            raise ValueError("Неизвестная сторона экономики.")
+        self.refresh_economy()
+        return dict(self.board._income_articles[actor])
+
+    def preview_building_income(self, actor, cell, kind):
+        from .economy import preview_building_income
+        return preview_building_income(self, actor, cell, kind)
+
+    def set_building(self, cell, kind):
+        cell = tuple(cell)
+        if not self.board.is_passable(cell) or self.board.owner[cell[0]][cell[1]] is NEUTRAL:
+            raise ValueError("Здание должно находиться в занятом проходимом секторе.")
+        if kind is not None and (not isinstance(kind, str) or kind not in BUILDING_TYPES):
+            raise ValueError("Неизвестное здание.")
+        if self.settings.rules_version == 1 and kind not in {None, "tower"}:
+            raise ValueError("В этих правилах здание не поддерживается.")
+        if kind is None:
+            self.buildings.pop(cell, None)
+        else:
+            self.buildings[cell] = kind
+        if kind == "tower":
+            self.board.towers.add(cell)
+        else:
+            self.board.towers.discard(cell)
+        from .economy import invalidate
+        invalidate(self.board, (self.board.owner[cell[0]][cell[1]],))
+        self.mark_object_changed(cell)
+
+    def begin_world_turn(self, actor):
+        _validate_id(actor)
+        if actor not in self.factions:
+            raise ValueError("Неизвестная сторона начала хода.")
+        result = {"losses": 0, "cells": (), "turn": self.turn_number}
+        if self.world_turns.get(actor) == self.turn_number:
+            return result
+        self.world_turns[actor] = self.turn_number
+        self.refresh_economy()
+        changed = []
+        if self.settings.isolation_attrition and self.settings.supply_enabled:
+            for r, c in sorted(self.board.territories[actor] - self.supplied_cells(actor)):
+                if self.board.power[r][c] > self.settings.min_garrison:
+                    self.board.set_power(r, c, self.board.power[r][c] - 1)
+                    changed.append((r, c))
+        if changed:
+            self.touch()
+        result.update(losses=len(changed), cells=tuple(changed))
+        return result
 
     def mark_object_changed(self, cell):
         cell = tuple(cell)
@@ -644,14 +827,14 @@ class GameState:
                 or not 0 <= remaining <= self.settings.pillage_turns or claimed is not True):
             raise ValueError("Некорректное состояние разграбления.")
         r, c = cell
-        if self.board.terrain[r][c] == MOUNTAIN:
-            raise ValueError("Гору нельзя разграбить.")
-        old = self.board.cell_income(r, c)
+        if not self.board.is_passable((r, c)):
+            raise ValueError("Непроходимый сектор нельзя разграбить.")
         self.pillage[cell] = {"claimed": True, "remaining": remaining}
         self.board._pillage = self.pillage
         owner = self.board.owner[r][c]
-        if owner in self.board.income:
-            self.board.income[owner] += self.board.cell_income(r, c) - old
+        from .economy import invalidate
+        invalidate(self.board, (owner,))
+        self.refresh_economy()
         self.mark_object_changed(cell)
 
     def tick_pillage(self, actor):
@@ -665,7 +848,7 @@ class GameState:
 
     def validate_war(self):
         for cell, record in self.ruins.items():
-            if (not self.board.in_bounds(cell) or self.board.terrain[cell[0]][cell[1]] == MOUNTAIN
+            if (not self.board.is_passable(cell)
                     or not isinstance(record, dict)
                     or set(record) != {"kind", "amount", "center", "radius", "used"}
                     or record["kind"] not in {"gold", "reinforcement", "intel"}
@@ -683,11 +866,37 @@ class GameState:
                 if record["amount"] != expected or record["center"] is not None or record["radius"] != 0:
                     raise ValueError("Некорректная фиксированная награда руин.")
         for cell, record in self.pillage.items():
-            if (not self.board.in_bounds(cell) or self.board.terrain[cell[0]][cell[1]] == MOUNTAIN
+            if (not self.board.is_passable(cell)
                     or not isinstance(record, dict) or set(record) != {"claimed", "remaining"}
                     or record["claimed"] is not True or type(record["remaining"]) is not int
                     or not 0 <= record["remaining"] <= self.settings.pillage_turns):
                 raise ValueError("Некорректное сохранённое разграбление.")
+
+    def validate_world(self):
+        if any(cell in self.buildings and self.buildings[cell] != "tower" for cell in self.board.towers):
+            raise ValueError("В секторе конфликтуют башня и другое здание.")
+        if any(kind == "tower" and cell not in self.board.towers for cell, kind in self.buildings.items()):
+            raise ValueError("Данные башни не согласованы с картой.")
+        for cell, kind in self.buildings.items():
+            if (not self.board.is_passable(cell) or self.board.owner[cell[0]][cell[1]] is NEUTRAL
+                    or not isinstance(kind, str) or kind not in BUILDING_TYPES
+                    or self.settings.rules_version == 1 and kind != "tower"):
+                raise ValueError("Некорректное здание.")
+        if self.capitals and set(self.capitals) != set(self.factions):
+            raise ValueError("Список столиц не совпадает со сторонами.")
+        if self.settings.supply_enabled and not self.capitals:
+            raise ValueError("Не сохранены текущие столицы.")
+        for actor, cell in self.capitals.items():
+            _validate_id(actor)
+            if actor not in self.factions or (cell is not None and (
+                    not self.board.is_passable(cell) or self.board.owner[cell[0]][cell[1]] != actor)):
+                raise ValueError("Некорректная текущая столица.")
+            if self.settings.supply_enabled and bool(self.board.territories[actor]) != (cell is not None):
+                raise ValueError("Столица не согласована с живой стороной.")
+        for actor, token in self.world_turns.items():
+            _validate_id(actor)
+            if actor not in self.factions or type(token) is not int or not 1 <= token <= self.turn_number:
+                raise ValueError("Некорректная фаза снабжения/истощения.")
 
     @classmethod
     def new_game(cls, settings=None, factions=None, *, seed=None):
@@ -759,6 +968,7 @@ class GameState:
 
     def validate_extensions(self):
         self.validate_war()
+        self.validate_world()
         self.bind_economy()
         from .orders import validate_order_extensions
         validate_order_extensions(self)

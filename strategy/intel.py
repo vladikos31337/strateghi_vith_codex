@@ -7,7 +7,7 @@ from itertools import count
 from types import MappingProxyType
 
 from .events import EventView, freeze
-from .settings import MINE, MOUNTAIN, NEUTRAL
+from .settings import BUILDING_TYPES, MINE, MOUNTAIN, NEUTRAL, TERRAIN_TYPES, WATER, terrain_is_passable
 
 UNKNOWN, EXPLORED, VISIBLE = 0, 1, 2
 UNKNOWN_TERRAIN = -1
@@ -23,6 +23,9 @@ class CellView:
     income: int | None
     tower: bool
     objects: object
+    supplied: bool | None = None
+    capital: bool | None = None
+    building: str | None = None
 
     status_name = property(lambda self: ("unknown", "explored", "visible")[self.status])
 
@@ -55,6 +58,10 @@ class FactionView:
     unit_type: str
     known_cells: frozenset
     known_mines: frozenset
+    buildings: object
+    capital: tuple | None
+    supplied: frozenset
+    cell_incomes: object
 
     epoch = property(lambda self: self.world_id)
 
@@ -65,8 +72,10 @@ class FactionView:
 
     def neighbors(self, r, c):
         return [(r + dr, c + dc) for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1))
-                if 0 <= r + dr < self.size and 0 <= c + dc < self.size
-                and self.terrain[r + dr][c + dc] not in {UNKNOWN_TERRAIN, MOUNTAIN}]
+                if self.is_passable((r + dr, c + dc))]
+
+    def is_passable(self, cell):
+        return self.in_bounds(cell) and terrain_is_passable(self.terrain[cell[0]][cell[1]])
 
     def count_cells(self, who):
         return len(self.territories.get(who, ()))
@@ -80,11 +89,13 @@ class FactionView:
     def cell(self, r, c):
         terrain, owner = self.terrain[r][c], self.owner[r][c]
         income = None
-        if (r, c) in self.territories.get(self.viewer_id, ()):
-            income = (0 if self.pillage.get((r, c), {}).get("remaining", 0) > 0 else
-                      self.mine_income if terrain == MINE else self.plain_income)
+        own = (r, c) in self.territories.get(self.viewer_id, ())
+        if own:
+            income = self.cell_incomes.get((r, c), 0)
         return CellView(self.visibility[r][c], owner, terrain, self.power[r][c], income,
-                        (r, c) in self.towers, self.objects.get((r, c), MappingProxyType({})))
+                        (r, c) in self.towers, self.objects.get((r, c), MappingProxyType({})),
+                        (r, c) in self.supplied if own else None,
+                        (r, c) == self.capital if own else None, self.buildings.get((r, c)))
 
 @dataclass(frozen=True)
 class KnowledgeContext:
@@ -128,6 +139,7 @@ class _Runtime:
         self.geometry_rebuilds = state._intel_geometry_builds
         self.geometry_updates = 0
         self.projection_builds = 0
+        self.economy_versions = dict(state.board._economy_versions)
 
     def contribute(self, actor, cell, radius, delta):
         n = self.board.size
@@ -162,6 +174,7 @@ def refresh_intel(state, *, emit_spotted=False):
     if getattr(state, "_planning_only", False):
         return None
     board, n = state.board, state.board.size
+    state.refresh_economy()
     for actor in state.factions:
         entry = _record(state, actor)
         # A defeated requester never begins another turn. Its temporary effects
@@ -237,19 +250,27 @@ def refresh_intel(state, *, emit_spotted=False):
                 runtime.frozen_visible[actor] = frozenset(runtime.visible[actor])
         runtime.visibility_changed.clear()
         runtime.world_revision = board.world_revision
+    economic_changed = set()
+    for actor in state.factions:
+        if runtime.economy_versions.get(actor) != board._economy_versions.get(actor):
+            economic_changed.add(actor)
+            runtime.dirty[actor].update(board.territories[actor])
+    runtime.economy_versions = dict(board._economy_versions)
     if hasattr(board, "_intel_deltas"):
         board._intel_deltas.clear()
     spotted = []
     for actor in state.factions:
         entry = state.intel[actor]
-        colored, changed = False, False
+        colored = changed = actor in economic_changed
         for cell in runtime.observed_dirty[actor]:
             r, c = cell
             old = entry["cells"].get(cell)
             before_status = VISIBLE if cell in before[actor] else EXPLORED if old else UNKNOWN
             if cell in runtime.visible[actor]:
                 objects = {key: value for key, value in old.get("objects", {}).items()
-                           if key not in {"ruin", "pillage"}} if old else {}
+                           if key not in {"ruin", "pillage", "building"}} if old else {}
+                if cell in state.buildings:
+                    objects["building"] = state.buildings[cell]
                 if cell in state.ruins:
                     objects["ruin"] = copy.deepcopy(state.ruins[cell])
                 if cell in state.pillage:
@@ -428,7 +449,11 @@ def view_for(state, actor):
                        state.settings.plain_income, state.settings.mine_income,
                        objects, ruins, pillage, state.settings.unit_type,
                        old.known_cells if old is not None and old.world_revision == entry["world_revision"]
-                       else frozenset(entry["cells"]), known_mines)
+                       else frozenset(entry["cells"]), known_mines,
+                       MappingProxyType({cell: values["building"] for cell, values in objects.items()
+                                         if "building" in values}),
+                       state.capitals.get(actor), state.supplied_cells(actor),
+                       MappingProxyType(dict(state.board._cell_incomes.get(actor, {}))))
     runtime.views[actor] = view
     runtime.dirty[actor].clear()
     runtime.projection_builds += 1
@@ -445,7 +470,7 @@ def event_views(state, kind, actor, cell, payload, context=None):
     source = tuple(source) if isinstance(source, (tuple, list)) and len(source) == 2 else None
     target = tuple(cell) if cell is not None else None
     private = (kind.startswith("order_") or kind.startswith("rally_")
-               or kind in {"spy", "reward", "enemy_spotted"})
+               or kind in {"spy", "reward", "enemy_spotted", "attrition", "capital_relocated"})
     views = {}
     for viewer in state.factions:
         own = actor == viewer
@@ -536,7 +561,7 @@ def validate_intel(state):
         for cell, record in entry["cells"].items():
             if not state.board.in_bounds(cell) or not isinstance(record, dict) or set(record) != {"terrain", "owner", "tower", "objects"}:
                 raise ValueError("Некорректная клетка разведки.")
-            if type(record["terrain"]) is not int or record["terrain"] not in {0, 1, 2}:
+            if type(record["terrain"]) is not int or record["terrain"] not in TERRAIN_TYPES:
                 raise ValueError("Некорректная известная местность.")
             if record["owner"] is not NEUTRAL and (isinstance(record["owner"], bool)
                                                    or not isinstance(record["owner"], (str, int))
@@ -544,8 +569,11 @@ def validate_intel(state):
                 raise ValueError("Неизвестный владелец в памяти разведки.")
             if not isinstance(record["tower"], bool) or not isinstance(record["objects"], dict):
                 raise ValueError("Некорректная память объектов.")
-            if record["terrain"] == MOUNTAIN and (record["owner"] is not NEUTRAL or record["tower"]):
+            if record["terrain"] in {MOUNTAIN, WATER} and (record["owner"] is not NEUTRAL or record["tower"]):
                 raise ValueError("Невозможные владелец или башня на известной горе.")
+            if "building" in record["objects"] and (not isinstance(record["objects"]["building"], str)
+                                                      or record["objects"]["building"] not in BUILDING_TYPES):
+                raise ValueError("Некорректная память здания.")
             if "ruin" in record["objects"]:
                 known = record["objects"]["ruin"]
                 actual = state.ruins.get(tuple(cell))

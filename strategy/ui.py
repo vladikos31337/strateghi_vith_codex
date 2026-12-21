@@ -19,9 +19,9 @@ except ImportError:
     winsound = None
 from .settings import *
 from .model import BoardModel, GameState, Faction
-from .rules import Action, ActionResult, Rules
+from .rules import Action, ActionResult, Rules, capture_price
 from .camera import Camera
-from .rendering import MapRenderer, WorldRaster, faction_color
+from .rendering import MapRenderer, WorldRaster, faction_color, TERRAIN_NAMES
 from .ai import (iter_ai_plan, accept_plan, has_pending_plan, pending_commands,
                  advance_pending, clear_pending, execute_command)
 from .ai_turn import AITurn
@@ -71,7 +71,7 @@ class StrategyGame:
         self.selected_cells = set()
         self._attack_preview = self._rally_source = self._group_target = None
         self._spy_target_mode = False
-        self.map_layers = {"owners": True, "resources": True, "routes": True, "threats": False}
+        self.map_layers = {"owners": True, "resources": True, "routes": True, "threats": False, "supply": False}
         self.float_texts = []
         self._render_after = self._float_after = self._ai_after = self._pan_after = self._orders_after = None
         self._orders_busy = False
@@ -271,19 +271,24 @@ class StrategyGame:
         menu.add_cascade(label="Управление", menu=controls)
         camera_menu = tk.Menu(menu, tearoff=False)
         camera_menu.add_command(label="Исходная база", command=lambda: self.jump_bookmark("base"))
+        camera_menu.add_command(label="Ваша текущая столица", command=self.focus_capital)
+        self._capital_menu = camera_menu
         camera_menu.add_command(label="Выбранная армия", command=lambda: self.jump_bookmark("army"))
         camera_menu.add_command(label="Запомнить вид", command=self.save_bookmark)
         camera_menu.add_command(label="К сохранённому виду", command=lambda: self.jump_bookmark("user"))
         camera_menu.add_command(label="Предыдущий вид", command=lambda: self.jump_bookmark("previous"))
         menu.add_cascade(label="Камера", menu=camera_menu)
         layers = tk.Menu(menu, tearoff=False)
+        self._layers_menu = layers
         self._layer_vars = {}
         for key, title in (("owners", "Владельцы"), ("resources", "Шахты"),
-                           ("routes", "Маршруты"), ("threats", "Известные угрозы")):
+                           ("routes", "Маршруты"), ("threats", "Известные угрозы"), ("supply", "Моё снабжение")):
             variable = tk.BooleanVar(self.root, value=self.map_layers[key])
             self._layer_vars[key] = variable
             layers.add_checkbutton(label=title, variable=variable,
                                     command=lambda name=key: self.set_layer(name, self._layer_vars[name].get()))
+            if key == "supply":
+                self._supply_layer_index = layers.index("end")
         menu.add_cascade(label="Слои", menu=layers)
         display_menu = tk.Menu(menu, tearoff=False)
         self._speed_var = tk.StringVar(self.root, value=self.state.settings.display_speed)
@@ -333,6 +338,7 @@ class StrategyGame:
                                                           state=tk.HIDDEN)
                              for _ in range(8)]
         self._mini_view = self.minimap.create_rectangle(0, 0, 0, 0, outline="#f9e2af", width=2)
+        self._mini_capital = self.minimap.create_polygon(0, 0, 0, 0, fill="#ffe08a", outline="#11111b", state=tk.HIDDEN)
         self.minimap.bind("<Button-1>", self.on_minimap_click)
         self.view_lbl = tk.Label(side, **{**cfg, "font": ("Segoe UI", 10)})
         self.view_lbl.pack(pady=8)
@@ -345,9 +351,9 @@ class StrategyGame:
         self.copy_seed_btn = tk.Button(seed_row, text="Копия", command=self.copy_seed)
         self.copy_seed_btn.pack(side=tk.RIGHT)
         tk.Button(side, text="К вашей территории", command=self.focus_player).pack(fill=tk.X)
-        tk.Label(side, bg="#1e1e2e", fg="#a6adc8", justify=tk.LEFT,
-                 text="Цвета: территории сторон\nТёмные: горы\nСветлые: шахты\nРамка: видимая область\n\nWASD / стрелки: камера\nСКМ + движение: камера\nПробел + ЛКМ: камера\nКолесо: масштаб\n\nЛКМ: выбор / наём / атака\nCtrl + ЛКМ: группа\nПКМ: переброска / маршрут\nМеню: инспектор / приказы\nF11: полный экран\nEsc: выйти из него",
-                 font=("Segoe UI", 9)).pack(anchor="w", pady=6)
+        self.legend_lbl = tk.Label(side, bg="#1e1e2e", fg="#a6adc8", justify=tk.LEFT,
+                                    font=("Segoe UI", 9), wraplength=220)
+        self.legend_lbl.pack(anchor="w", pady=6)
 
         self.hint_lbl = tk.Label(self.root, text="", bg="#181825", fg="#94e2d5",
                                  font=("Segoe UI", 9), anchor="w", padx=12, pady=5)
@@ -718,7 +724,7 @@ class StrategyGame:
             if not MIN_ZOOM <= camera["zoom"] <= MAX_ZOOM:
                 raise ValueError("Неверный масштаб профиля камеры.")
             if (not isinstance(layers, dict) or any(
-                    key not in {"owners", "resources", "routes", "threats"} or not isinstance(value, bool)
+                    key not in {"owners", "resources", "routes", "threats", "supply"} or not isinstance(value, bool)
                     for key, value in layers.items())
                     or profile.get("attack_mode", "annex") not in {"annex", "pillage"}):
                 raise ValueError("Неверные параметры профиля камеры.")
@@ -741,7 +747,7 @@ class StrategyGame:
             camera.zoom = max(MIN_ZOOM, min(MAX_ZOOM, values["zoom"]))
             camera.clamp()
         self.camera = camera
-        self.map_layers = {"owners": True, "resources": True, "routes": True, "threats": False}
+        self.map_layers = {"owners": True, "resources": True, "routes": True, "threats": False, "supply": False}
         layers = profile.get("layers", {})
         if isinstance(layers, dict):
             self.map_layers.update({key: value for key, value in layers.items()
@@ -750,6 +756,7 @@ class StrategyGame:
             self._layer_vars[key].set(value)
         mode = profile.get("attack_mode", "annex")
         self._attack_mode_var.set(mode if mode in {"annex", "pillage"} else "annex")
+        self._sync_world_controls()
 
     def _set_private_menu_state(self, hidden):
         end = self._root_menu.index("end")
@@ -792,6 +799,7 @@ class StrategyGame:
         self._mini_starts = [self.minimap.create_rectangle(0, 0, 0, 0, outline="white", state=tk.HIDDEN)
                              for _ in range(8)]
         self._mini_view = self.minimap.create_rectangle(0, 0, 0, 0, outline="#f9e2af", width=2, state=tk.HIDDEN)
+        self._mini_capital = self.minimap.create_polygon(0, 0, 0, 0, fill="#ffe08a", outline="#11111b", state=tk.HIDDEN)
         self._mini_photo = None
         self._minimap_raster = WorldRaster()
         self._minimap_revision = None
@@ -924,6 +932,19 @@ class StrategyGame:
         self._speed_var.set(self.state.settings.display_speed)
         self._sound_var.set(self.state.settings.sound_enabled)
 
+    def _sync_world_controls(self):
+        yellow = self.state.settings.rules_version >= 2
+        enabled = yellow and self.state.settings.supply_enabled
+        self._layers_menu.entryconfigure(self._supply_layer_index, state=tk.NORMAL if enabled else tk.DISABLED)
+        self._capital_menu.entryconfigure(1, state=tk.NORMAL if enabled else tk.DISABLED)
+        if not enabled:
+            self.map_layers["supply"] = False
+            self._layer_vars["supply"].set(False)
+        world = (("Лес / болото: цвет местности\nРека синяя, переправа светлая\n" +
+                  ("★ Ваша текущая столица\nСнабжение: зелёный / красный\n" if enabled else "Снабжение отключено\n"))
+                 if yellow else "Горы тёмные, шахты светлые\nСохранённые классические правила\nСнабжение и новые здания отключены\n")
+        self.legend_lbl.config(text=world + "WASD / стрелки / СКМ: камера\nПробел + ЛКМ: камера\nКолесо: масштаб; ПКМ: маршрут\nF11: экран; Esc: назад / пауза")
+
     def _sound(self, kind):
         if self.state.settings.sound_enabled:
             play_sound(kind)
@@ -955,8 +976,12 @@ class StrategyGame:
         return True
 
     def set_layer(self, name, enabled):
+        if self.handoff_active:
+            return
         if name not in self.map_layers:
             raise ValueError("Неизвестный слой карты.")
+        if name == "supply" and (self.state.settings.rules_version < 2 or not self.state.settings.supply_enabled):
+            enabled = False
         self.map_layers[name] = bool(enabled)
         self._layer_vars[name].set(bool(enabled))
         self.request_render("view", "world", "orders")
@@ -1045,6 +1070,9 @@ class StrategyGame:
                    f"в секторе останется {combat.target_remaining}.\n"
                    f"Потери: ваши {combat.attacker_losses}, противника {combat.defender_losses}.") if combat is not None else (
                    "Нет сведений о текущем гарнизоне противника.\nИсход боя и потери неизвестны.")
+        if combat is not None and getattr(combat, "effective_defense", None) is not None:
+            message += (f"\nЭффективная защита: {combat.defense_power} (+{combat.defense_percent:g}%). "
+                        + "; ".join(combat.defense_notes))
         mode = "Грабёж" if options.get("pillage") else "Аннексия"
         effect = ""
         if options.get("pillage"):
@@ -1515,6 +1543,7 @@ class StrategyGame:
         self.panels.reset_context()
         self.stats_panel.close()
         self._attack_mode_var.set(mode if mode in {"annex", "pillage"} else "annex")
+        self._sync_world_controls()
         self.seed_var.set(self.format_seed(self.state.settings.seed))
         self._invalidate_projection()
         self.game_over = self.ai_busy = False
@@ -1577,6 +1606,7 @@ class StrategyGame:
         self._planning_serial += 1
         self._collapsed_events = 0
         self._sync_display_options()
+        self._sync_world_controls()
         self.game_over = self.ai_busy = False
         self.selected = self.hover_cell = None
         self.selected_cells.clear()
@@ -1626,6 +1656,7 @@ class StrategyGame:
         if "world" in flags and not self.state.settings.fog_enabled:
             refresh_intel(self.state)
         view = self._view()
+        self.renderer.show_capital = self.state.settings.rules_version >= 2 and self.state.settings.supply_enabled
         if "view" in flags or "world" in flags:
             self.renderer.layers = dict(self.map_layers)
             self.renderer.viewer_id = getattr(self, "viewer_id", self.actor)
@@ -1667,10 +1698,11 @@ class StrategyGame:
 
     def _update_minimap_background(self):
         view = self._view()
-        revision = (getattr(view, "epoch", id(view)), self.viewer_id, view.world_revision)
+        supply = self.map_layers.get("supply", False)
+        revision = (getattr(view, "epoch", id(view)), self.viewer_id, view.world_revision, supply)
         if revision == self._minimap_revision:
             return
-        self._minimap_raster.sync(view)
+        self._minimap_raster.sync(view, supply=supply, viewer=self.viewer_id)
         data = self._minimap_raster.ppm(self.mini_size, self.mini_size, 0, 0,
                                         self.mini_size / self.board.size)
         self._mini_photo = tk.PhotoImage(master=self.minimap, data=data, format="PPM")
@@ -1696,6 +1728,15 @@ class StrategyGame:
         factor, pad = self.mini_size / n, self.mini_pad
         self.minimap.coords(self._mini_view, pad + x1 * factor, pad + y1 * factor,
                             pad + x2 * factor, pad + y2 * factor)
+        capital = getattr(self._view(), "capital", None) if self.state.settings.rules_version >= 2 and self.state.settings.supply_enabled else None
+        if capital is None:
+            self.minimap.itemconfigure(self._mini_capital, state=tk.HIDDEN)
+        else:
+            row, col = capital
+            x, y = pad + (col + .5) * factor, pad + (row + .5) * factor
+            self.minimap.coords(self._mini_capital, x, y - 4, x + 4, y, x, y + 4, x - 4, y)
+            self.minimap.itemconfigure(self._mini_capital, state=tk.NORMAL)
+            self.minimap.tag_raise(self._mini_capital)
 
     def on_minimap_click(self, event):
         if self.handoff_active:
@@ -1719,6 +1760,17 @@ class StrategyGame:
             if selected is None or view.owner[selected[0]][selected[1]] != self.viewer_id:
                 selected = min(view.territories[self.viewer_id])
             self.focus_cell(selected)
+            self.canvas.focus_set()
+
+    def focus_capital(self):
+        if self.handoff_active or self.paused:
+            return
+        if self.state.settings.rules_version < 2 or not self.state.settings.supply_enabled:
+            self.status_lbl.config(text="В этой партии снабжение и столица не используются.")
+            return
+        capital = getattr(self._view(), "capital", None)
+        if capital is not None:
+            self.focus_cell(capital)
             self.canvas.focus_set()
 
     def _on_canvas_resize(self, event):
@@ -1925,17 +1977,26 @@ class StrategyGame:
         if info.status == UNKNOWN:
             text = "Неизвестная область. Разведка доступна через меню или инспектор."
         elif info.status != VISIBLE:
-            terrain = "гора" if info.terrain == MOUNTAIN else "шахта" if info.terrain == MINE else "земля"
+            terrain = TERRAIN_NAMES.get(info.terrain, "местность").lower()
             text = f"Последние данные: {terrain}; текущий гарнизон и доход неизвестны."
         elif info.terrain == MOUNTAIN:
             text = "Гора: непроходима"
+        elif info.terrain == WATER:
+            text = "Река: непроходима. Используйте видимую переправу."
         elif info.owner == self.viewer_id:
             text = f"Ваша пехота: {info.power}. ЛКМ = выбор / наём, ПКМ = переброска"
         elif info.owner is NEUTRAL:
-            text = f"Нейтральная клетка: захват стоит {self.state.settings.capture_cost} монеты"
+            text = f"Нейтральная клетка: захват стоит {capture_price(self.state.settings, info.terrain)} монеты"
         else:
             text = f"Пехота противника: {info.power}. ЛКМ = прогноз и подтверждение атаки"
         objects = getattr(info, "objects", {})
+        if info.status == VISIBLE and info.terrain in {FOREST, SWAMP, BRIDGE}:
+            text = TERRAIN_NAMES[info.terrain] + " | " + text
+        if info.owner == self.viewer_id and self.state.settings.supply_enabled:
+            if getattr(info, "supplied", None) is False:
+                text += " | Изоляция: доход 0"
+            elif getattr(info, "capital", None):
+                text += " | Ваша текущая столица"
         if objects.get("ruin"):
             text += " | Руины: " + ("исследованы" if objects["ruin"]["used"] else "награда доступна")
         if objects.get("pillage"):
@@ -2062,6 +2123,9 @@ class StrategyGame:
             return self.spy_at(cell)
         if info.status == UNKNOWN:
             self.status_lbl.config(text="Область неизвестна. Выберите «Разведать область» в меню или инспекторе.")
+            return
+        if not view.is_passable(cell):
+            self.status_lbl.config(text=f"{TERRAIN_NAMES.get(info.terrain, 'Местность')}: непроходимо.")
             return
         if self._rally_source is not None:
             if not view.is_visible(cell) or who != self.actor:

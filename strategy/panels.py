@@ -10,6 +10,7 @@ from .rules import Action
 from .intel import view_for
 from .statistics import history_for, current_stats, ended_results
 from .records import RecordManager, RecordError
+from .rendering import BUILDING_NAMES
 
 
 def _position(cell):
@@ -100,7 +101,16 @@ class PanelController:
         self.notebook.bind("<<NotebookTabChanged>>", lambda _e: self._render_current())
 
     def _build_inspector(self):
-        frame = self.tabs["inspector"]
+        outer = self.tabs["inspector"]
+        canvas = self.inspector_canvas = tk.Canvas(outer, highlightthickness=0, borderwidth=0)
+        scrollbar = ttk.Scrollbar(outer, orient=tk.VERTICAL, command=canvas.yview)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        canvas.configure(yscrollcommand=scrollbar.set)
+        frame = ttk.Frame(canvas, padding=(0, 0, 8, 8))
+        item = canvas.create_window(0, 0, anchor=tk.NW, window=frame)
+        frame.bind("<Configure>", lambda _e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(item, width=e.width))
         ttk.Label(frame, textvariable=self.inspector_text, justify=tk.LEFT,
                   font=("Segoe UI", 10), wraplength=700).pack(anchor="w")
         source = ttk.Frame(frame)
@@ -125,16 +135,20 @@ class PanelController:
         actions = ttk.Frame(frame)
         actions.pack(fill=tk.X, pady=4)
         actions.columnconfigure(1, weight=1)
-        self.buttons, self.reasons = {}, {}
+        self.buttons, self.reasons, self.reason_labels = {}, {}, {}
         for index, (kind, title) in enumerate((
                 ("capture", "Захватить"), ("recruit", "Нанять пехоту +1"),
                 ("move", "Перебросить / маршрут"), ("attack", "Атаковать…"),
-                ("build_tower", "Построить башню"), ("spy", "Разведать область"))):
+                ("build_tower", "Построить башню"), ("spy", "Разведать область"),
+                ("build_fort", "Построить форт"), ("build_barracks", "Построить казарму"),
+                ("build_market", "Построить рынок"))):
             button = ttk.Button(actions, text=title, command=lambda key=kind: self._act(key))
             button.grid(row=index, column=0, sticky="ew", padx=(0, 10), pady=2)
             reason = tk.StringVar(self.app.root)
-            ttk.Label(actions, textvariable=reason, wraplength=490).grid(row=index, column=1, sticky="w")
+            label = ttk.Label(actions, textvariable=reason, wraplength=440)
+            label.grid(row=index, column=1, sticky="w")
             self.buttons[kind], self.reasons[kind] = button, reason
+            self.reason_labels[kind] = label
         forecast = ttk.LabelFrame(frame, text="Прогноз до подтверждения", padding=8)
         forecast.pack(fill=tk.X, pady=6)
         ttk.Label(forecast, textvariable=self.forecast_text, justify=tk.LEFT, wraplength=700).pack(anchor="w")
@@ -144,6 +158,19 @@ class PanelController:
         self.rally_button.pack(side=tk.LEFT, padx=(0, 8))
         self.cancel_rally_button = ttk.Button(rally, text="Убрать точку сбора", command=self._cancel_rally)
         self.cancel_rally_button.pack(side=tk.LEFT)
+        tag = self._inspector_scroll_tag = f"InspectorScroll{self.window}"
+        def scroll(event):
+            delta, number = getattr(event, "delta", 0), getattr(event, "num", None)
+            direction = (-1 if delta > 0 else 1) if delta else (-1 if number == 4 else 1)
+            canvas.yview_scroll(direction * 3, "units")
+            return "break"
+        for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            self.window.bind_class(tag, sequence, scroll)
+        def bind_scroll(widget):
+            widget.bindtags((tag, *widget.bindtags()))
+            for child in widget.winfo_children():
+                bind_scroll(child)
+        bind_scroll(canvas)
 
     def _build_owned(self):
         frame = self.tabs["owned"]
@@ -233,6 +260,7 @@ class PanelController:
 
     def _can_act(self):
         return (not getattr(self.app, "handoff_active", False)
+                and not getattr(self.app, "paused", False) and not getattr(self.app, "saving_active", False)
                 and self.viewer == self.app.actor and not getattr(self.app, "ai_busy", False)
                 and self.app.state.current_faction.controller == "human"
                 and not getattr(self.app, "game_over", False))
@@ -241,6 +269,10 @@ class PanelController:
         if getattr(self.app, "handoff_active", False):
             self.reset_context()
             return
+        yellow = self.app.state.settings.rules_version >= 2
+        for kind in ("build_fort", "build_barracks", "build_market"):
+            for widget in (self.buttons[kind], self.reason_labels[kind]):
+                widget.grid() if yellow else widget.grid_remove()
         self.amount_entry.configure(state=tk.NORMAL if self.amount_mode.get() == "part" else tk.DISABLED)
         if self.cell is None:
             self.inspector_text.set("Выберите клетку карты или строку в списке владений.")
@@ -263,14 +295,40 @@ class PanelController:
         income = report.income if report.income is not None else "нет сведений"
         tower = "нет сведений" if report.tower is None else "есть" if report.tower else "нет"
         cfg = self.app.state.settings
+        building = ("нет сведений" if report.tower is None else BUILDING_NAMES.get(report.building, "нет"))
+        known_now = view_for(self.app.state, self.viewer).is_visible(self.cell)
+        structure_title = "Здание" if known_now else "Здание (последние данные)"
         self.inspector_text.set(
             f"Клетка {_position(report.cell)}\nВладелец: {report.owner_name} | {report.terrain}\n"
             f"Пехота: {power} | Доход: {income}"
             + (f" (после захвата: {report.potential_income})"
                if report.owner_id is None and report.potential_income is not None else "")
-            + f" | Башня: {tower}\n"
+            + (f" | {structure_title}: {building}\n" if yellow else f" | Башня: {tower}\n")
             + f"Обзор своих клеток: {cfg.base_vision_radius}; башни: {cfg.tower_radius}. "
             + f"Разведка: {cfg.spy_radius * 2 + 1}×{cfg.spy_radius * 2 + 1} до начала вашего следующего хода.")
+        if yellow:
+            if report.owned_by_viewer and cfg.supply_enabled:
+                supplied = "есть путь от столицы" if report.supplied else "нет пути от столицы, доход 0"
+                self.inspector_text.set(self.inspector_text.get() + f"\nСнабжение: {supplied}." +
+                                        (" ★ Ваша текущая столица." if report.capital else ""))
+            if report.income_reason:
+                self.inspector_text.set(self.inspector_text.get() + "\n" + report.income_reason)
+            if report.defense_percent:
+                self.inspector_text.set(self.inspector_text.get() +
+                                        f"\nЗащита: +{report.defense_percent:g}% (" + "; ".join(report.defense_notes) + ").")
+            if report.building == "market":
+                self.inspector_text.set(self.inspector_text.get() +
+                                        "\nСнабжаемый рынок удваивает базовый доход своей и четырёх соседних своих "
+                                        "снабжаемых клеток без грабежа. Перекрытия не складываются; монеты — при следующем доходе.")
+            market = report.actions.get("build_market")
+            income_preview = getattr(market, "income_preview", None)
+            if income_preview is not None:
+                self.inspector_text.set(self.inspector_text.get() +
+                                        f"\nРынок: следующий доход {income_preview['before']} → {income_preview['after']} "
+                                        f"(+{income_preview['delta']}). Сразу монеты не начисляются.")
+        else:
+            self.inspector_text.set(self.inspector_text.get() +
+                                    "\nСохранённые классические правила: снабжение и новые здания отключены.")
         if getattr(report, "ruin", None):
             self.inspector_text.set(self.inspector_text.get() + "\nРуины: " +
                                     ("исследованы, награда получена." if report.ruin["used"] else "награда ещё доступна.") +
@@ -298,9 +356,15 @@ class PanelController:
                 if availability.path:
                     reason += f" Шагов маршрута: {len(availability.path) - 1}."
             self.reasons[kind].set(reason)
-        self.buttons["recruit"].configure(text=f"Пехота +1 ({self.app.state.settings.recruit_cost})")
-        self.buttons["capture"].configure(text=f"Захватить ({self.app.state.settings.capture_cost})")
-        self.buttons["build_tower"].configure(text=f"Построить башню ({self.app.state.settings.tower_cost})")
+        for kind, title, field in (("recruit", "Пехота +1", "recruit_cost"),
+                                    ("capture", "Захватить", "capture_cost"),
+                                    ("build_tower", "Построить башню", "tower_cost"),
+                                    ("build_fort", "Построить форт", "fort_cost"),
+                                    ("build_barracks", "Построить казарму", "barracks_cost"),
+                                    ("build_market", "Построить рынок", "market_cost")):
+            availability = report.actions.get(kind)
+            price = availability.cost if availability is not None and availability.cost else getattr(cfg, field)
+            self.buttons[kind].configure(text=f"{title} ({price})")
         self.buttons["spy"].configure(text=f"Разведать {cfg.spy_radius * 2 + 1}×{cfg.spy_radius * 2 + 1} ({cfg.spy_cost})")
         owned = report.owned_by_viewer and can_act
         self.source_button.state(["!disabled"] if owned else ["disabled"])
@@ -325,6 +389,10 @@ class PanelController:
                 f"{'Территория будет захвачена' if combat.captured else 'Защитник удержит клетку'}.\n"
                 f"Останется в источнике: {combat.source_remaining}; на цели: {combat.target_remaining}.\n"
                 f"Потери атакующего: {combat.attacker_losses}; защитника: {combat.defender_losses}.")
+            if getattr(combat, "effective_defense", None) is not None:
+                self.forecast_text.set(self.forecast_text.get() +
+                                       f"\nЭффективная защита: {combat.defense_power} (+{combat.defense_percent:g}%). "
+                                       + "; ".join(combat.defense_notes))
             if getattr(preview, "reward_note", ""):
                 self.forecast_text.set(self.forecast_text.get() + "\n" + preview.reward_note)
             final = getattr(preview, "final_target_power", None)
@@ -343,11 +411,18 @@ class PanelController:
             self.economy_text.set("")
             return
         report = self.cache.economy(self.app.state, self.viewer)
-        names = {"capture": "Захват", "recruit": "Наём", "build_tower": "Башни", "spy": "Разведка"}
+        names = {"capture": "Захват", "recruit": "Наём", "build_tower": "Башни", "spy": "Разведка",
+                 "build_fort": "Форты", "build_barracks": "Казармы", "build_market": "Рынки"}
         costs = "\n".join(f"  {names.get(kind, kind)}: {value}" for kind, value in sorted(report.expenses.items())) or "  Пока нет."
+        yellow = self.app.state.settings.rules_version >= 2
+        detail = (f"Леса: +{report.forest_income}; болота: +{report.swamp_income}\n"
+                  f"Потери из-за изоляции: −{report.supply_lost}; из-за грабежа: −{report.pillage_lost}\n"
+                  f"Бонус рынков: +{report.market_bonus} (перекрытия учтены один раз)\n"
+                  if yellow else "Сохранённые классические правила: без снабжения и новых зданий.\n")
         self.economy_text.set(
             f"Ваши монеты: {report.gold}\n\nСледующий доход: +{report.next_income}\n"
             f"Земля: +{report.land_income}; шахты ({report.mines}): +{report.mine_income}\n"
+            + detail +
             f"Временно недоступный доход: {report.lost_income}\n"
             f"После следующего начисления без новых расходов: {report.projected_gold}\n\n"
             f"Расходы по журналу: {report.spent_total}\n{costs}\n\n"
@@ -471,6 +546,9 @@ class PanelController:
 
     def close(self):
         if self.window is not None and self.window.winfo_exists():
+            if hasattr(self, "_inspector_scroll_tag"):
+                for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+                    self.window.unbind_class(self._inspector_scroll_tag, sequence)
             self.window.destroy()
         self.window = None
 

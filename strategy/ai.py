@@ -10,7 +10,7 @@ from .events import freeze
 from .model import BoardModel, Faction, GameState
 from .orders import OrdersEngine
 from .rules import Action, Rules
-from .settings import AI, MINE, MOUNTAIN, NEUTRAL
+from .settings import AI, MINE, MOUNTAIN, NEUTRAL, terrain_is_passable
 
 
 def _thaw(value):
@@ -64,6 +64,9 @@ class AISnapshot:
     pillage: object = None
     known_cells: frozenset = frozenset()
     known_mines: frozenset = frozenset()
+    buildings: object = None
+    capital: tuple | None = None
+    supplied: frozenset = frozenset()
 
     @classmethod
     def from_state(cls, state, actor=None):
@@ -80,10 +83,15 @@ class AISnapshot:
                    faction.difficulty, faction.personality,
                    freeze(state.ai_memory.get(actor, {})), state.rng_ai.getstate(),
                    not state.settings.fog_enabled, view.visibility, view.ruins, view.pillage,
-                   view.known_cells, view.known_mines)
+                   view.known_cells, view.known_mines, view.buildings, view.capital, view.supplied)
 
     size = property(lambda self: len(self.owner))
     unit_type = property(lambda self: self.settings.unit_type)
+
+    def is_passable(self, cell):
+        return (isinstance(cell, (tuple, list)) and len(cell) == 2
+                and all(type(value) is int and 0 <= value < self.size for value in cell)
+                and terrain_is_passable(self.terrain[cell[0]][cell[1]]))
 
 
 class _PlanningState(GameState):
@@ -121,6 +129,9 @@ def _simulation(snapshot):
     state.orders = [_thaw(order) for order in snapshot.orders]
     state.ruins = _thaw(snapshot.ruins or {})
     state.pillage = _thaw(snapshot.pillage or {})
+    state.buildings = {tuple(cell): kind for cell, kind in (snapshot.buildings or {}).items()
+                       if board.is_passable(cell) and board.owner[cell[0]][cell[1]] is not NEUTRAL}
+    state.capitals = {who: snapshot.capital if who == snapshot.actor else None for who in snapshot.faction_ids}
     state.bind_economy()
     state.rallies = {who: {tuple(source): tuple(target) for source, target in points.items()}
                      for who, points in snapshot.rallies.items()}
@@ -427,7 +438,7 @@ def _strategic_goals(snapshot, state, owned, budget):
             return
         target = tuple(target)
         r, c = target
-        if (snapshot.terrain[r][c] in {-1, MOUNTAIN}
+        if (not snapshot.is_passable((r, c))
                 or snapshot.owner[r][c] == snapshot.actor):
             return
         if kind == "mine" and snapshot.terrain[r][c] != MINE:
@@ -717,7 +728,7 @@ def iter_ai_plan(position, ai_gold=None, *, actor=None, rules=None, rng=None,
         fundable = any(board.base_cell_income(*cell) > 0 for cell in board.territories[actor])
         neutral = next((cell for cell in sorted(targets)
                         if board.owner[cell[0]][cell[1]] is NEUTRAL
-                        and board.terrain[cell[0]][cell[1]] != MOUNTAIN
+                        and board.is_passable(cell)
                         and board.has_adjacent_owner(*cell, actor)), None)
         if fundable and neutral is not None and gold < snapshot.settings.capture_cost:
             bank_goal = {"kind": "expand", "target": neutral, "cost": snapshot.settings.capture_cost,

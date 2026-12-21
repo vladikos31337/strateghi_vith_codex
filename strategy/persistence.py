@@ -20,6 +20,7 @@ from .model import BoardModel, Faction, GameState, SAFE_PHASES, STATE_EXTENSION_
 from .settings import (
     GENERATOR_VERSION, MAX_ZOOM, MIN_ZOOM, MINE, MOUNTAIN, NEUTRAL,
     RULES_VERSION, SAVE_VERSION, SUPPORTED_GENERATOR_VERSIONS, GameSettings,
+    SUPPORTED_RULES_VERSIONS, SUPPORTED_SAVE_VERSIONS, WATER,
 )
 
 FORMAT = "tk-strategy-save"
@@ -277,14 +278,16 @@ def _decode_document(document):
     _mapping(document, "save")
     if document.get("format") != FORMAT:
         _fail("Это не сохранение данной игры.")
-    if _integer(document.get("save_version"), "save_version", 1) != SAVE_VERSION:
+    if _integer(document.get("save_version"), "save_version", 1) not in SUPPORTED_SAVE_VERSIONS:
         _fail("Неподдерживаемая версия сохранения.")
     config = _mapping(document.get("settings"), "settings")
     try:
         settings = GameSettings(**config)
     except (TypeError, ValueError) as error:
         raise SaveError(f"Некорректные настройки: {error}") from error
-    if settings.rules_version != RULES_VERSION or settings.generator_version not in SUPPORTED_GENERATOR_VERSIONS or settings.save_version != SAVE_VERSION:
+    if (settings.rules_version not in SUPPORTED_RULES_VERSIONS
+            or settings.generator_version not in SUPPORTED_GENERATOR_VERSIONS
+            or settings.save_version not in SUPPORTED_SAVE_VERSIONS):
         _fail("Несовместимая версия правил или генератора.")
     board_data = _mapping(document.get("board"), "board")
     if _integer(board_data.get("size"), "size", 4, 512) != settings.map_size:
@@ -303,14 +306,14 @@ def _decode_document(document):
             _fail(f"Некорректная размерность {field}.")
     for r in range(n):
         for c in range(n):
-            terrain = _integer(board_data["terrain"][r][c], "terrain", 0, 2)
+            terrain = _integer(board_data["terrain"][r][c], "terrain", 0, 6 if settings.rules_version >= 2 else 2)
             power = _integer(board_data["power"][r][c], "power")
             owner = board_data["owner"][r][c]
             if owner is not NEUTRAL and _id(owner) not in ids:
                 _fail("Неизвестный владелец территории.")
             if (owner is NEUTRAL and power != 0) or (owner is not NEUTRAL and power < settings.min_garrison):
                 _fail("Некорректный гарнизон территории.")
-            if terrain == MOUNTAIN and (owner is not NEUTRAL or power != 0):
+            if terrain in {MOUNTAIN, WATER} and (owner is not NEUTRAL or power != 0):
                 _fail("Гора не может иметь владельца или гарнизон.")
             board.owner[r][c], board.power[r][c], board.terrain[r][c] = owner, power, terrain
     starts = board_data.get("starts")
@@ -323,11 +326,12 @@ def _decode_document(document):
         if who not in ids or who in board.starts:
             _fail("Некорректная сторона старта.")
         cell = _cell(entry.get("cell"), n)
-        if board.terrain[cell[0]][cell[1]] == MOUNTAIN:
+        if not board.is_passable(cell):
             _fail("Стартовая позиция в горе.")
         board.starts[who] = cell
     if len(set(board.starts.values())) != len(ids):
         _fail("Стартовые позиции пересекаются.")
+    board.start_cells = board._allocate_districts(board.starts)
     towers = board_data.get("towers", [])
     if not isinstance(towers, list) or len(towers) > n * n:
         _fail("Некорректные башни.")
@@ -335,7 +339,7 @@ def _decode_document(document):
     if len(board.towers) != len(towers):
         _fail("Повторяющиеся башни.")
     for r, c in board.towers:
-        if board.owner[r][c] is NEUTRAL or board.terrain[r][c] == MOUNTAIN:
+        if board.owner[r][c] is NEUTRAL or not board.is_passable((r, c)):
             _fail("Башня находится на недопустимой клетке.")
     board.world_revision = _integer(board_data.get("world_revision", 0), "world_revision")
     board.repaired_mountains = _integer(board_data.get("repaired_mountains", 0), "repaired_mountains", 0, n * n)
@@ -668,6 +672,12 @@ def snapshot_for_save(state):
         intel[actor] = copied
     detached.intel = intel
     board._pillage, board._ruins = detached.pillage, detached.ruins
+    board._buildings, board._capitals = detached.buildings, detached.capitals
+    board._supplied, board._cell_incomes, board._income_articles = {}, {}, {}
+    board._supply_dirty, board._economy_dirty = set(board.faction_ids), set(board.faction_ids)
+    board._supply_rebuilds, board._economy_bound = 0, True
+    board._economy_versions, board._economy_knowledge, board._previous_cell_incomes = {}, {}, {}
+    detached.bind_economy()
     return detached
 
 

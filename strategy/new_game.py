@@ -10,6 +10,13 @@ from .configuration import (default_new_config, config_from_form, apply_all_bots
 from .persistence import LoadedGame
 from .settings import FACTION_COLORS
 
+DIFFICULTY_NAMES = {"novice": "Новичок", "tactician": "Тактик"}
+PERSONALITY_NAMES = {"aggressor": "Агрессор", "economist": "Экономист", "defender": "Защитник"}
+
+
+def _enum(value, labels):
+    return next((key for key, label in labels.items() if label == value), value)
+
 
 class NewGameDialog:
     def __init__(self, application):
@@ -43,7 +50,7 @@ class NewGameDialog:
         self.vars = {}
         self.players = self._tab("Игроки", scroll=True)
         self.map_tab = self._tab("Карта", scroll=True)
-        self.rules = self._tab("Правила")
+        self.rules = self._tab("Правила", scroll=True)
         self._players()
         self._map()
         self._rules()
@@ -112,12 +119,12 @@ class NewGameDialog:
         apply_row = ttk.Frame(self.players)
         apply_row.grid(row=4, column=0, columnspan=4, sticky="ew", pady=(16, 8))
         ttk.Label(apply_row, text="Для всех ботов:").pack(side=tk.LEFT)
-        self.all_difficulty = tk.StringVar(self.window, "tactician")
-        self.all_personality = tk.StringVar(self.window, "aggressor")
-        ttk.Combobox(apply_row, textvariable=self.all_difficulty, values=("novice", "tactician"),
+        self.all_difficulty = tk.StringVar(self.window, "Тактик")
+        self.all_personality = tk.StringVar(self.window, "Агрессор")
+        ttk.Combobox(apply_row, textvariable=self.all_difficulty, values=tuple(DIFFICULTY_NAMES.values()),
                       state="readonly", width=12).pack(side=tk.LEFT, padx=6)
         ttk.Combobox(apply_row, textvariable=self.all_personality,
-                      values=("aggressor", "economist", "defender"), state="readonly", width=13).pack(side=tk.LEFT)
+                      values=tuple(PERSONALITY_NAMES.values()), state="readonly", width=13).pack(side=tk.LEFT)
         ttk.Button(apply_row, text="Применить всем", command=self.apply_all).pack(side=tk.LEFT, padx=10)
         for column, title in enumerate(("Сторона", "Имя бота", "Сложность", "Характер")):
             ttk.Label(self.players, text=title).grid(row=5, column=column, sticky="w", pady=6)
@@ -126,8 +133,8 @@ class NewGameDialog:
         for index in range(7):
             bot = cfg.bots[index] if index < len(cfg.bots) else None
             variables = (tk.StringVar(self.window, bot.name if bot else f"ИИ {index + 1}"),
-                         tk.StringVar(self.window, bot.difficulty if bot else "tactician"),
-                         tk.StringVar(self.window, bot.personality if bot else "aggressor"))
+                         tk.StringVar(self.window, DIFFICULTY_NAMES[bot.difficulty] if bot else "Тактик"),
+                         tk.StringVar(self.window, PERSONALITY_NAMES[bot.personality] if bot else "Агрессор"))
             for variable in variables:
                 variable.trace_add("write", lambda *_: self._refresh())
             self.bot_slots.append(variables)
@@ -136,16 +143,16 @@ class NewGameDialog:
             label.grid(row=6 + index, column=0, sticky="w", pady=4)
             entry = ttk.Entry(self.players, textvariable=variables[0])
             entry.grid(row=6 + index, column=1, sticky="ew", padx=4)
-            difficulty = ttk.Combobox(self.players, textvariable=variables[1], values=("novice", "tactician"),
+            difficulty = ttk.Combobox(self.players, textvariable=variables[1], values=tuple(DIFFICULTY_NAMES.values()),
                                        state="readonly", width=12)
             difficulty.grid(row=6 + index, column=2, sticky="ew", padx=4)
-            personality = ttk.Combobox(self.players, textvariable=variables[2], values=("aggressor", "economist", "defender"),
+            personality = ttk.Combobox(self.players, textvariable=variables[2], values=tuple(PERSONALITY_NAMES.values()),
                                         state="readonly", width=13)
             personality.grid(row=6 + index, column=3, sticky="ew", padx=4)
             self._bot_widgets.append((label, entry, difficulty, personality))
         self.players.columnconfigure(1, weight=1)
-        ttk.Label(self.players, text="novice — новичок; tactician — тактик.\n"
-                  "aggressor — агрессор; economist — экономист; defender — защитник.").grid(
+        ttk.Label(self.players, text="Сложность и характер выбираются отдельно для каждого бота.\n"
+                  "У всех сторон одни правила и цены.").grid(
                       row=13, column=0, columnspan=4, sticky="w", pady=12)
 
     def _map(self):
@@ -180,22 +187,34 @@ class NewGameDialog:
                       row=5, column=0, columnspan=2, sticky="w", pady=8)
         for index, (name, title) in enumerate((("mountain_density", "Плотность гор"),
                                                ("mine_density", "Плотность шахт"),
-                                               ("ruin_density", "Плотность руин"))):
+                                               ("ruin_density", "Плотность руин"),
+                                               ("forest_density", "Плотность лесов"),
+                                               ("swamp_density", "Плотность болот"),
+                                               ("river_density", "Плотность рек"))):
             ttk.Label(self.map_tab, text=title).grid(row=6 + index, column=0, sticky="w", pady=6)
             ttk.Entry(self.map_tab, textvariable=self._variable(name, str(getattr(cfg, name))), width=12).grid(
                 row=6 + index, column=1, sticky="w")
         ttk.Label(self.map_tab, text="Плотности задаются долей площади: 0.01 = 1%.").grid(
-            row=9, column=0, columnspan=2, sticky="w", pady=8)
+            row=12, column=0, columnspan=2, sticky="w", pady=8)
         self.map_tab.columnconfigure(1, weight=1)
 
     def _rules(self):
         ttk.Checkbutton(self.rules, text="Туман войны", variable=self._variable(
             "fog_enabled", self.config.fog_enabled, tk.BooleanVar)).pack(anchor="w", pady=12)
-        ttk.Label(self.rules, text="Сейчас действуют общие правила GREEN: захват, пехота, наём,\n"
-                  "минимум один воин в гарнизоне, руины, грабёж и сторожевые башни.\n"
-                  "Приказы не ограничены общим числом действий на ход.\n\n"
-                  "Будущие настройки не меняют текущую партию и не переписывают старое сохранение.",
+        ttk.Label(self.rules, text="Снабжение включено: собственный проходимый путь от текущей столицы.\n"
+                  "Изолированные территории не дают дохода. Потеря столицы переносит её автоматически.\n\n"
+                  "Лес: защита +25%, доход 0. Болото: захват дороже, доход 1.\n"
+                  "Река непроходима; мосты и броды пропускают войска и снабжение.\n"
+                  "В клетке один слот здания: форт, казарма, рынок или сторожевая башня.\n"
+                  "Лес и форт складывают защиту; казарма снижает цену найма; рынок повышает будущий доход.\n\n"
+                  "Приказы не ограничены общим числом действий; в гарнизоне остаётся минимум один воин.",
                   wraplength=740, justify=tk.LEFT).pack(anchor="w", pady=12)
+        ttk.Checkbutton(self.rules, text="Потери от изоляции: один воин сверх гарнизона в начале своего хода",
+                        variable=self._variable("isolation_attrition", self.config.isolation_attrition,
+                                                tk.BooleanVar)).pack(anchor="w", pady=8)
+        ttk.Label(self.rules, text="Настройки применяются к новой партии. Загруженные старые правила сохраняются\n"
+                  "до конца той партии; новая игра использует текущие правила.", wraplength=740,
+                  justify=tk.LEFT).pack(anchor="w", pady=8)
 
     def _mode_changed(self):
         self.vars["human_count"].set("2" if self.vars["mode"].get() == "hotseat" else "1")
@@ -213,7 +232,8 @@ class NewGameDialog:
         count_h = self._active_count(values["human_count"], 2)
         count_b = self._active_count(values["bot_count"], 7)
         values["human_names"] = tuple(variable.get() for variable in self.human_names[:count_h])
-        values["bots"] = tuple({"name": name.get(), "difficulty": difficulty.get(), "personality": personality.get()}
+        values["bots"] = tuple({"name": name.get(), "difficulty": _enum(difficulty.get(), DIFFICULTY_NAMES),
+                                "personality": _enum(personality.get(), PERSONALITY_NAMES)}
                                for name, difficulty, personality in self.bot_slots[:count_b])
         values.update(display_speed=self.application.future_display["speed"],
                       sound_enabled=self.application.future_display["sound"])
@@ -239,19 +259,21 @@ class NewGameDialog:
             return
         colors = ", ".join(f"{index + 1}: {name[:24]}" for index, name in enumerate(
             (*cfg.human_names, *(bot.name for bot in cfg.bots))))
+        start = {"single": "Одна клетка", "district": "Район"}[cfg.start_mode]
+        placement = {"close": "Близко", "normal": "Обычно", "far": "Далеко"}[cfg.placement_mode]
         self.summary.set(f"Людей {len(cfg.human_names)}, ботов {len(cfg.bots)} · Мир {cfg.map_size}×{cfg.map_size} · "
-                         f"{cfg.start_mode} / {cfg.placement_mode}\n{colors}")
+                         f"{start} / {placement}\n{colors}")
 
     def apply_all(self):
         try:
-            cfg = apply_all_bots(self.collect(), difficulty=self.all_difficulty.get(),
-                                 personality=self.all_personality.get())
+            cfg = apply_all_bots(self.collect(), difficulty=_enum(self.all_difficulty.get(), DIFFICULTY_NAMES),
+                                 personality=_enum(self.all_personality.get(), PERSONALITY_NAMES))
         except (ValueError, tk.TclError) as error:
             self.error.set(str(error))
             return
         for variables, bot in zip(self.bot_slots, cfg.bots):
-            variables[1].set(bot.difficulty)
-            variables[2].set(bot.personality)
+            variables[1].set(DIFFICULTY_NAMES[bot.difficulty])
+            variables[2].set(PERSONALITY_NAMES[bot.personality])
         self.error.set("")
 
     def copy_seed(self):

@@ -95,6 +95,9 @@ class YellowMenuTests(unittest.TestCase):
             self.assertEqual((len(cfg.human_names), len(cfg.bots), cfg.bots[0].difficulty,
                               cfg.bots[0].personality, cfg.fog_enabled), (1, 1, "tactician", "aggressor", True))
             self.assertEqual(len(editor.notebook.tabs()), 3)
+            self.assertEqual(editor.bot_slots[0][1].get(), "Тактик")
+            self.assertEqual(editor.bot_slots[0][2].get(), "Агрессор")
+            self.assertIn("Район / Близко", editor.summary.get())
             self.root.update()
             factory.assert_not_called()
         editor.cancel()

@@ -102,10 +102,10 @@ class YellowGenerationTests(unittest.TestCase):
             reached = distances(b, next(iter(b.starts.values())))
             self.assertEqual(len(reached), sum(t != MOUNTAIN for row in b.terrain for t in row))
 
-    def test_saved_generators_two_three_four_load_without_world_generation(self):
+    def test_saved_historical_and_current_generators_load_without_world_generation(self):
         state = GameState.new_game(GameSettings(map_size=12, seed=8, ruin_density=0))
         old_world = copy.deepcopy(signature(state.board))
-        for version in (2, 3, 4):
+        for version in (2, 3, 4, GENERATOR_VERSION):
             state.settings = state.board.settings = replace(state.settings, generator_version=version)
             wire = dumps_game(state)
             with patch.object(BoardModel, "setup", side_effect=AssertionError("loader regenerated")):
@@ -114,7 +114,7 @@ class YellowGenerationTests(unittest.TestCase):
             self.assertEqual(signature(loaded.board), old_world)
             self.assertEqual(loaded.turn_number, state.turn_number)
             self.assertEqual(loaded.rng_ai.getstate(), state.rng_ai.getstate())
-        self.assertEqual(GENERATOR_VERSION, 4)
+        self.assertGreaterEqual(GENERATOR_VERSION, 4)
 
 
 if __name__ == "__main__":

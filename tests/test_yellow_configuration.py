@@ -116,6 +116,9 @@ class NewPartyConfigurationTests(unittest.TestCase):
         self.assertEqual((config.mode, config.map_size, config.start_mode, config.placement_mode),
                          ("single", 100, "district", "close"))
         self.assertTrue(config.fog_enabled)
+        self.assertEqual((config.forest_density, config.swamp_density, config.river_density), (.08, .04, .015))
+        self.assertTrue(future.supply_enabled)
+        self.assertFalse(future.isolation_attrition)
         self.assertEqual((config.bots[0].difficulty, config.bots[0].personality), ("tactician", "aggressor"))
         self.assertEqual(future.generator_version, settings.GENERATOR_VERSION)
         self.assertEqual(future.rules_version, getattr(settings, "CURRENT_RULES_VERSION", settings.RULES_VERSION))
@@ -143,6 +146,15 @@ class NewPartyConfigurationTests(unittest.TestCase):
         for value in ("nan", "inf", "wrong", True, 10 ** 400):
             with self.subTest(value=value), self.assertRaises(ConfigurationError):
                 config_from_form(mountain_density=value)
+        for field in ("forest_density", "swamp_density", "river_density"):
+            self.assertEqual(getattr(config_from_form(**{field: "0.03"}), field), .03)
+            for value in ("nan", "-0.1", "1.1", False):
+                with self.subTest(field=field, value=value), self.assertRaises(ConfigurationError):
+                    config_from_form(**{field: value})
+        with self.assertRaises(ConfigurationError):
+            config_from_form(forest_density=".7", swamp_density=".4")
+        with self.assertRaises(ConfigurationError):
+            config_from_form(isolation_attrition="false")
         for value in (True, 123.0, [], {}):
             with self.subTest(seed=value), self.assertRaises(ConfigurationError):
                 NewGameConfig(seed=value)

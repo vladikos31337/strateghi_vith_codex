@@ -9,6 +9,52 @@ from .model import BoardModel
 
 FACTION_PALETTE = FACTION_COLORS
 _DIM_COLORS = {}
+_BLEND_COLORS = {}
+TERRAIN_NAMES = {PLAIN: "Земля", MINE: "Шахта", MOUNTAIN: "Гора", FOREST: "Лес",
+                 SWAMP: "Болото", WATER: "Река", BRIDGE: "Переправа"}
+BUILDING_NAMES = {"tower": "Сторожевая башня", "fort": "Форт", "barracks": "Казарма", "market": "Рынок"}
+BUILDING_COLORS = {"tower": "#f9e2af", "fort": "#e6b07d", "barracks": "#f5c2e7", "market": "#94e2d5"}
+TERRAIN_TINTS = {FOREST: "#286843", SWAMP: "#687347", BRIDGE: "#b68c58"}
+
+
+def _blend(color, tint, amount=.55):
+    key = color, tint, amount
+    if key not in _BLEND_COLORS:
+        left, right = bytes.fromhex(color[1:]), bytes.fromhex(tint[1:])
+        _BLEND_COLORS[key] = "#" + "".join(f"{round(a * (1 - amount) + b * amount):02x}"
+                                            for a, b in zip(left, right))
+    return _BLEND_COLORS[key]
+
+
+def _known_building(board, cell, objects=None):
+    known = getattr(board, "buildings", None)
+    building = known.get(cell) if known is not None else None
+    if building is None:
+        building = (objects or {}).get("building")
+    if hasattr(building, "get"):
+        building = building.get("kind")
+    if building is None and cell in getattr(board, "towers", ()):
+        building = "tower"
+    return building
+
+
+def _terrain_fill(board, owner, terrain, *, mine=False):
+    base = faction_color(board, owner)
+    if terrain == MOUNTAIN:
+        return MOUNTAIN_COLOR
+    if terrain == WATER:
+        return "#164668"
+    tint = TERRAIN_TINTS.get(terrain)
+    if tint is not None:
+        return tint if owner is NEUTRAL else _blend(base, tint)
+    return mine_color(board, owner) if mine and terrain == MINE else base
+
+
+def _supply_fill(board, cell, who, color, enabled, viewer):
+    supplied = getattr(board, "supplied", None)
+    if enabled and who == viewer and supplied is not None:
+        return _blend(color, "#43af72" if cell in supplied else "#cd5760", .6)
+    return color
 
 
 def _dim(color):
@@ -66,15 +112,17 @@ class WorldRaster:
         self.build_count = 0
 
     def sync(self, board: BoardModel, *, owners=True, resources=True,
-             threats=False, viewer=None, power_revision=0) -> bool:
+             threats=False, supply=False, viewer=None, power_revision=0) -> bool:
         identity = (getattr(board, "epoch", id(board)), board.viewer_id) if hasattr(board, "viewer_id") else id(board)
-        revision = (identity, board.world_revision, owners, resources, threats,
-                    viewer if threats else None, power_revision if threats else 0)
+        revision = (identity, board.world_revision, owners, resources, threats, supply,
+                    viewer if threats or supply else None, power_revision if threats else 0)
         if revision == self.revision:
             return False
         faction_ids = (NEUTRAL, *board.faction_ids)
         land_colors = {who: faction_color(board, who) for who in faction_ids}
         mine_colors = {who: mine_color(board, who) for who in faction_ids}
+        terrain_colors = {(who, terrain): _terrain_fill(board, who, terrain, mine=resources)
+                          for who in faction_ids for terrain in TERRAIN_TYPES}
         palette = {}
         for color in (*land_colors.values(), *mine_colors.values(), MOUNTAIN_COLOR, BACKGROUND, "#c66d3f"):
             palette[color] = bytes.fromhex(color[1:])
@@ -84,15 +132,16 @@ class WorldRaster:
             for c in range(board.size):
                 who, terrain = board.owner[r][c], board.terrain[r][c]
                 displayed_owner = who if owners else NEUTRAL
-                color = (MOUNTAIN_COLOR if terrain == MOUNTAIN else
-                         mine_colors[displayed_owner] if terrain == MINE and resources else
-                         land_colors[displayed_owner])
+                color = terrain_colors.get((displayed_owner, terrain), land_colors[displayed_owner])
                 power = board.power[r][c]
                 objects = _known_objects(board, r, c)
-                if threats and terrain != MOUNTAIN and who is not NEUTRAL and who != viewer and power is not None and power > 1:
+                color = _supply_fill(board, (r, c), who, color, supply, viewer)
+                if threats and terrain not in {MOUNTAIN, WATER} and who is not NEUTRAL and who != viewer and power is not None and power > 1:
                     color = "#c66d3f"
-                elif hasattr(board, "towers") and (r, c) in board.towers:
-                    color = "#f9e2af"
+                else:
+                    building = _known_building(board, (r, c), objects)
+                    if building in BUILDING_COLORS:
+                        color = _supply_fill(board, (r, c), who, BUILDING_COLORS[building], supply, viewer)
                 if resources and objects.get("ruin"):
                     color = "#6c7086" if objects["ruin"]["used"] else "#a6e3a1"
                 if objects.get("pillage", {}).get("remaining", 0) > 0:
@@ -169,7 +218,7 @@ class MapRenderer:
         self.overview_item = canvas.create_image(0, 0, anchor=tk.NW, state=tk.HIDDEN)
         self.mode = None
         self.board = None
-        self.layers = {"owners": True, "resources": True, "routes": True, "threats": False}
+        self.layers = {"owners": True, "resources": True, "routes": True, "threats": False, "supply": False}
         self.viewer_id = PLAYER
         self._power_revision = 0
         self.order_lines = []
@@ -177,6 +226,8 @@ class MapRenderer:
         self._route_bounds = {}
         self.order_summary = None
         self.vision_item = None
+        self.capital_item = None
+        self.show_capital = True
         self._batch_commands = None
         self.tile_updates = 0
         self.overview_updates = 0
@@ -251,11 +302,16 @@ class MapRenderer:
         fill_owner = who if self.layers.get("owners", True) else NEUTRAL
         threat = (self.layers.get("threats", False) and who is not NEUTRAL
                   and who != self.viewer_id and power is not None and power > 1)
-        fill = MOUNTAIN_COLOR if terrain == MOUNTAIN else faction_color(board, fill_owner)
+        fill = _terrain_fill(board, fill_owner, terrain)
+        fill = _supply_fill(board, cell, who, fill, self.layers.get("supply", False), self.viewer_id)
         fill = "#000000" if visibility == 0 else _dim(fill) if visibility == 1 else fill
-        tower = (r, c) in board.towers if hasattr(board, "towers") else False
+        building = _known_building(board, cell, objects)
+        supplied = getattr(board, "supplied", None)
+        isolated = (self.layers.get("supply", False) and who == self.viewer_id and
+                    supplied is not None and cell not in supplied)
         border = ("#fb923c" if threat else "#f38ba8" if pillage and pillage["remaining"] > 0 else
-                  "#f9e2af" if tower and visibility else "#6c7086" if pillage else "#181825")
+                  "#cd5760" if isolated else BUILDING_COLORS[building] if building in BUILDING_COLORS and visibility else
+                  "#6c7086" if pillage else "#181825")
         self._configure(rect, fill=fill,
                                   outline=_dim(border) if visibility == 1 else border,
                                   width=max(1, size / (34 if threat else 68)), state=tk.NORMAL)
@@ -264,6 +320,19 @@ class MapRenderer:
                                x + size * .25, y + size * .7,
                                x + size * .75, y + size * .7)
             self._configure(icon, fill="#6c7086", outline="", state=tk.NORMAL)
+        elif building in BUILDING_COLORS and visibility:
+            shapes = {
+                "tower": (.75, .08, .92, .4, .58, .4),
+                "fort": (.56, .12, .65, .12, .65, .2, .73, .2, .73, .12, .82, .12,
+                         .82, .2, .90, .2, .90, .12, .96, .12, .96, .4, .56, .4),
+                "barracks": (.6, .08, .9, .08, .9, .26, .68, .26, .68, .42, .6, .42),
+                "market": (.75, .08, .94, .25, .75, .42, .56, .25),
+            }
+            points = shapes[building]
+            self._coords(icon, *(origin + value * size for origin, value in
+                                 zip((x, y) * (len(points) // 2), points)))
+            color = BUILDING_COLORS[building]
+            self._configure(icon, fill=_dim(color) if visibility == 1 else color, outline="", state=tk.NORMAL)
         elif ruin and visibility and self.layers.get("resources", True):
             self._coords(icon, x + size * .72, y + size * .12,
                                x + size * .90, y + size * .31,
@@ -278,13 +347,29 @@ class MapRenderer:
                                x + size * .2, y + size * .30,
                                x + size * .10, y + size * .2)
             self._configure(icon, fill="#f9e2af", outline="", state=tk.NORMAL)
+        elif terrain == FOREST and visibility:
+            self._coords(icon, x + size * .24, y + size * .08, x + size * .08, y + size * .34,
+                         x + size * .19, y + size * .34, x + size * .19, y + size * .43,
+                         x + size * .29, y + size * .43, x + size * .29, y + size * .34,
+                         x + size * .4, y + size * .34)
+            self._configure(icon, fill=_dim("#7bd88f") if visibility == 1 else "#7bd88f", outline="", state=tk.NORMAL)
+        elif terrain == SWAMP and visibility:
+            self._coords(icon, x + size * .12, y + size * .74, x + size * .3, y + size * .68,
+                         x + size * .5, y + size * .76, x + size * .7, y + size * .68,
+                         x + size * .88, y + size * .74, x + size * .88, y + size * .83,
+                         x + size * .12, y + size * .83)
+            self._configure(icon, fill=_dim("#b3c58a") if visibility == 1 else "#b3c58a", outline="", state=tk.NORMAL)
+        elif terrain == BRIDGE and visibility:
+            self._coords(icon, x + size * .12, y + size * .35, x + size * .88, y + size * .35,
+                         x + size * .88, y + size * .65, x + size * .12, y + size * .65)
+            self._configure(icon, fill=_dim("#e8c78b") if visibility == 1 else "#e8c78b", outline="", state=tk.NORMAL)
         else:
             self._configure(icon, state=tk.HIDDEN)
         self._coords(number, *camera.cell_to_screen(r, c, center=True))
         self._configure(number, text=str(power) if power is not None and visibility == 2 else "", fill="white",
                                   font=("Segoe UI", -max(8, round(size * 16 / 68)), "bold"),
                                   state=tk.NORMAL if power is not None and power > 0 and visibility == 2 and size >= 30
-                                  and terrain != MOUNTAIN else tk.HIDDEN)
+                                  and terrain not in {MOUNTAIN, WATER} else tk.HIDDEN)
         self.tile_updates += 1
 
     @_canvas_frame
@@ -320,7 +405,7 @@ class MapRenderer:
             self.tiles.clear()
             self.raster.sync(board, owners=self.layers.get("owners", True),
                              resources=self.layers.get("resources", True),
-                             threats=self.layers.get("threats", False), viewer=self.viewer_id,
+                             threats=self.layers.get("threats", False), supply=self.layers.get("supply", False), viewer=self.viewer_id,
                              power_revision=self._power_revision)
             # Миникарта тоже использует raster. Её синхронизация не означает,
             # что основное фото уже обновлено до той же версии мира.
@@ -350,12 +435,35 @@ class MapRenderer:
             else:
                 for cell in set(dirty_cells) & self.tiles.keys():
                     self._update_tile(cell, self.tiles[cell], board, camera)
+        self._render_capital(board, camera)
         self._raise("overlay")
         self._raise("orders")
         self._raise("float")
         self._last_map_revision = revision
         if isinstance(board.dirty_cells, set):
             board.dirty_cells.clear()
+
+    def _render_capital(self, board, camera):
+        cell = getattr(board, "capital", None)
+        if not self.show_capital or cell is None or not _visibility(board, *cell):
+            if self.capital_item is not None:
+                self._configure(self.capital_item, state=tk.HIDDEN)
+            return
+        x, y = camera.cell_to_screen(*cell, center=True)
+        if not (-24 <= x <= camera.width + 24 and -24 <= y <= camera.height + 24):
+            if self.capital_item is not None:
+                self._configure(self.capital_item, state=tk.HIDDEN)
+            return
+        if self.capital_item is None:
+            self.capital_item = self.canvas.create_polygon(0, 0, 0, 0, fill="#ffe08a", outline="#11111b", tags="capital")
+        radius = max(4, min(18, camera.cell_size * .23))
+        points = []
+        for index in range(10):
+            angle, extent = -math.pi / 2 + index * math.pi / 5, radius * (1 if index % 2 == 0 else .44)
+            points.extend((x + math.cos(angle) * extent, y + math.sin(angle) * extent))
+        self._coords(self.capital_item, *points)
+        self._configure(self.capital_item, state=tk.NORMAL, width=max(1, min(3, camera.cell_size * .02)))
+        self._raise(self.capital_item)
 
     @_canvas_frame
     def render_vision_radius(self, camera, cell=None, radius=0):
@@ -381,7 +489,7 @@ class MapRenderer:
             cells.append((selected, "#f9e2af"))
             cells.extend((pos, "#89b4fa") for pos in board.neighbors(*selected)
                          if board.owner[pos[0]][pos[1]] == actor)
-        if hover and hover != selected and board.terrain[hover[0]][hover[1]] != MOUNTAIN:
+        if hover and hover != selected and board.terrain[hover[0]][hover[1]] not in {MOUNTAIN, WATER}:
             cells.append((hover, "#cdd6f4"))
         for index, item in enumerate(self.overlay_items):
             if index >= len(cells):

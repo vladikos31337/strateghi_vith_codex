@@ -1,3 +1,34 @@
+# OPTIMIZATION_PROGRESS — итог
+
+Проверенный игровой код:77f1f2e81510bd269dfcbb113107e9ac87f9f4d3.
+Все10этапов реализации/замеров выполнены;627/627actualTk PASS447.187s.
+Исходникa6954e5; правила/баланс/50kпоиск/размеры/8сторон сохранены.
+SourceпослеFULL4не менялся. Финальные JSON/README/OPTIMIZATION_REPORT завершены.
+Публикация:main, обычныйpushбезforce, SHAremoteпроверяетсяrootпередfinalanswer.
+
+| Этап | Итог |
+| --- | --- |
+|1 baseline A/B/C/D|точныеcheckpoints+симметричныеповторы выполнены |
+|2 profile|cleanOLD/FINALmainthreadcProfile+JSONgraphs;безпрофилераtimeотдельно |
+|3 AI|67.926→31.160cold/67.872→31.027warm;16exact/55commands50k/remaining0 |
+|4 GUI I/O|save16.9–18.4→10.3–10.5;load11.5–12→6.5–6.8;revisedmax.303 |
+|5 routes|1000orders9.39→5.21;104related;state/RNG/events/orderexact |
+|6 raster|world10 1.756→.666;41related;Nav4×600all11checks |
+|7 memory|before/after150actualIOlife3+3weak0;baremenu0worlds;64Pythontracepairedplateau |
+|8 finalproof|627fullPASS;AI16+I/O12writers/6revisedloads+GUIA1/3+D18exact |
+|9 docs|полныйотчёт/README/rawFAILs/исправляющиеквитанции сохранены |
+|10 commits/push|содержательныекоммиты;последняяпубликационнаяпроверкауroot |
+
+Оставшиесялимиты:AI≈31s,loadOPp95.14–.16>.1,GUI-Ap95.108–.110>.1,
+warmAI RSSвыше;необещать3×/FPS/общееRAMснижение.
+Manual:физическаямышь/тачпад/русскаяклавиатура/звук/nativeдиалоги/DPI/несколькомониторов/другиеОС.
+ТрипервоначальныхuserSaveфайланеизменены(USER_SAVES_INTEGRITY.json).
+
+Ниже — историческийжурналходаработы;временныеpending/RUNстрокиотносятсяктойдате,
+не заменяют итоговуютаблицу и отчёт.
+
+## История разработки
+
 # OPTIMIZATION_PROGRESS
 
 Исходный SHA: a6954e5bd1fd8aaacbdb075a79b7427006df57cd. На старте main/origin/main
@@ -6,8 +37,8 @@
 необъявляютCURRENT optimization baseline. ПользовательзапретилурезатьAIwork/
 возможности/баланс и проситфактическийкод+push. Вопросынерутинныенезадавать.
 
-Текущий этап: 5, aggregate reconciliation маршрутов после проверенного I/O.
-AI-коммиты d1b40b0 / 143131f; baseline-коммит 8cbf86f. I/O готовится к коммиту.
+Текущий этап: 9–10, итоговый отчёт / коммиты и публикация. Все игровые изменения и проверки завершены.
+Итоговый код77f1f2e81510bd269dfcbb113107e9ac87f9f4d3; полный627PASS447.187s.
 Следующие обязательные шаги: насыщенный smoke I/O 150×8, legacy realTk regression,
 after-A profile/compact memo, routes/render, lifecycle/memory, финальные повторы,
 полный функциональный прогон, документы и подтверждённый push. Работа не завершена.
@@ -17,16 +48,16 @@ projectpathsвzipпроверены; oldarchives/UserSavesсохранены. Pr
 
 | Этап | Состояние | Результат / следующий шаг |
 | --- | --- | --- |
-|1 baseline A/B/C/D|основа проверена|Exact A replay/golden/checkpoint; B18; C6; D3. Дополнительные пары A pending |
-|2 profile|в работе|A252m calls; codec сравнение9.68/.91/4.08/2.91. После-A и memory ещё нужны |
-|3 AIopt|v2 проверен|A30.244s exact;122/122related. Финальные парные серии pending |
-|4 GUIIOopt|проверен checkpoint|55backend+17oldreader,84legacyGUIcases,12entries64,150single10.072s/gap.212. N18/lifecycle pending |
+|1 baseline A/B/C/D|проверен|Aexactcheckpoint;B18;C6;D3,конечные пары выполнены |
+|2 profile|проверен|ЧистыеOLD/FINALпрофили+portablegraphs;codec+RSS+Pythontraceотдельно |
+|3 AIopt|проверен|Finalcold67.926→31.160/warm67.872→31.027;16exact/55commands50k |
+|4 GUIIOopt|проверен|Savecold16.897→10.500;load11.453→6.777;allrevisedloadmax<=.304 |
 |5 routes/econ|проверен|104relatedPASS;C6matchesallstate,9.39→5.21–5.26s,p95~.09;commit32e9f06 |
-|6 rendering|проверен checkpoint|41relatedPASS;World10 1.756→.666s/exacthash;Nav4modes×600 all11PASS |
-|7 memory/lifecycle|частично проверен|Sameactualasync3cyclesOLD/NEW weak0natural,images6/callback0;RSSplateau. Pythontrace pending |
-|8 afterproof/tests|полный suite проверен|Attempt3 625/625PASS447.253s/no errors/skips,sourceunchanged;finalpaired/N18 pending |
+|6 rendering|проверен|41relatedPASS;World10 1.756→.666s/exacthash;Nav4modes×600 all11PASS |
+|7 memory/lifecycle|проверен|Old/new150life3each naturalweak0;baremenu0worlds;Pythontrace64paired3cyclesplateau |
+|8 afterproof/tests|проверен|627/627PASS447.187;AI16exact,IO12save+6revisedload,GUIA/D/trace завершены |
 |9 docs|в работе|Реальные baseline/первые AFTER в отчёте; финальные ограничения обновить |
-|10 commits/push|в работе|2 локальных коммита, push ещё не выполнен; root Git owner |
+|10 commits/push|в работе|Код054d6378ce3777e79a438c0c22564b9c3f9592a1; push ещё не выполнен; root Git owner |
 
 ## Текущие владельцы и CPU (22 декабря)
 
@@ -44,6 +75,25 @@ CRLF→LF нормализованы14 (CMD не менялся). Сейчас C
 `artifacts/optimization/FULL_TESTS_ATTEMPT3.*`. Нельзя запускать второй heavy.
 После полногоPASS — финальный code commit/Git archive с точнымSHA, конечные
 AI pairs / IO N18 / remaining memory/startup / actualTkA / D after поочередно.
+
+## FINAL immutable source / текущая очередь
+
+Full625PASS sourceblobs побайтово совпали с индексом Git. Игровой код зафиксирован
+`054d6378ce3777e79a438c0c22564b9c3f9592a1`; неизменяемый Git export
+`.local/optimization_final_054d6378ce37`, проверен против FULL3 hashes,
+публичный receipt `artifacts/optimization/FINAL_TESTED_EXPORT.json`.
+Не вносить новые source changes. Текущая очередь heavyCPU строго последовательно:
+
+1. opt_ai, exec32048: FINAL_AI pairs16turns (12eligible), OLD/FINAL3coldpairs,
+   initial+3warm/source,2cleanuniqueprofiles без OSmemorypoll. OutputA_FINAL_PAIRS.
+2. opt_io: FINAL150N18 (3cold+3warm/manual/auto/load), затем2barestartupprocesses.
+3. opt_routes: OLDfastTkA1/FINALfast3, Dafter3×6turns, optionalfinitePytrace64×8
+   old/current3cycles (150RSS actualIOlife уже3old+3after).
+4. root: реальные summary/README/report, userSavehashcheck, commitdocs,
+   fetch/reconcile еслинужно, push безforce, SHAremoteverification+cleanstatus.
+
+GitHub fetch/auth status22декабря успешны; origin/main=a695 ancestor, локально
+новые коммиты. Непосредственно передpush выполнитьещёfetch/remotecheck.
 
 ## Полные прогоны — точное состояние
 

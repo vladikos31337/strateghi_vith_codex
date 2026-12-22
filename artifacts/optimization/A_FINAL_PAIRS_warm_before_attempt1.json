@@ -1,0 +1,341 @@
+{
+  "status": "complete",
+  "started_utc": "2026-12-22T15:59:04.277326+00:00",
+  "source": {
+    "root": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_baseline_a6954e5",
+    "declared_commit": "a6954e5bd1fd8aaacbdb075a79b7427006df57cd",
+    "files_sha256": {
+      "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+      "strategy/ai.py": "c7a73ffb69c7c0615417e0ae6567c448a1faded021889d0298ab708a69e1d262",
+      "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+      "strategy/ai_yellow.py": "ec77fab7ce1c1432c7ce6e6cb54c99f47635c1b78daafeb4d72e62b9a950fbd7",
+      "strategy/armies.py": "f486543856206ac8bd4c9323e80d321faf4138271c5b346cec599385d27aec27",
+      "strategy/camera.py": "04cd3dd05eb092aeb240fc4e872a833a8ba7bfe1eed03d914c0c04c6a918dd6f",
+      "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+      "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+      "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+      "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+      "strategy/main_menu.py": "87e1f549af09e79d9ee1e123db9f3d290125b7fd52faddcc5fd9562e1f9bf912",
+      "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+      "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+      "strategy/orders.py": "3256b15a790543f68ef224b0f66a371cbbb36e0124db026e0ef93e50696d158e",
+      "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+      "strategy/persistence.py": "db61820f5c39fc0096b5d8e52f6cba39c133f6066a4010af4c13da767d6045c1",
+      "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+      "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+      "strategy/rendering.py": "2fd137954d043d624dd5b79832c8b2b5cfbdef93ce418a5fdebdb2e8fc639104",
+      "strategy/reports.py": "b1862aeb620bd8309fb1759f1cb24ff370f71ce27b79239bb4e308e0723402ca",
+      "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+      "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+      "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+      "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+      "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+      "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+      "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+      "strategy/ui.py": "1ec92999fad23f58a4a67c42c7a89abe28e56a4c5bbf18388e2d5256d35b3bf5",
+      "neiroset.py": "821b721a26c4749d953657359d822c297a2d688b95bb824eea57fa10f36148aa"
+    },
+    "tree_sha256": "89cac214275843f6019eb888a1f73902dc5bc6fd1acaa0bc8503bf98689e494e"
+  },
+  "tool_sha256": "0447d5e6fc6ddb7ba7c02074b38cfcfc8e624b1317d08920fd0f50a810055691",
+  "environment": {
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.22631-SP0",
+    "pid": 8144,
+    "processor": "Intel64 Family 6 Model 58 Stepping 9, GenuineIntel",
+    "logical_cpus": 4,
+    "common_version": 3,
+    "percentile": "nearest rank ceil(.95*n)"
+  },
+  "checkpoint_sha256": "045082c6f6a053c3bc77d888c0b7260a2a42c673edad27b5aee5d7f18e1dece1",
+  "mode": "timing",
+  "warmth": "warm",
+  "samples": [
+    {
+      "mode": "timing",
+      "repeat": 0,
+      "warmth": "initial-in-same-process-series",
+      "load_seconds": 0.7524807999870973,
+      "whole_turn_seconds": 68.002149500011,
+      "first_plan_seconds": 67.87886720000824,
+      "whole_turn_process_cpu_seconds": 43.640625,
+      "starting_actor_prefix": {
+        "actor": 1,
+        "turn_number": 39,
+        "pending": [],
+        "scope": "checkpoint entry; the actor's prefix is already complete in this fixture"
+      },
+      "incoming_actor_prefix_at_end": [
+        {
+          "actor": 2,
+          "turn_number": 40,
+          "seconds": 0.004610899995896034,
+          "scope": "incoming actor prefix inside end_turn; not the starting actor's completed prefix"
+        }
+      ],
+      "first_any_actual_action_seconds": 0.02227600000333041,
+      "first_planned_actual_action_seconds": 67.89283599999908,
+      "max_generator_slice_seconds": 0.43581859998812433,
+      "preparation_seconds": {
+        "signature": 0.02976259999559261,
+        "snapshot": 0.0027110999944852665,
+        "action_view_including_nested": 0.04606190109916497,
+        "simulation_steps": 0.015244599984725937
+      },
+      "initial_persistent_fingerprint": "35125a26c4e0a4cdbe08dbe37c23bb2054be4dd48b65da1067bc5c1eb3b5f1fb",
+      "initial_rng_fingerprint": "835f8528e93aa0ad728d145ffe5fb162455431925931e34c5735aa0395b744b6",
+      "final_persistent_fingerprint": "689315927da9e7265007568f8b73aa46b567fcfea662723fefda30237d5c6cc0",
+      "final_rng_fingerprint": "8bd4ccd57d5b40a61f8bab7ee0c3a23660ed3ef2c7c938845d24e1abde919d42",
+      "commands_sha256": "7790a7b86e45522bc64f61014ecbad91800b24f3c2a6497ffe481d4a59bd5168",
+      "per_command_outcome_sha256": "2e55a329df9ebb6073b14de9973d83ab6ebcc5dccf18f41721e0179ba2e9b927",
+      "work_cursor_sha256": "3f27943d6192bcfde0ae173823e0a2cca2e5c9367b45a7141c9e5b9a2ff296de",
+      "commands": 55,
+      "plans": [
+        {
+          "accepted": true,
+          "seconds": 67.87886720000824,
+          "work": 50000,
+          "stop_reason": "work_limit",
+          "commands_sha256": "21e66a49e2cce6601c0ed5d8f41850a9ae695e139494d55ebb3a7b819e3d21be",
+          "rng_after_sha256": "15775c0db241fecd88144c4c0426e9bcd0f0ca1dd50fd3ca44b73afc234143bc",
+          "memory_sha256": "ec658cdff1ab1befb719d7fc597a3a8faeb9225977d3589ba3ccaea46126f8fa"
+        }
+      ],
+      "golden_trace_exact": true,
+      "spent": 50000,
+      "remaining": 0,
+      "stop_reason": "work_limit",
+      "end_turn_committed": true,
+      "memory": {
+        "samples": 453,
+        "scope": "initial and sampled during the unprofiled turn",
+        "rss_bytes": 91144192,
+        "private_bytes": 80175104,
+        "peak_rss_bytes": 115884032,
+        "peak_private_bytes": 104374272
+      },
+      "interpretation": "Headless measured turn includes lightweight timing/outcome references and OS polling; expensive hashes/load/report excluded. Nested preparation measurements overlap."
+    },
+    {
+      "mode": "timing",
+      "repeat": 1,
+      "warmth": "same-process-warm",
+      "load_seconds": 0.797369100007927,
+      "whole_turn_seconds": 67.83489610000106,
+      "first_plan_seconds": 67.71662269999797,
+      "whole_turn_process_cpu_seconds": 45.125,
+      "starting_actor_prefix": {
+        "actor": 1,
+        "turn_number": 39,
+        "pending": [],
+        "scope": "checkpoint entry; the actor's prefix is already complete in this fixture"
+      },
+      "incoming_actor_prefix_at_end": [
+        {
+          "actor": 2,
+          "turn_number": 40,
+          "seconds": 0.004600499989464879,
+          "scope": "incoming actor prefix inside end_turn; not the starting actor's completed prefix"
+        }
+      ],
+      "first_any_actual_action_seconds": 0.02259389999380801,
+      "first_planned_actual_action_seconds": 67.72904799999378,
+      "max_generator_slice_seconds": 0.40927769998961594,
+      "preparation_seconds": {
+        "signature": 0.030565099994419143,
+        "snapshot": 0.002537399996072054,
+        "action_view_including_nested": 0.04462740082817618,
+        "simulation_steps": 0.015099600001121871
+      },
+      "initial_persistent_fingerprint": "35125a26c4e0a4cdbe08dbe37c23bb2054be4dd48b65da1067bc5c1eb3b5f1fb",
+      "initial_rng_fingerprint": "835f8528e93aa0ad728d145ffe5fb162455431925931e34c5735aa0395b744b6",
+      "final_persistent_fingerprint": "689315927da9e7265007568f8b73aa46b567fcfea662723fefda30237d5c6cc0",
+      "final_rng_fingerprint": "8bd4ccd57d5b40a61f8bab7ee0c3a23660ed3ef2c7c938845d24e1abde919d42",
+      "commands_sha256": "7790a7b86e45522bc64f61014ecbad91800b24f3c2a6497ffe481d4a59bd5168",
+      "per_command_outcome_sha256": "2e55a329df9ebb6073b14de9973d83ab6ebcc5dccf18f41721e0179ba2e9b927",
+      "work_cursor_sha256": "3f27943d6192bcfde0ae173823e0a2cca2e5c9367b45a7141c9e5b9a2ff296de",
+      "commands": 55,
+      "plans": [
+        {
+          "accepted": true,
+          "seconds": 67.71662269999797,
+          "work": 50000,
+          "stop_reason": "work_limit",
+          "commands_sha256": "21e66a49e2cce6601c0ed5d8f41850a9ae695e139494d55ebb3a7b819e3d21be",
+          "rng_after_sha256": "15775c0db241fecd88144c4c0426e9bcd0f0ca1dd50fd3ca44b73afc234143bc",
+          "memory_sha256": "ec658cdff1ab1befb719d7fc597a3a8faeb9225977d3589ba3ccaea46126f8fa"
+        }
+      ],
+      "golden_trace_exact": true,
+      "spent": 50000,
+      "remaining": 0,
+      "stop_reason": "work_limit",
+      "end_turn_committed": true,
+      "memory": {
+        "samples": 460,
+        "scope": "initial and sampled during the unprofiled turn",
+        "rss_bytes": 98660352,
+        "private_bytes": 86568960,
+        "peak_rss_bytes": 158314496,
+        "peak_private_bytes": 147673088
+      },
+      "interpretation": "Headless measured turn includes lightweight timing/outcome references and OS polling; expensive hashes/load/report excluded. Nested preparation measurements overlap."
+    },
+    {
+      "mode": "timing",
+      "repeat": 2,
+      "warmth": "same-process-warm",
+      "load_seconds": 0.8368780000018887,
+      "whole_turn_seconds": 67.87233499999274,
+      "first_plan_seconds": 67.7535738000006,
+      "whole_turn_process_cpu_seconds": 45.109375,
+      "starting_actor_prefix": {
+        "actor": 1,
+        "turn_number": 39,
+        "pending": [],
+        "scope": "checkpoint entry; the actor's prefix is already complete in this fixture"
+      },
+      "incoming_actor_prefix_at_end": [
+        {
+          "actor": 2,
+          "turn_number": 40,
+          "seconds": 0.0038837000029161572,
+          "scope": "incoming actor prefix inside end_turn; not the starting actor's completed prefix"
+        }
+      ],
+      "first_any_actual_action_seconds": 0.02190629999677185,
+      "first_planned_actual_action_seconds": 67.76648639999621,
+      "max_generator_slice_seconds": 0.4107030000013765,
+      "preparation_seconds": {
+        "signature": 0.030034899988095276,
+        "snapshot": 0.0025591000012354925,
+        "action_view_including_nested": 0.0452248018264072,
+        "simulation_steps": 0.01562970000668429
+      },
+      "initial_persistent_fingerprint": "35125a26c4e0a4cdbe08dbe37c23bb2054be4dd48b65da1067bc5c1eb3b5f1fb",
+      "initial_rng_fingerprint": "835f8528e93aa0ad728d145ffe5fb162455431925931e34c5735aa0395b744b6",
+      "final_persistent_fingerprint": "689315927da9e7265007568f8b73aa46b567fcfea662723fefda30237d5c6cc0",
+      "final_rng_fingerprint": "8bd4ccd57d5b40a61f8bab7ee0c3a23660ed3ef2c7c938845d24e1abde919d42",
+      "commands_sha256": "7790a7b86e45522bc64f61014ecbad91800b24f3c2a6497ffe481d4a59bd5168",
+      "per_command_outcome_sha256": "2e55a329df9ebb6073b14de9973d83ab6ebcc5dccf18f41721e0179ba2e9b927",
+      "work_cursor_sha256": "3f27943d6192bcfde0ae173823e0a2cca2e5c9367b45a7141c9e5b9a2ff296de",
+      "commands": 55,
+      "plans": [
+        {
+          "accepted": true,
+          "seconds": 67.7535738000006,
+          "work": 50000,
+          "stop_reason": "work_limit",
+          "commands_sha256": "21e66a49e2cce6601c0ed5d8f41850a9ae695e139494d55ebb3a7b819e3d21be",
+          "rng_after_sha256": "15775c0db241fecd88144c4c0426e9bcd0f0ca1dd50fd3ca44b73afc234143bc",
+          "memory_sha256": "ec658cdff1ab1befb719d7fc597a3a8faeb9225977d3589ba3ccaea46126f8fa"
+        }
+      ],
+      "golden_trace_exact": true,
+      "spent": 50000,
+      "remaining": 0,
+      "stop_reason": "work_limit",
+      "end_turn_committed": true,
+      "memory": {
+        "samples": 462,
+        "scope": "initial and sampled during the unprofiled turn",
+        "rss_bytes": 102809600,
+        "private_bytes": 90451968,
+        "peak_rss_bytes": 165781504,
+        "peak_private_bytes": 153735168
+      },
+      "interpretation": "Headless measured turn includes lightweight timing/outcome references and OS polling; expensive hashes/load/report excluded. Nested preparation measurements overlap."
+    },
+    {
+      "mode": "timing",
+      "repeat": 3,
+      "warmth": "same-process-warm",
+      "load_seconds": 0.8638039999932516,
+      "whole_turn_seconds": 68.11659780000628,
+      "first_plan_seconds": 67.9970914000005,
+      "whole_turn_process_cpu_seconds": 44.109375,
+      "starting_actor_prefix": {
+        "actor": 1,
+        "turn_number": 39,
+        "pending": [],
+        "scope": "checkpoint entry; the actor's prefix is already complete in this fixture"
+      },
+      "incoming_actor_prefix_at_end": [
+        {
+          "actor": 2,
+          "turn_number": 40,
+          "seconds": 0.003915900000720285,
+          "scope": "incoming actor prefix inside end_turn; not the starting actor's completed prefix"
+        }
+      ],
+      "first_any_actual_action_seconds": 0.02695349999703467,
+      "first_planned_actual_action_seconds": 68.01012479999918,
+      "max_generator_slice_seconds": 0.410919300004025,
+      "preparation_seconds": {
+        "signature": 0.03815379997831769,
+        "snapshot": 0.002767800004221499,
+        "action_view_including_nested": 0.04514440013736021,
+        "simulation_steps": 0.016504200000781566
+      },
+      "initial_persistent_fingerprint": "35125a26c4e0a4cdbe08dbe37c23bb2054be4dd48b65da1067bc5c1eb3b5f1fb",
+      "initial_rng_fingerprint": "835f8528e93aa0ad728d145ffe5fb162455431925931e34c5735aa0395b744b6",
+      "final_persistent_fingerprint": "689315927da9e7265007568f8b73aa46b567fcfea662723fefda30237d5c6cc0",
+      "final_rng_fingerprint": "8bd4ccd57d5b40a61f8bab7ee0c3a23660ed3ef2c7c938845d24e1abde919d42",
+      "commands_sha256": "7790a7b86e45522bc64f61014ecbad91800b24f3c2a6497ffe481d4a59bd5168",
+      "per_command_outcome_sha256": "2e55a329df9ebb6073b14de9973d83ab6ebcc5dccf18f41721e0179ba2e9b927",
+      "work_cursor_sha256": "3f27943d6192bcfde0ae173823e0a2cca2e5c9367b45a7141c9e5b9a2ff296de",
+      "commands": 55,
+      "plans": [
+        {
+          "accepted": true,
+          "seconds": 67.9970914000005,
+          "work": 50000,
+          "stop_reason": "work_limit",
+          "commands_sha256": "21e66a49e2cce6601c0ed5d8f41850a9ae695e139494d55ebb3a7b819e3d21be",
+          "rng_after_sha256": "15775c0db241fecd88144c4c0426e9bcd0f0ca1dd50fd3ca44b73afc234143bc",
+          "memory_sha256": "ec658cdff1ab1befb719d7fc597a3a8faeb9225977d3589ba3ccaea46126f8fa"
+        }
+      ],
+      "golden_trace_exact": true,
+      "spent": 50000,
+      "remaining": 0,
+      "stop_reason": "work_limit",
+      "end_turn_committed": true,
+      "memory": {
+        "samples": 462,
+        "scope": "initial and sampled during the unprofiled turn",
+        "rss_bytes": 106844160,
+        "private_bytes": 94384128,
+        "peak_rss_bytes": 169902080,
+        "peak_private_bytes": 157650944
+      },
+      "interpretation": "Headless measured turn includes lightweight timing/outcome references and OS polling; expensive hashes/load/report excluded. Nested preparation measurements overlap."
+    }
+  ],
+  "source_unchanged": true,
+  "summary_scope": "Same-process repeats, excluding the initial warmup; each reloads the same checkpoint and fresh model.",
+  "summary": {
+    "first_plan_seconds": {
+      "count": 3,
+      "min": 67.71662269999797,
+      "median": 67.7535738000006,
+      "p95": 67.9970914000005,
+      "max": 67.9970914000005
+    },
+    "first_planned_actual_action_seconds": {
+      "count": 3,
+      "min": 67.72904799999378,
+      "median": 67.76648639999621,
+      "p95": 68.01012479999918,
+      "max": 68.01012479999918
+    },
+    "whole_turn_seconds": {
+      "count": 3,
+      "min": 67.83489610000106,
+      "median": 67.87233499999274,
+      "p95": 68.11659780000628,
+      "max": 68.11659780000628
+    }
+  },
+  "finished_utc": "2026-12-22T16:03:46.920753+00:00"
+}

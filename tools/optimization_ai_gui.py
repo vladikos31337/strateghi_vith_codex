@@ -298,7 +298,10 @@ def main(argv=None):
             if golden:
                 expected = golden["rows"][0]
                 row["checks"]["golden_checkpoint_exact"] = report["checkpoint_sha256"] == golden["checkpoint_sha256"]
-                row["checks"]["golden_commands_exact"] = row["trace"] == expected["trace"]
+                # canonical encodes game tuple/list types explicitly; its own
+                # mapping-pair carriers become JSON arrays when reports are read.
+                native_trace = json.loads(json.dumps(row["trace"], ensure_ascii=False))
+                row["checks"]["golden_commands_exact"] = native_trace == expected["trace"]
                 row["checks"]["golden_final_rng_exact"] = row["final_rng_fingerprint"] == expected["final_rng_fingerprint"]
                 if args.speed == golden["arguments"]["speed"]:
                     row["checks"]["golden_all_persistent_exact"] = row["final_persistent_fingerprint"] == expected["final_persistent_fingerprint"]

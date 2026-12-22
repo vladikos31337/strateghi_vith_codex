@@ -1,0 +1,4427 @@
+{
+  "version": 2,
+  "status": "completed",
+  "created_utc": "2026-12-22T16:52:58.140806+00:00",
+  "mode": "ordinary",
+  "arguments": {
+    "source_root": ".local\\optimization_final_77f1f2e81510",
+    "mode": "ordinary",
+    "output": "${PROJECT}\\.local\\optimization\\D_FINAL.json",
+    "repeats": 3,
+    "seed": 101,
+    "size": 100,
+    "fixture": "fresh",
+    "checkpoint": ".local\\optimization\\D_early_BASELINE.fixture.json",
+    "own_turns": 3,
+    "navigation_steps": 600,
+    "memory_cycles": 10,
+    "tracemalloc": false,
+    "profile": null
+  },
+  "instrumented_profile": false,
+  "tracemalloc": false,
+  "environment": {
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.22631-SP0",
+    "pid": 8524,
+    "processor": "Intel64 Family 6 Model 58 Stepping 9, GenuineIntel",
+    "logical_cpus": 4,
+    "common_version": 3,
+    "percentile": "nearest rank ceil(.95*n)"
+  },
+  "source_before": {
+    "root": "${PROJECT}\\.local\\optimization_final_77f1f2e81510",
+    "declared_commit": "77f1f2e81510bd269dfcbb113107e9ac87f9f4d3",
+    "files_sha256": {
+      "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+      "strategy/ai.py": "be3d2e6f16f13499c724db77f6fde87725419bfeba51a6ebef290c02519028fb",
+      "strategy/ai_cache.py": "82759afd36e65e321e86bd1281899ef3c4f0df4dc3e3e83036a57feec5eabd84",
+      "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+      "strategy/ai_yellow.py": "929902a75655c96bb367f89c6bb1e38e7ddb937942d265ddf48a96ab5c8e36fa",
+      "strategy/armies.py": "a90272c9a35005ef543b77b094e79b1b16fbff1dc42c8141ed329a840b37d2ae",
+      "strategy/camera.py": "04cd3dd05eb092aeb240fc4e872a833a8ba7bfe1eed03d914c0c04c6a918dd6f",
+      "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+      "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+      "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+      "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+      "strategy/io_coordinator.py": "a67e39bdd1bec9c37335b8bc8f2fceaea5272979eaf6097c24301c1290bec466",
+      "strategy/io_loading.py": "a1da7107d9bcaf1b3512722ec4bac73c766409e9115379760c14f0688f2ee3ee",
+      "strategy/io_snapshot.py": "338104042d4788580d2e64fafd55bc582029015306b49e0f3b083ecb7ff226ac",
+      "strategy/io_ui_adapter.py": "6620445bd7c1235117fcd3c65aa954e817ee3bb9710eb167c4242ce86b8e4b45",
+      "strategy/main_menu.py": "6e91a841bd4d1f0dead51a482262683c21fc5813a6499694a5ac207e09c10dc8",
+      "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+      "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+      "strategy/orders.py": "6a9b499beea9ec005264730c3d29544841b743b654aba730d66409f324890b1e",
+      "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+      "strategy/persistence.py": "941ad14029e651a21dd32bf20909c56ecfd2206fbac35c91a73d97ccc2e540d5",
+      "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+      "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+      "strategy/rendering.py": "4a27ebe2142f77fa41f4bc9d8afabb1beca1634bb48cf8ee4282f75802aa8b68",
+      "strategy/reports.py": "b1862aeb620bd8309fb1759f1cb24ff370f71ce27b79239bb4e308e0723402ca",
+      "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+      "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+      "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+      "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+      "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+      "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+      "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+      "strategy/ui.py": "0db0285e20f63152d3bd350319139e2a4c134297f4118b751d60c4c92e988d66",
+      "neiroset.py": "821b721a26c4749d953657359d822c297a2d688b95bb824eea57fa10f36148aa"
+    },
+    "tree_sha256": "f295e5a5020122ba24b19c7ae28dce66871d7fedc5ef52f724f92621cf033798"
+  },
+  "runner_sha256": "ebc6fc1f6c24ced85c58ed1c38e6d0245ec7ab9866bb266fd2b9cf129b7ab273",
+  "common_sha256": "a527532aeb3df9bc2e08d6ca011aa8d5e5c0efdd068489d716118e1c571394d1",
+  "reference_test": {
+    "path": "${PROJECT}\\test_neiroset_gui.py",
+    "sha256": "f2f2b617848d971b1461f9e942a3708b4883f152ef4600062800f8618c154018",
+    "method_source_sha256": {
+      "setUp": "6d878b441a93b4100688321af0b38083f2595644e557dcaee2eb9fb9c4f75f6b",
+      "plain_board": "efa9092471bcbd656f72d196b320a7ae901b52f71eaff25861e5bc87731904a7",
+      "route_fixture": "cb779822df4ea88335ec9dadd2ac10eb4f8fb8bc54a58320d8481bf957d0c6e9",
+      "test_thousand_orders_yield_to_gui_and_conserve_troops": "539e03f74c80448ef11f1da7d87729e867694e3031bf7068778d3d37e25e7dc9"
+    }
+  },
+  "definitions": {
+    "new_session": "Fresh Tk/renderer; initial installation/paint and checkpoint loading are excluded.",
+    "retained_session": "Same Tk/renderer/pools retained; same checkpoint reinstalled and initial paint excluded.",
+    "model_cache": "Each sample is freshly loaded; decoder-created caches are not falsely called uninitialized.",
+    "os_peak": "Lifetime process peaks include setup/proofs; before/after-operation samples are separate.",
+    "profile": "cProfile wraps a separate diagnostic repetition, including observer/setup/proof cost; use named domain frames for CPU attribution.",
+    "navigation": "Detail .75 and a recorded overview scale with world travel; camera/hover never change gameplay."
+  },
+  "rows": [
+    {
+      "repeat": 1,
+      "transitions": [
+        {
+          "transition": 1,
+          "actor": 1,
+          "turn": 1,
+          "whole_turn_seconds": 0.052465300002950244,
+          "slice_seconds": {
+            "count": 25,
+            "min": 5.6900011259131134e-05,
+            "median": 0.0017736000008881092,
+            "p95": 0.005350699997507036,
+            "max": 0.0077086999954190105
+          },
+          "first_plan_accepted_seconds": 0.027675,
+          "first_planned_command_seconds": 0.028226,
+          "first_actual_rules_action": {
+            "seconds": 0.02821619999303948,
+            "kind": "capture"
+          },
+          "work_spent": 126,
+          "remaining_work": 49874,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "c1f4290f14389af6dd0edb7534b3cfde86bcec113cbc2afb7c5b86d3e9f2ee3c",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 46
+                        },
+                        {
+                          "type": "int",
+                          "value": 44
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 46
+                        },
+                        {
+                          "type": "int",
+                          "value": 43
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 2,
+          "actual_events": {
+            "capture": 2,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 6,
+              "after": 0
+            },
+            {
+              "actor": 2,
+              "before": 6,
+              "after": 10
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 38350848,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 26427392,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "6cbabecafacbe850bc1cb6a6c1ef6e109f1dac485e0cbd381455ed94f4b0ba6a",
+          "rng_sha256": "e9b0632ad89369a00ea1db87382e0a01ca29ab4c7f6cf195f58c62370f3cabc4"
+        },
+        {
+          "transition": 2,
+          "actor": 2,
+          "turn": 2,
+          "whole_turn_seconds": 0.052327500001410954,
+          "slice_seconds": {
+            "count": 27,
+            "min": 4.189999890513718e-05,
+            "median": 0.0020048000005772337,
+            "p95": 0.004603499997756444,
+            "max": 0.005681599999661557
+          },
+          "first_plan_accepted_seconds": 0.025923,
+          "first_planned_command_seconds": 0.026478,
+          "first_actual_rules_action": {
+            "seconds": 0.026470100012375042,
+            "kind": "capture"
+          },
+          "work_spent": 153,
+          "remaining_work": 49847,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "2c0c9131bb2d1a0442007be4214644e14612c0e62f7f4bb3c840d51c5dd54064",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 55
+                        },
+                        {
+                          "type": "int",
+                          "value": 53
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 56
+                        },
+                        {
+                          "type": "int",
+                          "value": 53
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 55
+                        },
+                        {
+                          "type": "int",
+                          "value": 52
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 3,
+          "actual_events": {
+            "capture": 3,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 0,
+              "after": 8
+            },
+            {
+              "actor": 2,
+              "before": 10,
+              "after": 1
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 39149568,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 27176960,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "9aa0caf26fd304240a9fa0847bc18009b0a61ad80de7c0b15b7f09aa39c1429e",
+          "rng_sha256": "fecd2a2b0bf591726d595b1beb02d4489a8bfa15f65a324dd1f16d5dc6b6b527"
+        },
+        {
+          "transition": 3,
+          "actor": 1,
+          "turn": 3,
+          "whole_turn_seconds": 0.050027099990984425,
+          "slice_seconds": {
+            "count": 27,
+            "min": 4.5599997974932194e-05,
+            "median": 0.0014350000128615648,
+            "p95": 0.0047055000031832606,
+            "max": 0.005343199998605996
+          },
+          "first_plan_accepted_seconds": 0.024052,
+          "first_planned_command_seconds": 0.024655,
+          "first_actual_rules_action": {
+            "seconds": 0.02464819999295287,
+            "kind": "capture"
+          },
+          "work_spent": 160,
+          "remaining_work": 49840,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "d0e2955a65cb31edb6adaaa9981d40fb6fcb362213f857fcc14c64770d4484ef",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 44
+                        },
+                        {
+                          "type": "int",
+                          "value": 46
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 43
+                        },
+                        {
+                          "type": "int",
+                          "value": 46
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 2,
+          "actual_events": {
+            "capture": 2,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 8,
+              "after": 2
+            },
+            {
+              "actor": 2,
+              "before": 1,
+              "after": 10
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 39251968,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 27250688,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "ca6510526409bca6a98b28238c5e2ee690378d1102e2331965909370d517999a",
+          "rng_sha256": "7d38c75ca74d01f1af8a8a517799c6f38774bd808c420f76f08d875f13c1e4d8"
+        },
+        {
+          "transition": 4,
+          "actor": 2,
+          "turn": 4,
+          "whole_turn_seconds": 0.0546936999890022,
+          "slice_seconds": {
+            "count": 32,
+            "min": 4.199999966658652e-05,
+            "median": 0.0012124999993829988,
+            "p95": 0.0047848999965935946,
+            "max": 0.005465199996251613
+          },
+          "first_plan_accepted_seconds": 0.026535,
+          "first_planned_command_seconds": 0.027176,
+          "first_actual_rules_action": {
+            "seconds": 0.027168599990545772,
+            "kind": "capture"
+          },
+          "work_spent": 205,
+          "remaining_work": 49795,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "7032b7d4271fb5a75547b7af95d83ea0c3fc675c67bf1dcfb9ae2fbb82e3419c",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 51
+                        },
+                        {
+                          "type": "int",
+                          "value": 53
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 54
+                        },
+                        {
+                          "type": "int",
+                          "value": 52
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 54
+                        },
+                        {
+                          "type": "int",
+                          "value": 54
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 3,
+          "actual_events": {
+            "capture": 3,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 2,
+              "after": 14
+            },
+            {
+              "actor": 2,
+              "before": 10,
+              "after": 1
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 39333888,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 27332608,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "c869ed331574cf3703e2786ed0e12c2d20e7b0b6e5103c8544ef7ccf82e765b0",
+          "rng_sha256": "5f7bca9e969c257cf3c4febdee8cecf29a405a47fcde95deacaa8ad6a229fcab"
+        },
+        {
+          "transition": 5,
+          "actor": 1,
+          "turn": 5,
+          "whole_turn_seconds": 0.060470800002804026,
+          "slice_seconds": {
+            "count": 38,
+            "min": 4.189999890513718e-05,
+            "median": 0.001206399996590335,
+            "p95": 0.004741400000057183,
+            "max": 0.005677099994500168
+          },
+          "first_plan_accepted_seconds": 0.032187,
+          "first_planned_command_seconds": 0.03279,
+          "first_actual_rules_action": {
+            "seconds": 0.032782599999336526,
+            "kind": "capture"
+          },
+          "work_spent": 282,
+          "remaining_work": 49718,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "30a8ae66edc710ac27aca7ecadf302b735157020e3e39aaaa42ac82f986b7f72",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 43
+                        },
+                        {
+                          "type": "int",
+                          "value": 45
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 45
+                        },
+                        {
+                          "type": "int",
+                          "value": 47
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 44
+                        },
+                        {
+                          "type": "int",
+                          "value": 45
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 47
+                        },
+                        {
+                          "type": "int",
+                          "value": 45
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 4,
+          "actual_events": {
+            "capture": 4,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 14,
+              "after": 2
+            },
+            {
+              "actor": 2,
+              "before": 1,
+              "after": 13
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 39337984,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 27496448,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "330b4de9c182632227f8fa50b74fe23e1348bdfbba55239dcbb81ab707ce939e",
+          "rng_sha256": "f8463e3fa5e27bab7ae8b8d775f26270e270657bd0b295f7f87b6c75696651ba"
+        },
+        {
+          "transition": 6,
+          "actor": 2,
+          "turn": 6,
+          "whole_turn_seconds": 0.06435909999709111,
+          "slice_seconds": {
+            "count": 39,
+            "min": 3.8999991375021636e-05,
+            "median": 0.0010399000020697713,
+            "p95": 0.0053585999994538724,
+            "max": 0.006132299997261725
+          },
+          "first_plan_accepted_seconds": 0.034352,
+          "first_planned_command_seconds": 0.034967,
+          "first_actual_rules_action": {
+            "seconds": 0.0349597000022186,
+            "kind": "capture"
+          },
+          "work_spent": 305,
+          "remaining_work": 49695,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "33e73d46a554af5cf95d6455383e7d1ea7efddc1386b525e02b01b1e1994b1f2",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 54
+                        },
+                        {
+                          "type": "int",
+                          "value": 55
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 53
+                        },
+                        {
+                          "type": "int",
+                          "value": 55
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 53
+                        },
+                        {
+                          "type": "int",
+                          "value": 56
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 55
+                        },
+                        {
+                          "type": "int",
+                          "value": 55
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 4,
+          "actual_events": {
+            "capture": 4,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 2,
+              "after": 18
+            },
+            {
+              "actor": 2,
+              "before": 13,
+              "after": 1
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 39481344,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 27496448,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "815ad8f0056267a5a76207747c1275864d3741cd885906b838f7134794c1fcfb",
+          "rng_sha256": "20cf30e19d9e31008bc081b725d36617579679b427830eb72a00be9ed9f0665f"
+        }
+      ],
+      "persistent_sha256": "815ad8f0056267a5a76207747c1275864d3741cd885906b838f7134794c1fcfb",
+      "rng_sha256": "20cf30e19d9e31008bc081b725d36617579679b427830eb72a00be9ed9f0665f"
+    },
+    {
+      "repeat": 2,
+      "transitions": [
+        {
+          "transition": 1,
+          "actor": 1,
+          "turn": 1,
+          "whole_turn_seconds": 0.04788369999732822,
+          "slice_seconds": {
+            "count": 25,
+            "min": 4.429998807609081e-05,
+            "median": 0.0016475000011269003,
+            "p95": 0.0048900999972829595,
+            "max": 0.005163800000445917
+          },
+          "first_plan_accepted_seconds": 0.023843,
+          "first_planned_command_seconds": 0.024382,
+          "first_actual_rules_action": {
+            "seconds": 0.024374700005864725,
+            "kind": "capture"
+          },
+          "work_spent": 126,
+          "remaining_work": 49874,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "c1f4290f14389af6dd0edb7534b3cfde86bcec113cbc2afb7c5b86d3e9f2ee3c",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 46
+                        },
+                        {
+                          "type": "int",
+                          "value": 44
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 46
+                        },
+                        {
+                          "type": "int",
+                          "value": 43
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 2,
+          "actual_events": {
+            "capture": 2,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 6,
+              "after": 0
+            },
+            {
+              "actor": 2,
+              "before": 6,
+              "after": 10
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 40206336,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 28332032,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "6cbabecafacbe850bc1cb6a6c1ef6e109f1dac485e0cbd381455ed94f4b0ba6a",
+          "rng_sha256": "e9b0632ad89369a00ea1db87382e0a01ca29ab4c7f6cf195f58c62370f3cabc4"
+        },
+        {
+          "transition": 2,
+          "actor": 2,
+          "turn": 2,
+          "whole_turn_seconds": 0.05234960000962019,
+          "slice_seconds": {
+            "count": 27,
+            "min": 7.20000098226592e-05,
+            "median": 0.0019519000052241609,
+            "p95": 0.004984300001524389,
+            "max": 0.005207700000028126
+          },
+          "first_plan_accepted_seconds": 0.02561,
+          "first_planned_command_seconds": 0.026176,
+          "first_actual_rules_action": {
+            "seconds": 0.0261682000127621,
+            "kind": "capture"
+          },
+          "work_spent": 153,
+          "remaining_work": 49847,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "2c0c9131bb2d1a0442007be4214644e14612c0e62f7f4bb3c840d51c5dd54064",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 55
+                        },
+                        {
+                          "type": "int",
+                          "value": 53
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 56
+                        },
+                        {
+                          "type": "int",
+                          "value": 53
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 55
+                        },
+                        {
+                          "type": "int",
+                          "value": 52
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 3,
+          "actual_events": {
+            "capture": 3,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 0,
+              "after": 8
+            },
+            {
+              "actor": 2,
+              "before": 10,
+              "after": 1
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 40742912,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 28790784,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "9aa0caf26fd304240a9fa0847bc18009b0a61ad80de7c0b15b7f09aa39c1429e",
+          "rng_sha256": "fecd2a2b0bf591726d595b1beb02d4489a8bfa15f65a324dd1f16d5dc6b6b527"
+        },
+        {
+          "transition": 3,
+          "actor": 1,
+          "turn": 3,
+          "whole_turn_seconds": 0.04996380000375211,
+          "slice_seconds": {
+            "count": 27,
+            "min": 3.6299999919719994e-05,
+            "median": 0.001313600005232729,
+            "p95": 0.0046107000089250505,
+            "max": 0.005719399996451102
+          },
+          "first_plan_accepted_seconds": 0.023595,
+          "first_planned_command_seconds": 0.02417,
+          "first_actual_rules_action": {
+            "seconds": 0.0241632999968715,
+            "kind": "capture"
+          },
+          "work_spent": 160,
+          "remaining_work": 49840,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "d0e2955a65cb31edb6adaaa9981d40fb6fcb362213f857fcc14c64770d4484ef",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 44
+                        },
+                        {
+                          "type": "int",
+                          "value": 46
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 43
+                        },
+                        {
+                          "type": "int",
+                          "value": 46
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 2,
+          "actual_events": {
+            "capture": 2,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 8,
+              "after": 2
+            },
+            {
+              "actor": 2,
+              "before": 1,
+              "after": 10
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 40853504,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 28852224,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "ca6510526409bca6a98b28238c5e2ee690378d1102e2331965909370d517999a",
+          "rng_sha256": "7d38c75ca74d01f1af8a8a517799c6f38774bd808c420f76f08d875f13c1e4d8"
+        },
+        {
+          "transition": 4,
+          "actor": 2,
+          "turn": 4,
+          "whole_turn_seconds": 0.056374899999354966,
+          "slice_seconds": {
+            "count": 32,
+            "min": 4.020000051241368e-05,
+            "median": 0.0013054000010015443,
+            "p95": 0.005044399993494153,
+            "max": 0.0057336000027135015
+          },
+          "first_plan_accepted_seconds": 0.027237,
+          "first_planned_command_seconds": 0.027905,
+          "first_actual_rules_action": {
+            "seconds": 0.02789699999266304,
+            "kind": "capture"
+          },
+          "work_spent": 205,
+          "remaining_work": 49795,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "7032b7d4271fb5a75547b7af95d83ea0c3fc675c67bf1dcfb9ae2fbb82e3419c",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 51
+                        },
+                        {
+                          "type": "int",
+                          "value": 53
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 54
+                        },
+                        {
+                          "type": "int",
+                          "value": 52
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 54
+                        },
+                        {
+                          "type": "int",
+                          "value": 54
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 3,
+          "actual_events": {
+            "capture": 3,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 2,
+              "after": 14
+            },
+            {
+              "actor": 2,
+              "before": 10,
+              "after": 1
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 40816640,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 28852224,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "c869ed331574cf3703e2786ed0e12c2d20e7b0b6e5103c8544ef7ccf82e765b0",
+          "rng_sha256": "5f7bca9e969c257cf3c4febdee8cecf29a405a47fcde95deacaa8ad6a229fcab"
+        },
+        {
+          "transition": 5,
+          "actor": 1,
+          "turn": 5,
+          "whole_turn_seconds": 0.06664720000117086,
+          "slice_seconds": {
+            "count": 38,
+            "min": 4.030000127386302e-05,
+            "median": 0.0012640499990084209,
+            "p95": 0.006110499991336837,
+            "max": 0.006166899998788722
+          },
+          "first_plan_accepted_seconds": 0.036215,
+          "first_planned_command_seconds": 0.036908,
+          "first_actual_rules_action": {
+            "seconds": 0.03689920000033453,
+            "kind": "capture"
+          },
+          "work_spent": 282,
+          "remaining_work": 49718,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "30a8ae66edc710ac27aca7ecadf302b735157020e3e39aaaa42ac82f986b7f72",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 43
+                        },
+                        {
+                          "type": "int",
+                          "value": 45
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 45
+                        },
+                        {
+                          "type": "int",
+                          "value": 47
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 44
+                        },
+                        {
+                          "type": "int",
+                          "value": 45
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 47
+                        },
+                        {
+                          "type": "int",
+                          "value": 45
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 4,
+          "actual_events": {
+            "capture": 4,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 14,
+              "after": 2
+            },
+            {
+              "actor": 2,
+              "before": 1,
+              "after": 13
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 40886272,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 28852224,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "330b4de9c182632227f8fa50b74fe23e1348bdfbba55239dcbb81ab707ce939e",
+          "rng_sha256": "f8463e3fa5e27bab7ae8b8d775f26270e270657bd0b295f7f87b6c75696651ba"
+        },
+        {
+          "transition": 6,
+          "actor": 2,
+          "turn": 6,
+          "whole_turn_seconds": 0.06833809999807272,
+          "slice_seconds": {
+            "count": 39,
+            "min": 3.959999594371766e-05,
+            "median": 0.0007697999972151592,
+            "p95": 0.0059234000073047355,
+            "max": 0.006073199998354539
+          },
+          "first_plan_accepted_seconds": 0.035844,
+          "first_planned_command_seconds": 0.036533,
+          "first_actual_rules_action": {
+            "seconds": 0.03652539999166038,
+            "kind": "capture"
+          },
+          "work_spent": 305,
+          "remaining_work": 49695,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "33e73d46a554af5cf95d6455383e7d1ea7efddc1386b525e02b01b1e1994b1f2",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 54
+                        },
+                        {
+                          "type": "int",
+                          "value": 55
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 53
+                        },
+                        {
+                          "type": "int",
+                          "value": 55
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 53
+                        },
+                        {
+                          "type": "int",
+                          "value": 56
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 55
+                        },
+                        {
+                          "type": "int",
+                          "value": 55
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 4,
+          "actual_events": {
+            "capture": 4,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 2,
+              "after": 18
+            },
+            {
+              "actor": 2,
+              "before": 13,
+              "after": 1
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 40882176,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 28864512,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "815ad8f0056267a5a76207747c1275864d3741cd885906b838f7134794c1fcfb",
+          "rng_sha256": "20cf30e19d9e31008bc081b725d36617579679b427830eb72a00be9ed9f0665f"
+        }
+      ],
+      "persistent_sha256": "815ad8f0056267a5a76207747c1275864d3741cd885906b838f7134794c1fcfb",
+      "rng_sha256": "20cf30e19d9e31008bc081b725d36617579679b427830eb72a00be9ed9f0665f"
+    },
+    {
+      "repeat": 3,
+      "transitions": [
+        {
+          "transition": 1,
+          "actor": 1,
+          "turn": 1,
+          "whole_turn_seconds": 0.049203400005353615,
+          "slice_seconds": {
+            "count": 25,
+            "min": 5.230000533629209e-05,
+            "median": 0.00185570000030566,
+            "p95": 0.004739399999380112,
+            "max": 0.00490189999982249
+          },
+          "first_plan_accepted_seconds": 0.024281,
+          "first_planned_command_seconds": 0.024871,
+          "first_actual_rules_action": {
+            "seconds": 0.024863200000254437,
+            "kind": "capture"
+          },
+          "work_spent": 126,
+          "remaining_work": 49874,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "c1f4290f14389af6dd0edb7534b3cfde86bcec113cbc2afb7c5b86d3e9f2ee3c",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 46
+                        },
+                        {
+                          "type": "int",
+                          "value": 44
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 46
+                        },
+                        {
+                          "type": "int",
+                          "value": 43
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 2,
+          "actual_events": {
+            "capture": 2,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 6,
+              "after": 0
+            },
+            {
+              "actor": 2,
+              "before": 6,
+              "after": 10
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 41766912,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 29814784,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "6cbabecafacbe850bc1cb6a6c1ef6e109f1dac485e0cbd381455ed94f4b0ba6a",
+          "rng_sha256": "e9b0632ad89369a00ea1db87382e0a01ca29ab4c7f6cf195f58c62370f3cabc4"
+        },
+        {
+          "transition": 2,
+          "actor": 2,
+          "turn": 2,
+          "whole_turn_seconds": 0.050317499990342185,
+          "slice_seconds": {
+            "count": 27,
+            "min": 3.8700003642588854e-05,
+            "median": 0.0018404000002192333,
+            "p95": 0.0048064000002341345,
+            "max": 0.005175099999178201
+          },
+          "first_plan_accepted_seconds": 0.024326,
+          "first_planned_command_seconds": 0.024919,
+          "first_actual_rules_action": {
+            "seconds": 0.024911500004236586,
+            "kind": "capture"
+          },
+          "work_spent": 153,
+          "remaining_work": 49847,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "2c0c9131bb2d1a0442007be4214644e14612c0e62f7f4bb3c840d51c5dd54064",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 55
+                        },
+                        {
+                          "type": "int",
+                          "value": 53
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 56
+                        },
+                        {
+                          "type": "int",
+                          "value": 53
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 55
+                        },
+                        {
+                          "type": "int",
+                          "value": 52
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 3,
+          "actual_events": {
+            "capture": 3,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 0,
+              "after": 8
+            },
+            {
+              "actor": 2,
+              "before": 10,
+              "after": 1
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 42057728,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 30150656,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "9aa0caf26fd304240a9fa0847bc18009b0a61ad80de7c0b15b7f09aa39c1429e",
+          "rng_sha256": "fecd2a2b0bf591726d595b1beb02d4489a8bfa15f65a324dd1f16d5dc6b6b527"
+        },
+        {
+          "transition": 3,
+          "actor": 1,
+          "turn": 3,
+          "whole_turn_seconds": 0.048615699997753836,
+          "slice_seconds": {
+            "count": 27,
+            "min": 4.0099999750964344e-05,
+            "median": 0.0012848999904235825,
+            "p95": 0.004691100009949878,
+            "max": 0.005310699998517521
+          },
+          "first_plan_accepted_seconds": 0.023188,
+          "first_planned_command_seconds": 0.023724,
+          "first_actual_rules_action": {
+            "seconds": 0.02371780000976287,
+            "kind": "capture"
+          },
+          "work_spent": 160,
+          "remaining_work": 49840,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "d0e2955a65cb31edb6adaaa9981d40fb6fcb362213f857fcc14c64770d4484ef",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 44
+                        },
+                        {
+                          "type": "int",
+                          "value": 46
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 43
+                        },
+                        {
+                          "type": "int",
+                          "value": 46
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 2,
+          "actual_events": {
+            "capture": 2,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 8,
+              "after": 2
+            },
+            {
+              "actor": 2,
+              "before": 1,
+              "after": 10
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 42102784,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 30150656,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "ca6510526409bca6a98b28238c5e2ee690378d1102e2331965909370d517999a",
+          "rng_sha256": "7d38c75ca74d01f1af8a8a517799c6f38774bd808c420f76f08d875f13c1e4d8"
+        },
+        {
+          "transition": 4,
+          "actor": 2,
+          "turn": 4,
+          "whole_turn_seconds": 0.05536890000803396,
+          "slice_seconds": {
+            "count": 32,
+            "min": 3.989999822806567e-05,
+            "median": 0.0012465000108932145,
+            "p95": 0.004994100003386848,
+            "max": 0.006326999995508231
+          },
+          "first_plan_accepted_seconds": 0.026147,
+          "first_planned_command_seconds": 0.026711,
+          "first_actual_rules_action": {
+            "seconds": 0.02670370000123512,
+            "kind": "capture"
+          },
+          "work_spent": 205,
+          "remaining_work": 49795,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "7032b7d4271fb5a75547b7af95d83ea0c3fc675c67bf1dcfb9ae2fbb82e3419c",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 51
+                        },
+                        {
+                          "type": "int",
+                          "value": 53
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 54
+                        },
+                        {
+                          "type": "int",
+                          "value": 52
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 54
+                        },
+                        {
+                          "type": "int",
+                          "value": 54
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 3,
+          "actual_events": {
+            "capture": 3,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 2,
+              "after": 14
+            },
+            {
+              "actor": 2,
+              "before": 10,
+              "after": 1
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 42102784,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 30150656,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "c869ed331574cf3703e2786ed0e12c2d20e7b0b6e5103c8544ef7ccf82e765b0",
+          "rng_sha256": "5f7bca9e969c257cf3c4febdee8cecf29a405a47fcde95deacaa8ad6a229fcab"
+        },
+        {
+          "transition": 5,
+          "actor": 1,
+          "turn": 5,
+          "whole_turn_seconds": 0.06190230000356678,
+          "slice_seconds": {
+            "count": 38,
+            "min": 4.2100000428035855e-05,
+            "median": 0.0012279500006115995,
+            "p95": 0.004829900004551746,
+            "max": 0.005800299986731261
+          },
+          "first_plan_accepted_seconds": 0.033254,
+          "first_planned_command_seconds": 0.033861,
+          "first_actual_rules_action": {
+            "seconds": 0.03385350000462495,
+            "kind": "capture"
+          },
+          "work_spent": 282,
+          "remaining_work": 49718,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "30a8ae66edc710ac27aca7ecadf302b735157020e3e39aaaa42ac82f986b7f72",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 43
+                        },
+                        {
+                          "type": "int",
+                          "value": 45
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 45
+                        },
+                        {
+                          "type": "int",
+                          "value": 47
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 44
+                        },
+                        {
+                          "type": "int",
+                          "value": 45
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 1
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 47
+                        },
+                        {
+                          "type": "int",
+                          "value": 45
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 4,
+          "actual_events": {
+            "capture": 4,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 14,
+              "after": 2
+            },
+            {
+              "actor": 2,
+              "before": 1,
+              "after": 13
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 42094592,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 30150656,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "330b4de9c182632227f8fa50b74fe23e1348bdfbba55239dcbb81ab707ce939e",
+          "rng_sha256": "f8463e3fa5e27bab7ae8b8d775f26270e270657bd0b295f7f87b6c75696651ba"
+        },
+        {
+          "transition": 6,
+          "actor": 2,
+          "turn": 6,
+          "whole_turn_seconds": 0.06468199999653734,
+          "slice_seconds": {
+            "count": 39,
+            "min": 3.779999678954482e-05,
+            "median": 0.0006714999908581376,
+            "p95": 0.005362099997000769,
+            "max": 0.0062101999938022345
+          },
+          "first_plan_accepted_seconds": 0.034634,
+          "first_planned_command_seconds": 0.03527,
+          "first_actual_rules_action": {
+            "seconds": 0.03526239999337122,
+            "kind": "capture"
+          },
+          "work_spent": 305,
+          "remaining_work": 49695,
+          "passes": 2,
+          "stop_reason": "save_goal",
+          "commands_sha256": "33e73d46a554af5cf95d6455383e7d1ea7efddc1386b525e02b01b1e1994b1f2",
+          "commands": {
+            "type": "tuple",
+            "items": [
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 54
+                        },
+                        {
+                          "type": "int",
+                          "value": 55
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 53
+                        },
+                        {
+                          "type": "int",
+                          "value": 55
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 53
+                        },
+                        {
+                          "type": "int",
+                          "value": 56
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              },
+              {
+                "type": "dataclass",
+                "class": "Action",
+                "fields": [
+                  [
+                    "kind",
+                    {
+                      "type": "str",
+                      "value": "capture"
+                    }
+                  ],
+                  [
+                    "actor",
+                    {
+                      "type": "int",
+                      "value": 2
+                    }
+                  ],
+                  [
+                    "source",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "target",
+                    {
+                      "type": "tuple",
+                      "items": [
+                        {
+                          "type": "int",
+                          "value": 55
+                        },
+                        {
+                          "type": "int",
+                          "value": 55
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    "amount",
+                    {
+                      "type": "NoneType",
+                      "value": null
+                    }
+                  ],
+                  [
+                    "options",
+                    {
+                      "type": "mapping",
+                      "items": []
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "command_count": 4,
+          "actual_events": {
+            "capture": 4,
+            "turn": 1,
+            "upkeep": 1
+          },
+          "wallets": [
+            {
+              "actor": 1,
+              "before": 2,
+              "after": 18
+            },
+            {
+              "actor": 2,
+              "before": 13,
+              "after": 1
+            }
+          ],
+          "end_turn_committed": true,
+          "memory_before_proof": {
+            "rss_bytes": 42131456,
+            "peak_rss_bytes": 48533504,
+            "private_bytes": 30150656,
+            "peak_private_bytes": 36999168,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 8524
+          },
+          "persistent_sha256": "815ad8f0056267a5a76207747c1275864d3741cd885906b838f7134794c1fcfb",
+          "rng_sha256": "20cf30e19d9e31008bc081b725d36617579679b427830eb72a00be9ed9f0665f"
+        }
+      ],
+      "persistent_sha256": "815ad8f0056267a5a76207747c1275864d3741cd885906b838f7134794c1fcfb",
+      "rng_sha256": "20cf30e19d9e31008bc081b725d36617579679b427830eb72a00be9ed9f0665f"
+    }
+  ],
+  "fixture": {
+    "fixture": "provided_baseline_checkpoint",
+    "path": "${PROJECT}\\.local\\optimization\\D_early_BASELINE.fixture.json",
+    "file_sha256": "f48f6e808301888233a9c018ec8e467282ec26b126d7ed612e55cff145dfd670"
+  },
+  "settings": {
+    "map_size": 100,
+    "capture_cost": 3,
+    "recruit_cost": 2,
+    "cavalry_cost": 4,
+    "archer_cost": 4,
+    "artillery_cost": 8,
+    "archer_range": 2,
+    "artillery_range": 3,
+    "veteran_xp": 3,
+    "veteran_bonus": 0.1,
+    "cavalry_charge_bonus": 0.25,
+    "cavalry_fort_penalty": 0.25,
+    "flank_bonus": 0.25,
+    "archer_damage": 0.5,
+    "artillery_damage": 1,
+    "plain_income": 1,
+    "mine_income": 3,
+    "initial_gold": 6,
+    "initial_power": 3,
+    "unit_type": "infantry",
+    "min_garrison": 1,
+    "mountain_density": 0.09375,
+    "mine_density": 0.0625,
+    "forest_density": 0.08,
+    "swamp_density": 0.04,
+    "river_density": 0.015,
+    "forest_income": 0,
+    "swamp_income": 1,
+    "start_clear_radius": 2,
+    "min_start_distance": 1,
+    "start_mode": "district",
+    "placement_mode": "close",
+    "district_size": 4,
+    "start_mine_count": 2,
+    "resource_radius": 6,
+    "ruin_density": 0.01,
+    "ruin_gold": 5,
+    "ruin_reinforcements": 2,
+    "ruin_intel_radius": 1,
+    "pillage_loot": 5,
+    "pillage_turns": 3,
+    "tower_cost": 6,
+    "fort_cost": 8,
+    "barracks_cost": 8,
+    "market_cost": 10,
+    "forest_defense_bonus": 0.25,
+    "fort_defense_bonus": 0.25,
+    "swamp_capture_multiplier": 2,
+    "supply_enabled": true,
+    "isolation_attrition": false,
+    "upkeep_enabled": true,
+    "upkeep_base_free": 10,
+    "upkeep_income_factor": 2,
+    "upkeep_divisor": 5,
+    "tower_radius": 3,
+    "base_vision_radius": 2,
+    "fog_enabled": true,
+    "spy_cost": 4,
+    "spy_radius": 1,
+    "seed": 101,
+    "rules_version": 2,
+    "generator_version": 5,
+    "save_version": 2,
+    "ai_difficulty": "tactician",
+    "ai_personality": "aggressor",
+    "ai_work_budget": 50000,
+    "ai_max_fronts": 3,
+    "ai_attention_sites": 96,
+    "ai_market_payback_turns": 4,
+    "ai_bank_horizon": 4,
+    "display_speed": "fast",
+    "sound_enabled": false
+  },
+  "factions": [
+    {
+      "id": 1,
+      "name": "Bot 1",
+      "controller": "bot",
+      "gold": 6,
+      "difficulty": "tactician",
+      "personality": "aggressor",
+      "start": [
+        46,
+        46
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Bot 2",
+      "controller": "bot",
+      "gold": 6,
+      "difficulty": "tactician",
+      "personality": "economist",
+      "start": [
+        53,
+        53
+      ]
+    }
+  ],
+  "fixture_fingerprint_before_checkpoint": "f4ab19452b87c0d18641d60f6d888181b7fb72e490add5b452b116cd974aea3b",
+  "fixture_fingerprint_after_checkpoint": "f4ab19452b87c0d18641d60f6d888181b7fb72e490add5b452b116cd974aea3b",
+  "checkpoint": {
+    "path": "${PROJECT}\\.local\\optimization\\D_FINAL.fixture.json",
+    "bytes": 136736,
+    "sha256": "f48f6e808301888233a9c018ec8e467282ec26b126d7ed612e55cff145dfd670"
+  },
+  "source_after": {
+    "root": "${PROJECT}\\.local\\optimization_final_77f1f2e81510",
+    "declared_commit": "77f1f2e81510bd269dfcbb113107e9ac87f9f4d3",
+    "files_sha256": {
+      "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+      "strategy/ai.py": "be3d2e6f16f13499c724db77f6fde87725419bfeba51a6ebef290c02519028fb",
+      "strategy/ai_cache.py": "82759afd36e65e321e86bd1281899ef3c4f0df4dc3e3e83036a57feec5eabd84",
+      "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+      "strategy/ai_yellow.py": "929902a75655c96bb367f89c6bb1e38e7ddb937942d265ddf48a96ab5c8e36fa",
+      "strategy/armies.py": "a90272c9a35005ef543b77b094e79b1b16fbff1dc42c8141ed329a840b37d2ae",
+      "strategy/camera.py": "04cd3dd05eb092aeb240fc4e872a833a8ba7bfe1eed03d914c0c04c6a918dd6f",
+      "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+      "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+      "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+      "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+      "strategy/io_coordinator.py": "a67e39bdd1bec9c37335b8bc8f2fceaea5272979eaf6097c24301c1290bec466",
+      "strategy/io_loading.py": "a1da7107d9bcaf1b3512722ec4bac73c766409e9115379760c14f0688f2ee3ee",
+      "strategy/io_snapshot.py": "338104042d4788580d2e64fafd55bc582029015306b49e0f3b083ecb7ff226ac",
+      "strategy/io_ui_adapter.py": "6620445bd7c1235117fcd3c65aa954e817ee3bb9710eb167c4242ce86b8e4b45",
+      "strategy/main_menu.py": "6e91a841bd4d1f0dead51a482262683c21fc5813a6499694a5ac207e09c10dc8",
+      "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+      "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+      "strategy/orders.py": "6a9b499beea9ec005264730c3d29544841b743b654aba730d66409f324890b1e",
+      "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+      "strategy/persistence.py": "941ad14029e651a21dd32bf20909c56ecfd2206fbac35c91a73d97ccc2e540d5",
+      "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+      "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+      "strategy/rendering.py": "4a27ebe2142f77fa41f4bc9d8afabb1beca1634bb48cf8ee4282f75802aa8b68",
+      "strategy/reports.py": "b1862aeb620bd8309fb1759f1cb24ff370f71ce27b79239bb4e308e0723402ca",
+      "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+      "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+      "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+      "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+      "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+      "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+      "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+      "strategy/ui.py": "0db0285e20f63152d3bd350319139e2a4c134297f4118b751d60c4c92e988d66",
+      "neiroset.py": "821b721a26c4749d953657359d822c297a2d688b95bb824eea57fa10f36148aa"
+    },
+    "tree_sha256": "f295e5a5020122ba24b19c7ae28dce66871d7fedc5ef52f724f92621cf033798"
+  },
+  "source_unchanged": true,
+  "finished_utc": "2026-12-22T16:53:01.283805+00:00",
+  "final_process_memory": {
+    "rss_bytes": 42184704,
+    "peak_rss_bytes": 48533504,
+    "private_bytes": 30433280,
+    "peak_private_bytes": 36999168,
+    "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+    "pid": 8524
+  },
+  "invariants": {
+    "functional_checks": 0,
+    "all_functional_checks": true,
+    "final_fingerprints": [
+      "815ad8f0056267a5a76207747c1275864d3741cd885906b838f7134794c1fcfb",
+      "815ad8f0056267a5a76207747c1275864d3741cd885906b838f7134794c1fcfb",
+      "815ad8f0056267a5a76207747c1275864d3741cd885906b838f7134794c1fcfb"
+    ],
+    "repeated_logical_outcomes_equal": true,
+    "no_new_latency_threshold": true
+  },
+  "summary": {
+    "six_transition_seconds": {
+      "count": 3,
+      "min": 0.3300898000015877,
+      "median": 0.33434349998424295,
+      "p95": 0.34155730000929907,
+      "max": 0.34155730000929907
+    },
+    "transitions_per_repetition": [
+      6,
+      6,
+      6
+    ]
+  },
+  "raw_private_sha256": "53c90cd6d57bf24831423670e005bd84b803b7d182596108b2b98f78ba3add00"
+}

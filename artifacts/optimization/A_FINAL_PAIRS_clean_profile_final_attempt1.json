@@ -1,0 +1,154 @@
+{
+  "status": "complete",
+  "started_utc": "2026-12-22T16:09:36.581446+00:00",
+  "source": {
+    "root": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37",
+    "declared_commit": "054d6378ce3777e79a438c0c22564b9c3f9592a1",
+    "files_sha256": {
+      "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+      "strategy/ai.py": "be3d2e6f16f13499c724db77f6fde87725419bfeba51a6ebef290c02519028fb",
+      "strategy/ai_cache.py": "82759afd36e65e321e86bd1281899ef3c4f0df4dc3e3e83036a57feec5eabd84",
+      "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+      "strategy/ai_yellow.py": "929902a75655c96bb367f89c6bb1e38e7ddb937942d265ddf48a96ab5c8e36fa",
+      "strategy/armies.py": "a90272c9a35005ef543b77b094e79b1b16fbff1dc42c8141ed329a840b37d2ae",
+      "strategy/camera.py": "04cd3dd05eb092aeb240fc4e872a833a8ba7bfe1eed03d914c0c04c6a918dd6f",
+      "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+      "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+      "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+      "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+      "strategy/io_coordinator.py": "a67e39bdd1bec9c37335b8bc8f2fceaea5272979eaf6097c24301c1290bec466",
+      "strategy/io_loading.py": "76703c9c7f331429f248a8aeeb73311bf0cb642bb49858e4b920210fc2950440",
+      "strategy/io_snapshot.py": "338104042d4788580d2e64fafd55bc582029015306b49e0f3b083ecb7ff226ac",
+      "strategy/io_ui_adapter.py": "6620445bd7c1235117fcd3c65aa954e817ee3bb9710eb167c4242ce86b8e4b45",
+      "strategy/main_menu.py": "6e91a841bd4d1f0dead51a482262683c21fc5813a6499694a5ac207e09c10dc8",
+      "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+      "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+      "strategy/orders.py": "6a9b499beea9ec005264730c3d29544841b743b654aba730d66409f324890b1e",
+      "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+      "strategy/persistence.py": "941ad14029e651a21dd32bf20909c56ecfd2206fbac35c91a73d97ccc2e540d5",
+      "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+      "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+      "strategy/rendering.py": "4a27ebe2142f77fa41f4bc9d8afabb1beca1634bb48cf8ee4282f75802aa8b68",
+      "strategy/reports.py": "b1862aeb620bd8309fb1759f1cb24ff370f71ce27b79239bb4e308e0723402ca",
+      "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+      "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+      "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+      "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+      "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+      "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+      "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+      "strategy/ui.py": "0db0285e20f63152d3bd350319139e2a4c134297f4118b751d60c4c92e988d66",
+      "neiroset.py": "821b721a26c4749d953657359d822c297a2d688b95bb824eea57fa10f36148aa"
+    },
+    "tree_sha256": "f5d27bd782670a46fe432431b9b86f83bda508e475916ad37ab49c966854e99e"
+  },
+  "tool_sha256": "0447d5e6fc6ddb7ba7c02074b38cfcfc8e624b1317d08920fd0f50a810055691",
+  "environment": {
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.22631-SP0",
+    "pid": 4780,
+    "processor": "Intel64 Family 6 Model 58 Stepping 9, GenuineIntel",
+    "logical_cpus": 4,
+    "common_version": 3,
+    "percentile": "nearest rank ceil(.95*n)"
+  },
+  "checkpoint_sha256": "045082c6f6a053c3bc77d888c0b7260a2a42c673edad27b5aee5d7f18e1dece1",
+  "mode": "profile",
+  "warmth": "cold",
+  "samples": [
+    {
+      "mode": "profile",
+      "repeat": 0,
+      "warmth": "cold",
+      "load_seconds": 0.6073507999972207,
+      "whole_turn_seconds": 88.10007129999576,
+      "first_plan_seconds": 87.72728229999484,
+      "whole_turn_process_cpu_seconds": 63.265625,
+      "starting_actor_prefix": {
+        "actor": 1,
+        "turn_number": 39,
+        "pending": [],
+        "scope": "checkpoint entry; the actor's prefix is already complete in this fixture"
+      },
+      "incoming_actor_prefix_at_end": [
+        {
+          "actor": 2,
+          "turn_number": 40,
+          "seconds": 0.013049300003331155,
+          "scope": "incoming actor prefix inside end_turn; not the starting actor's completed prefix"
+        }
+      ],
+      "first_any_actual_action_seconds": 0.05734669999219477,
+      "first_planned_actual_action_seconds": 87.7673986999871,
+      "max_generator_slice_seconds": 0.7496451000042725,
+      "preparation_seconds": {
+        "signature": 0.08913980000943411,
+        "snapshot": 0.010485399994649924,
+        "action_view_including_nested": 0.10844179938430898,
+        "simulation_steps": 0.044790400002966635
+      },
+      "initial_persistent_fingerprint": "35125a26c4e0a4cdbe08dbe37c23bb2054be4dd48b65da1067bc5c1eb3b5f1fb",
+      "initial_rng_fingerprint": "835f8528e93aa0ad728d145ffe5fb162455431925931e34c5735aa0395b744b6",
+      "final_persistent_fingerprint": "689315927da9e7265007568f8b73aa46b567fcfea662723fefda30237d5c6cc0",
+      "final_rng_fingerprint": "8bd4ccd57d5b40a61f8bab7ee0c3a23660ed3ef2c7c938845d24e1abde919d42",
+      "commands_sha256": "7790a7b86e45522bc64f61014ecbad91800b24f3c2a6497ffe481d4a59bd5168",
+      "per_command_outcome_sha256": "2e55a329df9ebb6073b14de9973d83ab6ebcc5dccf18f41721e0179ba2e9b927",
+      "work_cursor_sha256": "3f27943d6192bcfde0ae173823e0a2cca2e5c9367b45a7141c9e5b9a2ff296de",
+      "commands": 55,
+      "plans": [
+        {
+          "accepted": true,
+          "seconds": 87.72728229999484,
+          "work": 50000,
+          "stop_reason": "work_limit",
+          "commands_sha256": "21e66a49e2cce6601c0ed5d8f41850a9ae695e139494d55ebb3a7b819e3d21be",
+          "rng_after_sha256": "15775c0db241fecd88144c4c0426e9bcd0f0ca1dd50fd3ca44b73afc234143bc",
+          "memory_sha256": "ec658cdff1ab1befb719d7fc597a3a8faeb9225977d3589ba3ccaea46126f8fa"
+        }
+      ],
+      "golden_trace_exact": true,
+      "spent": 50000,
+      "remaining": 0,
+      "stop_reason": "work_limit",
+      "end_turn_committed": true,
+      "memory": {
+        "samples": 1,
+        "scope": "before turn only; profiling disables the polling thread",
+        "rss_bytes": 88477696,
+        "private_bytes": 77459456,
+        "peak_rss_bytes": 115826688,
+        "peak_private_bytes": 104239104
+      },
+      "interpretation": "Headless measured turn includes lightweight timing/outcome references and OS polling; expensive hashes/load/report excluded. Nested preparation measurements overlap.",
+      "profile_path": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\profiles\\final_pairs\\A_FINAL_PAIRS_clean_profile_final_attempt1_cold_0.prof",
+      "profile_top_cumulative": "         84961055 function calls (84766723 primitive calls) in 86.692 seconds\n\n   Ordered by: cumulative time\n   List reduced from 593 to 40 due to restriction <40>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n7909/1665    0.006    0.000   88.084    0.053 {built-in method builtins.next}\n     1665    0.003    0.000   88.082    0.053 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai_turn.py:327(iter_ai_turn)\n     1604    0.003    0.000   87.529    0.055 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai_turn.py:196(__next__)\n     1604    0.004    0.000   87.521    0.055 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai_turn.py:148(_iterate)\n     1601    0.001    0.000   87.439    0.055 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai.py:698(iter_ai_plan)\n     1595    0.001    0.000   87.389    0.055 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai_yellow.py:451(plan_yellow)\n     1595    0.004    0.000   87.387    0.055 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\armies.py:144(iterate_with_normalization)\n     1595    0.447    0.000   87.377    0.055 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai_yellow.py:457(_plan_yellow_steps)\n    12029    1.802    0.000   40.459    0.003 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\rules.py:273(calculate_mixed_combat)\n     4867    0.296    0.000   37.626    0.008 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai_yellow.py:317(_recruit_purpose)\n    32996    0.637    0.000   32.182    0.001 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\armies.py:493(split_losses)\n   184448    0.340    0.000   29.820    0.000 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\armies.py:160(compact)\n   184220    2.328    0.000   29.314    0.000 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\armies.py:118(normalize)\n    14108    0.023    0.000   20.992    0.001 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai_yellow.py:93(_guard)\n    14108    0.040    0.000   20.854    0.001 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai_cache.py:68(guard)\n     1296    0.123    0.000   20.737    0.016 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai_yellow.py:101(_guard_uncached)\n    12068    0.028    0.000   19.189    0.002 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai_yellow.py:168(_attack)\n    12068    0.150    0.000   19.049    0.002 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai_cache.py:98(attack)\n      619    0.010    0.000   18.000    0.029 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai_yellow.py:175(_attack_uncached)\n    59062    1.049    0.000   16.924    0.000 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\armies.py:167(_compact_uncached)\n     8938    0.550    0.000   15.276    0.002 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\rules.py:364(calculate_ranged_combat)\n   557785    0.625    0.000   13.809    0.000 {built-in method builtins.all}\n     1448    0.116    0.000   12.325    0.009 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai_yellow.py:130(holds)\n    29749    0.168    0.000   11.951    0.000 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\rules.py:718(forecast)\n     4153    0.025    0.000   11.758    0.003 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai_yellow.py:139(<genexpr>)\n    62795    0.860    0.000   11.425    0.000 {built-in method builtins.sorted}\n970864/889472    0.961    0.000   10.740    0.000 {built-in method builtins.any}\n     2226    0.118    0.000   10.486    0.005 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai_yellow.py:407(_attainable)\n   219977    8.125    0.000    9.681    0.000 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\armies.py:183(_canonical_read_signature)\n   743580    2.233    0.000    9.464    0.000 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\armies.py:45(segment)\n     9053    0.167    0.000    9.369    0.001 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai_yellow.py:28(_pick)\n     3434    0.013    0.000    8.449    0.002 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\ai_yellow.py:582(<genexpr>)\n    46538    5.861    0.000    8.037    0.000 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\armies.py:249(_subtract)\n   765406    3.213    0.000    7.350    0.000 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\armies.py:34(_ref)\n    13077    0.388    0.000    6.482    0.000 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\armies.py:293(select_troops)\n  1899876    4.013    0.000    6.399    0.000 C:\\Program Files\\Python312\\Lib\\fractions.py:186(__new__)\n  2527274    4.242    0.000    6.356    0.000 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\armies.py:27(_lot)\n 10479792    3.441    0.000    6.186    0.000 {built-in method builtins.isinstance}\n    29749    0.827    0.000    5.555    0.000 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\rules.py:496(validate)\n    65799    0.446    0.000    5.358    0.000 C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37\\strategy\\armies.py:506(evolve_segments)\n\n\n",
+      "profiler_overhead": true
+    }
+  ],
+  "source_unchanged": true,
+  "summary_scope": "Fresh interpreter, same checkpoint.",
+  "summary": {
+    "first_plan_seconds": {
+      "count": 1,
+      "min": 87.72728229999484,
+      "median": 87.72728229999484,
+      "p95": 87.72728229999484,
+      "max": 87.72728229999484
+    },
+    "first_planned_actual_action_seconds": {
+      "count": 1,
+      "min": 87.7673986999871,
+      "median": 87.7673986999871,
+      "p95": 87.7673986999871,
+      "max": 87.7673986999871
+    },
+    "whole_turn_seconds": {
+      "count": 1,
+      "min": 88.10007129999576,
+      "median": 88.10007129999576,
+      "p95": 88.10007129999576,
+      "max": 88.10007129999576
+    }
+  },
+  "finished_utc": "2026-12-22T16:11:07.387410+00:00"
+}

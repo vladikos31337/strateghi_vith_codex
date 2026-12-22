@@ -1,0 +1,1546 @@
+{
+  "status": "complete",
+  "started_utc": "2026-12-22T15:53:42.367658+00:00",
+  "environment": {
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.22631-SP0",
+    "pid": 3664,
+    "processor": "Intel64 Family 6 Model 58 Stepping 9, GenuineIntel",
+    "logical_cpus": 4,
+    "common_version": 3,
+    "percentile": "nearest rank ceil(.95*n)"
+  },
+  "spec": {
+    "sources": {
+      "before": {
+        "root": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_baseline_a6954e5",
+        "declared_commit": "a6954e5bd1fd8aaacbdb075a79b7427006df57cd",
+        "files_sha256": {
+          "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+          "strategy/ai.py": "c7a73ffb69c7c0615417e0ae6567c448a1faded021889d0298ab708a69e1d262",
+          "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+          "strategy/ai_yellow.py": "ec77fab7ce1c1432c7ce6e6cb54c99f47635c1b78daafeb4d72e62b9a950fbd7",
+          "strategy/armies.py": "f486543856206ac8bd4c9323e80d321faf4138271c5b346cec599385d27aec27",
+          "strategy/camera.py": "04cd3dd05eb092aeb240fc4e872a833a8ba7bfe1eed03d914c0c04c6a918dd6f",
+          "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+          "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+          "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+          "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+          "strategy/main_menu.py": "87e1f549af09e79d9ee1e123db9f3d290125b7fd52faddcc5fd9562e1f9bf912",
+          "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+          "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+          "strategy/orders.py": "3256b15a790543f68ef224b0f66a371cbbb36e0124db026e0ef93e50696d158e",
+          "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+          "strategy/persistence.py": "db61820f5c39fc0096b5d8e52f6cba39c133f6066a4010af4c13da767d6045c1",
+          "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+          "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+          "strategy/rendering.py": "2fd137954d043d624dd5b79832c8b2b5cfbdef93ce418a5fdebdb2e8fc639104",
+          "strategy/reports.py": "b1862aeb620bd8309fb1759f1cb24ff370f71ce27b79239bb4e308e0723402ca",
+          "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+          "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+          "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+          "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+          "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+          "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+          "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+          "strategy/ui.py": "1ec92999fad23f58a4a67c42c7a89abe28e56a4c5bbf18388e2d5256d35b3bf5",
+          "neiroset.py": "821b721a26c4749d953657359d822c297a2d688b95bb824eea57fa10f36148aa"
+        },
+        "tree_sha256": "89cac214275843f6019eb888a1f73902dc5bc6fd1acaa0bc8503bf98689e494e"
+      },
+      "final": {
+        "root": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37",
+        "declared_commit": "054d6378ce3777e79a438c0c22564b9c3f9592a1",
+        "files_sha256": {
+          "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+          "strategy/ai.py": "be3d2e6f16f13499c724db77f6fde87725419bfeba51a6ebef290c02519028fb",
+          "strategy/ai_cache.py": "82759afd36e65e321e86bd1281899ef3c4f0df4dc3e3e83036a57feec5eabd84",
+          "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+          "strategy/ai_yellow.py": "929902a75655c96bb367f89c6bb1e38e7ddb937942d265ddf48a96ab5c8e36fa",
+          "strategy/armies.py": "a90272c9a35005ef543b77b094e79b1b16fbff1dc42c8141ed329a840b37d2ae",
+          "strategy/camera.py": "04cd3dd05eb092aeb240fc4e872a833a8ba7bfe1eed03d914c0c04c6a918dd6f",
+          "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+          "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+          "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+          "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+          "strategy/io_coordinator.py": "a67e39bdd1bec9c37335b8bc8f2fceaea5272979eaf6097c24301c1290bec466",
+          "strategy/io_loading.py": "76703c9c7f331429f248a8aeeb73311bf0cb642bb49858e4b920210fc2950440",
+          "strategy/io_snapshot.py": "338104042d4788580d2e64fafd55bc582029015306b49e0f3b083ecb7ff226ac",
+          "strategy/io_ui_adapter.py": "6620445bd7c1235117fcd3c65aa954e817ee3bb9710eb167c4242ce86b8e4b45",
+          "strategy/main_menu.py": "6e91a841bd4d1f0dead51a482262683c21fc5813a6499694a5ac207e09c10dc8",
+          "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+          "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+          "strategy/orders.py": "6a9b499beea9ec005264730c3d29544841b743b654aba730d66409f324890b1e",
+          "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+          "strategy/persistence.py": "941ad14029e651a21dd32bf20909c56ecfd2206fbac35c91a73d97ccc2e540d5",
+          "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+          "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+          "strategy/rendering.py": "4a27ebe2142f77fa41f4bc9d8afabb1beca1634bb48cf8ee4282f75802aa8b68",
+          "strategy/reports.py": "b1862aeb620bd8309fb1759f1cb24ff370f71ce27b79239bb4e308e0723402ca",
+          "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+          "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+          "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+          "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+          "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+          "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+          "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+          "strategy/ui.py": "0db0285e20f63152d3bd350319139e2a4c134297f4118b751d60c4c92e988d66",
+          "neiroset.py": "821b721a26c4749d953657359d822c297a2d688b95bb824eea57fa10f36148aa"
+        },
+        "tree_sha256": "f5d27bd782670a46fe432431b9b86f83bda508e475916ad37ab49c966854e99e"
+      }
+    },
+    "checkpoint_sha256": "045082c6f6a053c3bc77d888c0b7260a2a42c673edad27b5aee5d7f18e1dece1",
+    "golden_sha256": "f76b7a92e1460f9c33f0b986048ae2063aa79e2f404463baa6215b0968a19c34",
+    "reference_sha256": "288f436fb518b806320835d231df48b456f018de3eba89f8330c280c618a56b7",
+    "worker_sha256": "0447d5e6fc6ddb7ba7c02074b38cfcfc8e624b1317d08920fd0f50a810055691",
+    "common_sha256": "a527532aeb3df9bc2e08d6ca011aa8d5e5c0efdd068489d716118e1c571394d1"
+  },
+  "jobs": [
+    {
+      "job": {
+        "id": "cold_1_before",
+        "source": "before",
+        "mode": "timing",
+        "warmth": "cold",
+        "repeats": 1
+      },
+      "status": "complete",
+      "attempts": [
+        {
+          "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_1_before_attempt1.json",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "-u",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\tools\\optimization_ai.py",
+            "--source-root",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_baseline_a6954e5",
+            "--checkpoint",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\late64_202\\before_global_39.json",
+            "--golden",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\replay_late64_202_ATTEMPT2.json",
+            "--mode",
+            "timing",
+            "--warmth",
+            "cold",
+            "--repeats",
+            "1",
+            "--profile-dir",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\profiles\\final_pairs",
+            "--output",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_1_before_attempt1.json"
+          ],
+          "started_utc": "2026-12-22T15:53:42.951126+00:00",
+          "background_before": {
+            "available": true,
+            "at_utc": "2026-12-22T15:53:42.948582+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.140625,
+                "WorkingSet64": 26394624,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 117.453125,
+                "WorkingSet64": 219082752,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11300958208,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "returncode": 0,
+          "finished_utc": "2026-12-22T15:54:54.094005+00:00",
+          "coordinator_wall_seconds": 71.14021820000198,
+          "stdout": "timing/cold/0: first=67.485s planned_action=67.497s whole=67.602s exact=True\n",
+          "stderr": "",
+          "background_after": {
+            "available": true,
+            "at_utc": "2026-12-22T15:54:54.093005+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.140625,
+                "WorkingSet64": 28110848,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 119.484375,
+                "WorkingSet64": 219082752,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11302670336,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "stable_background_python_deltas": [
+            {
+              "pid": 8988,
+              "cpu_seconds": 2.03125,
+              "rss_before_bytes": 219082752,
+              "rss_after_bytes": 219082752
+            },
+            {
+              "pid": 10124,
+              "cpu_seconds": 0,
+              "rss_before_bytes": 4177920,
+              "rss_after_bytes": 4177920
+            }
+          ],
+          "background_scope": "child lifetime including load/proofs; warm child covers initial plus three turns"
+        }
+      ],
+      "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_1_before_attempt1.json"
+    },
+    {
+      "job": {
+        "id": "cold_1_final",
+        "source": "final",
+        "mode": "timing",
+        "warmth": "cold",
+        "repeats": 1
+      },
+      "status": "complete",
+      "attempts": [
+        {
+          "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_1_final_attempt1.json",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "-u",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\tools\\optimization_ai.py",
+            "--source-root",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37",
+            "--checkpoint",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\late64_202\\before_global_39.json",
+            "--golden",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\replay_late64_202_ATTEMPT2.json",
+            "--mode",
+            "timing",
+            "--warmth",
+            "cold",
+            "--repeats",
+            "1",
+            "--profile-dir",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\profiles\\final_pairs",
+            "--output",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_1_final_attempt1.json"
+          ],
+          "started_utc": "2026-12-22T15:54:54.437713+00:00",
+          "background_before": {
+            "available": true,
+            "at_utc": "2026-12-22T15:54:54.437713+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.140625,
+                "WorkingSet64": 28413952,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 119.5,
+                "WorkingSet64": 219082752,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11307020288,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "returncode": 0,
+          "finished_utc": "2026-12-22T15:55:29.185531+00:00",
+          "coordinator_wall_seconds": 34.74413099999947,
+          "stdout": "timing/cold/0: first=31.027s planned_action=31.039s whole=31.144s exact=True\n",
+          "stderr": "",
+          "background_after": {
+            "available": true,
+            "at_utc": "2026-12-22T15:55:29.184531+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.140625,
+                "WorkingSet64": 28442624,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 120.71875,
+                "WorkingSet64": 219344896,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11297370112,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "stable_background_python_deltas": [
+            {
+              "pid": 8988,
+              "cpu_seconds": 1.21875,
+              "rss_before_bytes": 219082752,
+              "rss_after_bytes": 219344896
+            },
+            {
+              "pid": 10124,
+              "cpu_seconds": 0,
+              "rss_before_bytes": 4177920,
+              "rss_after_bytes": 4177920
+            }
+          ],
+          "background_scope": "child lifetime including load/proofs; warm child covers initial plus three turns"
+        }
+      ],
+      "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_1_final_attempt1.json"
+    },
+    {
+      "job": {
+        "id": "cold_2_before",
+        "source": "before",
+        "mode": "timing",
+        "warmth": "cold",
+        "repeats": 1
+      },
+      "status": "complete",
+      "attempts": [
+        {
+          "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_2_before_attempt1.json",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "-u",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\tools\\optimization_ai.py",
+            "--source-root",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_baseline_a6954e5",
+            "--checkpoint",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\late64_202\\before_global_39.json",
+            "--golden",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\replay_late64_202_ATTEMPT2.json",
+            "--mode",
+            "timing",
+            "--warmth",
+            "cold",
+            "--repeats",
+            "1",
+            "--profile-dir",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\profiles\\final_pairs",
+            "--output",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_2_before_attempt1.json"
+          ],
+          "started_utc": "2026-12-22T15:55:29.531101+00:00",
+          "background_before": {
+            "available": true,
+            "at_utc": "2026-12-22T15:55:29.531101+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.140625,
+                "WorkingSet64": 28745728,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 120.71875,
+                "WorkingSet64": 219344896,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11297144832,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "returncode": 0,
+          "finished_utc": "2026-12-22T15:56:40.981469+00:00",
+          "coordinator_wall_seconds": 71.44616909998877,
+          "stdout": "timing/cold/0: first=67.807s planned_action=67.820s whole=67.926s exact=True\n",
+          "stderr": "",
+          "background_after": {
+            "available": true,
+            "at_utc": "2026-12-22T15:56:40.980470+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.140625,
+                "WorkingSet64": 28917760,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 122.65625,
+                "WorkingSet64": 219344896,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11308679168,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "stable_background_python_deltas": [
+            {
+              "pid": 8988,
+              "cpu_seconds": 1.9375,
+              "rss_before_bytes": 219344896,
+              "rss_after_bytes": 219344896
+            },
+            {
+              "pid": 10124,
+              "cpu_seconds": 0,
+              "rss_before_bytes": 4177920,
+              "rss_after_bytes": 4177920
+            }
+          ],
+          "background_scope": "child lifetime including load/proofs; warm child covers initial plus three turns"
+        }
+      ],
+      "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_2_before_attempt1.json"
+    },
+    {
+      "job": {
+        "id": "cold_2_final",
+        "source": "final",
+        "mode": "timing",
+        "warmth": "cold",
+        "repeats": 1
+      },
+      "status": "complete",
+      "attempts": [
+        {
+          "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_2_final_attempt1.json",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "-u",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\tools\\optimization_ai.py",
+            "--source-root",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37",
+            "--checkpoint",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\late64_202\\before_global_39.json",
+            "--golden",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\replay_late64_202_ATTEMPT2.json",
+            "--mode",
+            "timing",
+            "--warmth",
+            "cold",
+            "--repeats",
+            "1",
+            "--profile-dir",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\profiles\\final_pairs",
+            "--output",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_2_final_attempt1.json"
+          ],
+          "started_utc": "2026-12-22T15:56:41.323348+00:00",
+          "background_before": {
+            "available": true,
+            "at_utc": "2026-12-22T15:56:41.323348+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.140625,
+                "WorkingSet64": 29106176,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 122.671875,
+                "WorkingSet64": 219344896,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11308802048,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "returncode": 0,
+          "finished_utc": "2026-12-22T15:57:16.064084+00:00",
+          "coordinator_wall_seconds": 34.737538200002746,
+          "stdout": "timing/cold/0: first=31.224s planned_action=31.237s whole=31.344s exact=True\n",
+          "stderr": "",
+          "background_after": {
+            "available": true,
+            "at_utc": "2026-12-22T15:57:16.064084+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.140625,
+                "WorkingSet64": 29184000,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 123.921875,
+                "WorkingSet64": 219082752,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11310268416,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "stable_background_python_deltas": [
+            {
+              "pid": 8988,
+              "cpu_seconds": 1.25,
+              "rss_before_bytes": 219344896,
+              "rss_after_bytes": 219082752
+            },
+            {
+              "pid": 10124,
+              "cpu_seconds": 0,
+              "rss_before_bytes": 4177920,
+              "rss_after_bytes": 4177920
+            }
+          ],
+          "background_scope": "child lifetime including load/proofs; warm child covers initial plus three turns"
+        }
+      ],
+      "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_2_final_attempt1.json"
+    },
+    {
+      "job": {
+        "id": "cold_3_before",
+        "source": "before",
+        "mode": "timing",
+        "warmth": "cold",
+        "repeats": 1
+      },
+      "status": "complete",
+      "attempts": [
+        {
+          "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_3_before_attempt1.json",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "-u",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\tools\\optimization_ai.py",
+            "--source-root",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_baseline_a6954e5",
+            "--checkpoint",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\late64_202\\before_global_39.json",
+            "--golden",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\replay_late64_202_ATTEMPT2.json",
+            "--mode",
+            "timing",
+            "--warmth",
+            "cold",
+            "--repeats",
+            "1",
+            "--profile-dir",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\profiles\\final_pairs",
+            "--output",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_3_before_attempt1.json"
+          ],
+          "started_utc": "2026-12-22T15:57:16.409685+00:00",
+          "background_before": {
+            "available": true,
+            "at_utc": "2026-12-22T15:57:16.408645+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.140625,
+                "WorkingSet64": 29122560,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 123.921875,
+                "WorkingSet64": 219082752,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11307347968,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "returncode": 0,
+          "finished_utc": "2026-12-22T15:58:28.534477+00:00",
+          "coordinator_wall_seconds": 72.12131489999592,
+          "stdout": "timing/cold/0: first=68.392s planned_action=68.405s whole=68.511s exact=True\n",
+          "stderr": "",
+          "background_after": {
+            "available": true,
+            "at_utc": "2026-12-22T15:58:28.534477+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.140625,
+                "WorkingSet64": 29270016,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 126.375,
+                "WorkingSet64": 219082752,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11318095872,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "stable_background_python_deltas": [
+            {
+              "pid": 8988,
+              "cpu_seconds": 2.453125,
+              "rss_before_bytes": 219082752,
+              "rss_after_bytes": 219082752
+            },
+            {
+              "pid": 10124,
+              "cpu_seconds": 0,
+              "rss_before_bytes": 4177920,
+              "rss_after_bytes": 4177920
+            }
+          ],
+          "background_scope": "child lifetime including load/proofs; warm child covers initial plus three turns"
+        }
+      ],
+      "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_3_before_attempt1.json"
+    },
+    {
+      "job": {
+        "id": "cold_3_final",
+        "source": "final",
+        "mode": "timing",
+        "warmth": "cold",
+        "repeats": 1
+      },
+      "status": "complete",
+      "attempts": [
+        {
+          "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_3_final_attempt1.json",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "-u",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\tools\\optimization_ai.py",
+            "--source-root",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37",
+            "--checkpoint",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\late64_202\\before_global_39.json",
+            "--golden",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\replay_late64_202_ATTEMPT2.json",
+            "--mode",
+            "timing",
+            "--warmth",
+            "cold",
+            "--repeats",
+            "1",
+            "--profile-dir",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\profiles\\final_pairs",
+            "--output",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_3_final_attempt1.json"
+          ],
+          "started_utc": "2026-12-22T15:58:28.883590+00:00",
+          "background_before": {
+            "available": true,
+            "at_utc": "2026-12-22T15:58:28.883590+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.15625,
+                "WorkingSet64": 29360128,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 126.390625,
+                "WorkingSet64": 219082752,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11318976512,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "returncode": 0,
+          "finished_utc": "2026-12-22T15:59:03.512099+00:00",
+          "coordinator_wall_seconds": 34.624262899989844,
+          "stdout": "timing/cold/0: first=31.041s planned_action=31.055s whole=31.160s exact=True\n",
+          "stderr": "",
+          "background_after": {
+            "available": true,
+            "at_utc": "2026-12-22T15:59:03.512099+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.15625,
+                "WorkingSet64": 29442048,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 127.703125,
+                "WorkingSet64": 219082752,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11308941312,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "stable_background_python_deltas": [
+            {
+              "pid": 8988,
+              "cpu_seconds": 1.3125,
+              "rss_before_bytes": 219082752,
+              "rss_after_bytes": 219082752
+            },
+            {
+              "pid": 10124,
+              "cpu_seconds": 0,
+              "rss_before_bytes": 4177920,
+              "rss_after_bytes": 4177920
+            }
+          ],
+          "background_scope": "child lifetime including load/proofs; warm child covers initial plus three turns"
+        }
+      ],
+      "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_cold_3_final_attempt1.json"
+    },
+    {
+      "job": {
+        "id": "warm_before",
+        "source": "before",
+        "mode": "timing",
+        "warmth": "warm",
+        "repeats": 4
+      },
+      "status": "complete",
+      "attempts": [
+        {
+          "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_warm_before_attempt1.json",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "-u",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\tools\\optimization_ai.py",
+            "--source-root",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_baseline_a6954e5",
+            "--checkpoint",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\late64_202\\before_global_39.json",
+            "--golden",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\replay_late64_202_ATTEMPT2.json",
+            "--mode",
+            "timing",
+            "--warmth",
+            "warm",
+            "--repeats",
+            "4",
+            "--profile-dir",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\profiles\\final_pairs",
+            "--output",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_warm_before_attempt1.json"
+          ],
+          "started_utc": "2026-12-22T15:59:03.859058+00:00",
+          "background_before": {
+            "available": true,
+            "at_utc": "2026-12-22T15:59:03.859058+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.171875,
+                "WorkingSet64": 29458432,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 127.71875,
+                "WorkingSet64": 219082752,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11309031424,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "returncode": 0,
+          "finished_utc": "2026-12-22T16:03:47.401044+00:00",
+          "coordinator_wall_seconds": 283.5377823000017,
+          "stdout": "timing/warm/0: first=67.879s planned_action=67.893s whole=68.002s exact=True\ntiming/warm/1: first=67.717s planned_action=67.729s whole=67.835s exact=True\ntiming/warm/2: first=67.754s planned_action=67.766s whole=67.872s exact=True\ntiming/warm/3: first=67.997s planned_action=68.010s whole=68.117s exact=True\n",
+          "stderr": "",
+          "background_after": {
+            "available": true,
+            "at_utc": "2026-12-22T16:03:47.401044+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.171875,
+                "WorkingSet64": 29229056,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 137.921875,
+                "WorkingSet64": 219082752,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11336142848,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "stable_background_python_deltas": [
+            {
+              "pid": 8988,
+              "cpu_seconds": 10.203125,
+              "rss_before_bytes": 219082752,
+              "rss_after_bytes": 219082752
+            },
+            {
+              "pid": 10124,
+              "cpu_seconds": 0,
+              "rss_before_bytes": 4177920,
+              "rss_after_bytes": 4177920
+            }
+          ],
+          "background_scope": "child lifetime including load/proofs; warm child covers initial plus three turns"
+        }
+      ],
+      "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_warm_before_attempt1.json"
+    },
+    {
+      "job": {
+        "id": "warm_final",
+        "source": "final",
+        "mode": "timing",
+        "warmth": "warm",
+        "repeats": 4
+      },
+      "status": "complete",
+      "attempts": [
+        {
+          "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_warm_final_attempt1.json",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "-u",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\tools\\optimization_ai.py",
+            "--source-root",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37",
+            "--checkpoint",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\late64_202\\before_global_39.json",
+            "--golden",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\replay_late64_202_ATTEMPT2.json",
+            "--mode",
+            "timing",
+            "--warmth",
+            "warm",
+            "--repeats",
+            "4",
+            "--profile-dir",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\profiles\\final_pairs",
+            "--output",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_warm_final_attempt1.json"
+          ],
+          "started_utc": "2026-12-22T16:03:47.747872+00:00",
+          "background_before": {
+            "available": true,
+            "at_utc": "2026-12-22T16:03:47.747872+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.1875,
+                "WorkingSet64": 29339648,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 137.921875,
+                "WorkingSet64": 219082752,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11345838080,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "returncode": 0,
+          "finished_utc": "2026-12-22T16:06:02.891395+00:00",
+          "coordinator_wall_seconds": 135.13897390000056,
+          "stdout": "timing/warm/0: first=30.970s planned_action=30.983s whole=31.089s exact=True\ntiming/warm/1: first=30.910s planned_action=30.922s whole=31.027s exact=True\ntiming/warm/2: first=30.915s planned_action=30.928s whole=31.033s exact=True\ntiming/warm/3: first=30.835s planned_action=30.848s whole=30.954s exact=True\n",
+          "stderr": "",
+          "background_after": {
+            "available": true,
+            "at_utc": "2026-12-22T16:06:02.891395+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.1875,
+                "WorkingSet64": 29437952,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 142.21875,
+                "WorkingSet64": 218558464,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11349323776,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "stable_background_python_deltas": [
+            {
+              "pid": 8988,
+              "cpu_seconds": 4.296875,
+              "rss_before_bytes": 219082752,
+              "rss_after_bytes": 218558464
+            },
+            {
+              "pid": 10124,
+              "cpu_seconds": 0,
+              "rss_before_bytes": 4177920,
+              "rss_after_bytes": 4177920
+            }
+          ],
+          "background_scope": "child lifetime including load/proofs; warm child covers initial plus three turns"
+        }
+      ],
+      "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_warm_final_attempt1.json"
+    },
+    {
+      "job": {
+        "id": "clean_profile_before",
+        "source": "before",
+        "mode": "profile",
+        "warmth": "cold",
+        "repeats": 1
+      },
+      "status": "complete",
+      "attempts": [
+        {
+          "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_clean_profile_before_attempt1.json",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "-u",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\tools\\optimization_ai.py",
+            "--source-root",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_baseline_a6954e5",
+            "--checkpoint",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\late64_202\\before_global_39.json",
+            "--golden",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\replay_late64_202_ATTEMPT2.json",
+            "--mode",
+            "profile",
+            "--warmth",
+            "cold",
+            "--repeats",
+            "1",
+            "--profile-dir",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\profiles\\final_pairs",
+            "--output",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_clean_profile_before_attempt1.json"
+          ],
+          "started_utc": "2026-12-22T16:06:03.240099+00:00",
+          "background_before": {
+            "available": true,
+            "at_utc": "2026-12-22T16:06:03.239099+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.1875,
+                "WorkingSet64": 29507584,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 142.234375,
+                "WorkingSet64": 218558464,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11350167552,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "returncode": 0,
+          "finished_utc": "2026-12-22T16:09:35.802117+00:00",
+          "coordinator_wall_seconds": 212.55648899999505,
+          "stdout": "profile/cold/0: first=208.574s planned_action=208.615s whole=208.949s exact=True\n",
+          "stderr": "",
+          "background_after": {
+            "available": true,
+            "at_utc": "2026-12-22T16:09:35.801115+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.1875,
+                "WorkingSet64": 29155328,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 145.0625,
+                "WorkingSet64": 219344896,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11346268160,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "stable_background_python_deltas": [
+            {
+              "pid": 8988,
+              "cpu_seconds": 2.828125,
+              "rss_before_bytes": 218558464,
+              "rss_after_bytes": 219344896
+            },
+            {
+              "pid": 10124,
+              "cpu_seconds": 0,
+              "rss_before_bytes": 4177920,
+              "rss_after_bytes": 4177920
+            }
+          ],
+          "background_scope": "child lifetime including load/proofs; warm child covers initial plus three turns"
+        }
+      ],
+      "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_clean_profile_before_attempt1.json"
+    },
+    {
+      "job": {
+        "id": "clean_profile_final",
+        "source": "final",
+        "mode": "profile",
+        "warmth": "cold",
+        "repeats": 1
+      },
+      "status": "complete",
+      "attempts": [
+        {
+          "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_clean_profile_final_attempt1.json",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "-u",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\tools\\optimization_ai.py",
+            "--source-root",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_final_054d6378ce37",
+            "--checkpoint",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\late64_202\\before_global_39.json",
+            "--golden",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\replay_late64_202_ATTEMPT2.json",
+            "--mode",
+            "profile",
+            "--warmth",
+            "cold",
+            "--repeats",
+            "1",
+            "--profile-dir",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\profiles\\final_pairs",
+            "--output",
+            "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_clean_profile_final_attempt1.json"
+          ],
+          "started_utc": "2026-12-22T16:09:36.155112+00:00",
+          "background_before": {
+            "available": true,
+            "at_utc": "2026-12-22T16:09:36.155112+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.1875,
+                "WorkingSet64": 29077504,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 145.0625,
+                "WorkingSet64": 219344896,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11344515072,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "returncode": 0,
+          "finished_utc": "2026-12-22T16:11:07.783358+00:00",
+          "coordinator_wall_seconds": 91.62287809999543,
+          "stdout": "profile/cold/0: first=87.727s planned_action=87.767s whole=88.100s exact=True\n",
+          "stderr": "",
+          "background_after": {
+            "available": true,
+            "at_utc": "2026-12-22T16:11:07.783358+00:00",
+            "rows": [
+              {
+                "Id": 3664,
+                "CPU": 0.1875,
+                "WorkingSet64": 29155328,
+                "StartTime": "/Date(1797954821933)/"
+              },
+              {
+                "Id": 8988,
+                "CPU": 149.6875,
+                "WorkingSet64": 219344896,
+                "StartTime": "/Date(1797952473944)/"
+              },
+              {
+                "Id": 10124,
+                "CPU": 0,
+                "WorkingSet64": 4177920,
+                "StartTime": "/Date(1797952473842)/"
+              }
+            ],
+            "physical_memory": {
+              "available": true,
+              "total_bytes": 16856875008,
+              "free_bytes": 11353120768,
+              "memory_load_percent": 32
+            },
+            "scope": "all Python PIDs including coordinator; no command lines"
+          },
+          "stable_background_python_deltas": [
+            {
+              "pid": 8988,
+              "cpu_seconds": 4.625,
+              "rss_before_bytes": 219344896,
+              "rss_after_bytes": 219344896
+            },
+            {
+              "pid": 10124,
+              "cpu_seconds": 0,
+              "rss_before_bytes": 4177920,
+              "rss_after_bytes": 4177920
+            }
+          ],
+          "background_scope": "child lifetime including load/proofs; warm child covers initial plus three turns"
+        }
+      ],
+      "report": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\artifacts\\optimization\\A_FINAL_PAIRS_clean_profile_final_attempt1.json"
+    }
+  ],
+  "method": "3 alternating fresh cold pairs; per-source warm initial+3; two separate single-thread profiles",
+  "method_notes": [
+    "Cold means fresh interpreter, not an OS-cache flush.",
+    "Every warm iteration reloads the same checkpoint and a fresh model; the initial iteration is excluded.",
+    "Operation durations use median/range/N; p95 from three operation durations is descriptive, not a reliable tail estimate.",
+    "Headless generator slices are not Tk heartbeat measurements.",
+    "Existing automatic-route action is separate from the first actual action of the newly accepted plan.",
+    "Starting actor prefix was already completed before this checkpoint; measured prefix calls at end belong to the incoming actor.",
+    "Coordinator setup/proofs/process metadata/report I/O are excluded from child turn timing."
+  ],
+  "summary": {
+    "before": {
+      "cold": {
+        "first_plan_seconds": {
+          "count": 3,
+          "min": 67.4846067000035,
+          "median": 67.80704470000637,
+          "p95": 68.39239720000478,
+          "max": 68.39239720000478
+        },
+        "first_planned_actual_action_seconds": {
+          "count": 3,
+          "min": 67.49738210000214,
+          "median": 67.82032470000559,
+          "p95": 68.40529579999566,
+          "max": 68.40529579999566
+        },
+        "whole_turn_seconds": {
+          "count": 3,
+          "min": 67.60234250000212,
+          "median": 67.92572139999538,
+          "p95": 68.51105559999996,
+          "max": 68.51105559999996
+        },
+        "first_any_actual_action_seconds": {
+          "count": 3,
+          "min": 0.021522399998502806,
+          "median": 0.021865300004719757,
+          "p95": 0.02198099999804981,
+          "max": 0.02198099999804981
+        },
+        "whole_turn_process_cpu_seconds": {
+          "count": 3,
+          "min": 44.140625,
+          "median": 44.8125,
+          "p95": 44.96875,
+          "max": 44.96875
+        },
+        "load_seconds": {
+          "count": 3,
+          "min": 0.7509252000018023,
+          "median": 0.7548776999901747,
+          "p95": 0.7823306000063894,
+          "max": 0.7823306000063894
+        },
+        "max_generator_slice_seconds": {
+          "count": 3,
+          "min": 0.4076801999908639,
+          "median": 0.4093365000007907,
+          "p95": 0.44849989999784157,
+          "max": 0.44849989999784157
+        }
+      },
+      "warm": {
+        "first_plan_seconds": {
+          "count": 3,
+          "min": 67.71662269999797,
+          "median": 67.7535738000006,
+          "p95": 67.9970914000005,
+          "max": 67.9970914000005
+        },
+        "first_planned_actual_action_seconds": {
+          "count": 3,
+          "min": 67.72904799999378,
+          "median": 67.76648639999621,
+          "p95": 68.01012479999918,
+          "max": 68.01012479999918
+        },
+        "whole_turn_seconds": {
+          "count": 3,
+          "min": 67.83489610000106,
+          "median": 67.87233499999274,
+          "p95": 68.11659780000628,
+          "max": 68.11659780000628
+        },
+        "first_any_actual_action_seconds": {
+          "count": 3,
+          "min": 0.02190629999677185,
+          "median": 0.02259389999380801,
+          "p95": 0.02695349999703467,
+          "max": 0.02695349999703467
+        },
+        "whole_turn_process_cpu_seconds": {
+          "count": 3,
+          "min": 44.109375,
+          "median": 45.109375,
+          "p95": 45.125,
+          "max": 45.125
+        },
+        "load_seconds": {
+          "count": 3,
+          "min": 0.797369100007927,
+          "median": 0.8368780000018887,
+          "p95": 0.8638039999932516,
+          "max": 0.8638039999932516
+        },
+        "max_generator_slice_seconds": {
+          "count": 3,
+          "min": 0.40927769998961594,
+          "median": 0.4107030000013765,
+          "p95": 0.410919300004025,
+          "max": 0.410919300004025
+        }
+      }
+    },
+    "final": {
+      "cold": {
+        "first_plan_seconds": {
+          "count": 3,
+          "min": 31.02681450000091,
+          "median": 31.041117799992207,
+          "p95": 31.224368799987133,
+          "max": 31.224368799987133
+        },
+        "first_planned_actual_action_seconds": {
+          "count": 3,
+          "min": 31.039313200002653,
+          "median": 31.05496039999707,
+          "p95": 31.237255100000766,
+          "max": 31.237255100000766
+        },
+        "whole_turn_seconds": {
+          "count": 3,
+          "min": 31.144433299996308,
+          "median": 31.160272299995995,
+          "p95": 31.343523699993966,
+          "max": 31.343523699993966
+        },
+        "first_any_actual_action_seconds": {
+          "count": 3,
+          "min": 0.02208799999789335,
+          "median": 0.02237379999132827,
+          "p95": 0.02259809999668505,
+          "max": 0.02259809999668505
+        },
+        "whole_turn_process_cpu_seconds": {
+          "count": 3,
+          "min": 19.984375,
+          "median": 20.03125,
+          "p95": 20.859375,
+          "max": 20.859375
+        },
+        "load_seconds": {
+          "count": 3,
+          "min": 0.608614700002363,
+          "median": 0.609607499995036,
+          "p95": 0.6412062999879709,
+          "max": 0.6412062999879709
+        },
+        "max_generator_slice_seconds": {
+          "count": 3,
+          "min": 0.25442860000475775,
+          "median": 0.2569824999955017,
+          "p95": 0.25799019999976736,
+          "max": 0.25799019999976736
+        }
+      },
+      "warm": {
+        "first_plan_seconds": {
+          "count": 3,
+          "min": 30.834763000006205,
+          "median": 30.909613800002262,
+          "p95": 30.914570099994307,
+          "max": 30.914570099994307
+        },
+        "first_planned_actual_action_seconds": {
+          "count": 3,
+          "min": 30.848107099998742,
+          "median": 30.92204180000408,
+          "p95": 30.927619199996116,
+          "max": 30.927619199996116
+        },
+        "whole_turn_seconds": {
+          "count": 3,
+          "min": 30.954071999993175,
+          "median": 31.02746670000488,
+          "p95": 31.032593299998553,
+          "max": 31.032593299998553
+        },
+        "first_any_actual_action_seconds": {
+          "count": 3,
+          "min": 0.02277440000034403,
+          "median": 0.02344710000033956,
+          "p95": 0.03223479998996481,
+          "max": 0.03223479998996481
+        },
+        "whole_turn_process_cpu_seconds": {
+          "count": 3,
+          "min": 20.390625,
+          "median": 20.40625,
+          "p95": 20.421875,
+          "max": 20.421875
+        },
+        "load_seconds": {
+          "count": 3,
+          "min": 0.5981083999940893,
+          "median": 0.6015150000021094,
+          "p95": 0.6048210000008112,
+          "max": 0.6048210000008112
+        },
+        "max_generator_slice_seconds": {
+          "count": 3,
+          "min": 0.25422710001294035,
+          "median": 0.2635378000122728,
+          "p95": 0.2668408999888925,
+          "max": 0.2668408999888925
+        }
+      }
+    },
+    "paired_cold_speedup": {
+      "first_plan_seconds": {
+        "count": 3,
+        "min": 2.17160657864233,
+        "median": 2.1750414210263678,
+        "p95": 2.203283968079975,
+        "max": 2.203283968079975
+      },
+      "first_planned_actual_action_seconds": {
+        "count": 3,
+        "min": 2.1711358595014296,
+        "median": 2.1745771778222327,
+        "p95": 2.202717212287996,
+        "max": 2.202717212287996
+      },
+      "whole_turn_seconds": {
+        "count": 3,
+        "min": 2.1671373662434914,
+        "median": 2.170607564081448,
+        "p95": 2.1986667812273506,
+        "max": 2.1986667812273506
+      }
+    }
+  },
+  "finished_utc": "2026-12-22T16:11:07.805649+00:00",
+  "all_gameplay_proofs_equal": true
+}

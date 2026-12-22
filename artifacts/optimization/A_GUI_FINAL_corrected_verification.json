@@ -1,0 +1,129 @@
+{
+  "schema": "tk-ai-canonical-carrier-correction-v1",
+  "raw_old": ".local\\optimization\\A_GUI_OLD_fast_FINAL.json",
+  "raw_final": ".local\\optimization\\A_GUI_FINAL_fast.json",
+  "old_raw_sha256": "9bd8aabd67d5f303ad9be5b5f4b6a475c373cea8e7988a945340da8fcc88abe1",
+  "final_raw_sha256": "3038e350b0add42e5235cde688767970169716d5dbae42bbefd6ee996e6beb63",
+  "raw_final_status": "completed_with_failed_checks",
+  "raw_exit_code": 1,
+  "cause": "In-memory canonical mapping.items uses tuple pair carriers; JSON reports read those carriers as lists. Explicit game tuple/list type tags are unchanged. Only the outside-timer comparison was wrong. Original failed flags/files were not rewritten.",
+  "tool_sha256_before": "851da139407fb62d194b945e1e32bc2e8c904d4feb09e2770cb6ba3c0ba6ab31",
+  "tool_sha256_after": "2a87766c98f5328b1972f2c65fd1e2e44e1b9442bd7c35081930b575009bb766",
+  "normalization_scope": "ONLY JSON transport carriers after canonical typed encoding; no gameplay/presentation/state normalization added.",
+  "typed_tuple_list_and_id_checks": true,
+  "rows": [
+    {
+      "repeat": 1,
+      "checks": {
+        "entire_stored_typed_trace_equal": true,
+        "initial_all_fields_equal": true,
+        "final_all_fields_equal": true,
+        "initial_rng_equal": true,
+        "final_rng_equal": true,
+        "ledger_work_stop_equal": true,
+        "all_other_original_checks": true,
+        "old_headless_oracle_equal": true,
+        "new_headless_oracle_equal": true,
+        "checkpoint_equal": true
+      },
+      "corrected_verification_passed": true,
+      "commands": 55,
+      "trace_plans_sha256": "5d9711421c1e5d921caaac3a37d7da5a0abd68e2dd9c08b7a03757c61ee8ba38",
+      "trace_executed_sha256": "385b76990307d3c334af90ddd8881b3608acaa298d9aec63f91e2df0369ddf24",
+      "first_plan_seconds": 36.26441289999639,
+      "first_actual_after_accept_seconds": 36.2795022999926,
+      "whole_own_turn_seconds": 37.280083099991316,
+      "heartbeat": {
+        "count": 1375,
+        "min": 0.0021975999989081174,
+        "median": 0.009634399990318343,
+        "p95": 0.10961309999402147,
+        "max": 0.2523979999969015
+      }
+    },
+    {
+      "repeat": 2,
+      "checks": {
+        "entire_stored_typed_trace_equal": true,
+        "initial_all_fields_equal": true,
+        "final_all_fields_equal": true,
+        "initial_rng_equal": true,
+        "final_rng_equal": true,
+        "ledger_work_stop_equal": true,
+        "all_other_original_checks": true,
+        "old_headless_oracle_equal": true,
+        "new_headless_oracle_equal": true,
+        "checkpoint_equal": true
+      },
+      "corrected_verification_passed": true,
+      "commands": 55,
+      "trace_plans_sha256": "5d9711421c1e5d921caaac3a37d7da5a0abd68e2dd9c08b7a03757c61ee8ba38",
+      "trace_executed_sha256": "385b76990307d3c334af90ddd8881b3608acaa298d9aec63f91e2df0369ddf24",
+      "first_plan_seconds": 36.55100579999271,
+      "first_actual_after_accept_seconds": 36.56614450000052,
+      "whole_own_turn_seconds": 37.53857910000079,
+      "heartbeat": {
+        "count": 1372,
+        "min": 0.002253400001791306,
+        "median": 0.009653900000557769,
+        "p95": 0.10969230000046082,
+        "max": 0.2589647999993758
+      }
+    },
+    {
+      "repeat": 3,
+      "checks": {
+        "entire_stored_typed_trace_equal": true,
+        "initial_all_fields_equal": true,
+        "final_all_fields_equal": true,
+        "initial_rng_equal": true,
+        "final_rng_equal": true,
+        "ledger_work_stop_equal": true,
+        "all_other_original_checks": true,
+        "old_headless_oracle_equal": true,
+        "new_headless_oracle_equal": true,
+        "checkpoint_equal": true
+      },
+      "corrected_verification_passed": true,
+      "commands": 55,
+      "trace_plans_sha256": "5d9711421c1e5d921caaac3a37d7da5a0abd68e2dd9c08b7a03757c61ee8ba38",
+      "trace_executed_sha256": "385b76990307d3c334af90ddd8881b3608acaa298d9aec63f91e2df0369ddf24",
+      "first_plan_seconds": 36.18364830000792,
+      "first_actual_after_accept_seconds": 36.19920410000486,
+      "whole_own_turn_seconds": 37.176198200002545,
+      "heartbeat": {
+        "count": 1374,
+        "min": 0.002201499999500811,
+        "median": 0.009639800002332777,
+        "p95": 0.10792399999627378,
+        "max": 0.2522803999891039
+      }
+    }
+  ],
+  "all_corrected_verification_passed": true,
+  "summary": {
+    "first_plan_seconds": {
+      "count": 3,
+      "median": 36.26441289999639,
+      "min": 36.18364830000792,
+      "max": 36.55100579999271
+    },
+    "first_actual_after_accept_seconds": {
+      "count": 3,
+      "median": 36.2795022999926,
+      "min": 36.19920410000486,
+      "max": 36.56614450000052
+    },
+    "whole_own_turn_seconds": {
+      "count": 3,
+      "median": 37.280083099991316,
+      "min": 37.176198200002545,
+      "max": 37.53857910000079
+    }
+  },
+  "transport_distinction_checks": {
+    "game_tuple_list_distinct": true,
+    "numeric_string_id_same_value_distinct": true,
+    "bool_int_same_value_distinct": true
+  }
+}

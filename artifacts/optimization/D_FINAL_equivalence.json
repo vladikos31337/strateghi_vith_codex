@@ -1,0 +1,142 @@
+{
+  "schema": "optimization-D-final-equivalence-v1",
+  "baseline": "D_early_BASELINE.json",
+  "final": "D_FINAL.json",
+  "fields_compared": [
+    "actor",
+    "turn",
+    "work_spent",
+    "remaining_work",
+    "passes",
+    "stop_reason",
+    "commands_sha256",
+    "commands",
+    "command_count",
+    "actual_events",
+    "wallets",
+    "end_turn_committed",
+    "persistent_sha256",
+    "rng_sha256"
+  ],
+  "rows": [
+    {
+      "repetition": 1,
+      "transition": 1,
+      "all_semantic_fields_equal": true
+    },
+    {
+      "repetition": 1,
+      "transition": 2,
+      "all_semantic_fields_equal": true
+    },
+    {
+      "repetition": 1,
+      "transition": 3,
+      "all_semantic_fields_equal": true
+    },
+    {
+      "repetition": 1,
+      "transition": 4,
+      "all_semantic_fields_equal": true
+    },
+    {
+      "repetition": 1,
+      "transition": 5,
+      "all_semantic_fields_equal": true
+    },
+    {
+      "repetition": 1,
+      "transition": 6,
+      "all_semantic_fields_equal": true
+    },
+    {
+      "repetition": 2,
+      "transition": 1,
+      "all_semantic_fields_equal": true
+    },
+    {
+      "repetition": 2,
+      "transition": 2,
+      "all_semantic_fields_equal": true
+    },
+    {
+      "repetition": 2,
+      "transition": 3,
+      "all_semantic_fields_equal": true
+    },
+    {
+      "repetition": 2,
+      "transition": 4,
+      "all_semantic_fields_equal": true
+    },
+    {
+      "repetition": 2,
+      "transition": 5,
+      "all_semantic_fields_equal": true
+    },
+    {
+      "repetition": 2,
+      "transition": 6,
+      "all_semantic_fields_equal": true
+    },
+    {
+      "repetition": 3,
+      "transition": 1,
+      "all_semantic_fields_equal": true
+    },
+    {
+      "repetition": 3,
+      "transition": 2,
+      "all_semantic_fields_equal": true
+    },
+    {
+      "repetition": 3,
+      "transition": 3,
+      "all_semantic_fields_equal": true
+    },
+    {
+      "repetition": 3,
+      "transition": 4,
+      "all_semantic_fields_equal": true
+    },
+    {
+      "repetition": 3,
+      "transition": 5,
+      "all_semantic_fields_equal": true
+    },
+    {
+      "repetition": 3,
+      "transition": 6,
+      "all_semantic_fields_equal": true
+    }
+  ],
+  "all18_exact": true,
+  "baseline_summary": {
+    "six_transition_seconds": {
+      "count": 3,
+      "min": 0.4354239997919649,
+      "median": 0.46307939989492297,
+      "p95": 0.50850690016523,
+      "max": 0.50850690016523
+    },
+    "transitions_per_repetition": [
+      6,
+      6,
+      6
+    ]
+  },
+  "final_summary": {
+    "six_transition_seconds": {
+      "count": 3,
+      "min": 0.3300898000015877,
+      "median": 0.33434349998424295,
+      "p95": 0.34155730000929907,
+      "max": 0.34155730000929907
+    },
+    "transitions_per_repetition": [
+      6,
+      6,
+      6
+    ]
+  }
+}

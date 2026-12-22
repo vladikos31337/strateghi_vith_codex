@@ -1,0 +1,24 @@
+{
+  "before": {
+    "binary_path": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\profiles\\final_pairs\\A_FINAL_PAIRS_clean_profile_before_attempt1_cold_0.prof",
+    "binary_sha256": "63c6002cea402f345f90eeaf66a8ff216c30343628666c4f1946c779828ed7d6",
+    "binary_bytes": 93593,
+    "profile_wall_seconds": 208.94866320000438,
+    "total_calls": 251942808,
+    "primitive_calls": 239688368,
+    "memory_polling": false,
+    "golden_exact": true,
+    "portable_full_profile_json": "artifacts\\optimization\\A_FINAL_PROFILE_BEFORE.json"
+  },
+  "final": {
+    "binary_path": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization\\profiles\\final_pairs\\A_FINAL_PAIRS_clean_profile_final_attempt1_cold_0.prof",
+    "binary_sha256": "f5c245efd4a1cfff925fc0938b8264652d6c5be72f5decd94bed4757c8f119b1",
+    "binary_bytes": 99290,
+    "profile_wall_seconds": 88.10007129999576,
+    "total_calls": 84961055,
+    "primitive_calls": 84766723,
+    "memory_polling": false,
+    "golden_exact": true,
+    "portable_full_profile_json": "artifacts\\optimization\\A_FINAL_PROFILE_FINAL.json"
+  }
+}

@@ -20,6 +20,11 @@ Six focused unit/service checks and five actual Tk checks passed. Three fresh
 cold and three warm loads were then repeated with the same held oracles and
 tail sampling. Source component fingerprints are recorded in every raw report.
 
+Final code: `77f1f2e81510bd269dfcbb113107e9ac87f9f4d3`, frozen export
+`.local/optimization_final_77f1f2e81510`. The complete627-test run passed in447.187s,
+with unchanged source during execution. `FINAL_TESTED_EXPORT_GC.json` records
+the tested export and the single `io_loading.py` difference from054d6378.
+
 ## Measured operations
 
 Seconds median[min,max], N=3 per row. Warm initial samples are excluded.
@@ -35,8 +40,10 @@ Seconds median[min,max], N=3 per row. Warm initial samples are excluded.
 
 The12 AFTER save samples use054d6378's unchanged writer/capture/renderer. The six
 AFTER load samples use054d6378 plus **only** the closed-preparation GC scope.
-This is explicit component verification, not a claim that one all-pass18 run
-used the later publication SHA. The failed054 run is not replaced or hidden.
+Those loader bytes are identical to the final77f1f2e code; every writer, rule,
+renderer and orders file is byte-identical to054d6378. This is explicit component
+verification, not a claim that one all-pass18 run used the final publication
+SHA. The failed054 run is not replaced or hidden.
 
 Every selected file and loaded model passes complete state/RNG/camera/geometry
 comparison. Completion means the real atomic write and ticket acknowledgement,
@@ -70,7 +77,9 @@ queues, budget and RNG remain independent of continued live play.
 Fresh bare-menu processes contain zero GameState/Board objects, zero callbacks
 and strategy workers, four Tk images, and sessionNone. RSS36.327→36.446MB;
 private commit21.869→22.184MB. These startup samples compare a6954e5 and054d6378;
-the later GC change is lazy, load-only code. There is no startup memory-gain claim.
+the later GC change is lazy, load-only code and is not imported while this bare
+menu is open. All actually executed startup files remain byte-identical in
+77f1f2e. There is no startup memory-gain claim.
 
 The separate weakref lifecycle comparison holds no original/before model and
 already showed old states zero naturally and after diagnostic GC, stable six
@@ -88,4 +97,4 @@ See [lifecycle comparison](io_lifecycle_comparison.md).
 - [Bare BEFORE](startup_BARE_BEFORE_a6954e5.json), [bare054](startup_BARE_FINAL_054d6378.json).
 
 Manual device/DPI/audio/multi-monitor/other-OS checks are unperformed. The final
-combined627-test run and publication receipt are reported by Root separately.
+combined627-test run passed; Root reports the publication receipt separately.

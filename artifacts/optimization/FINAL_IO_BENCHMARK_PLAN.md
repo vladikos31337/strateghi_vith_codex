@@ -1,7 +1,15 @@
 # Final I/O measurements — execution gate
 
-Run only after Root provides the LF-normalized committed source export and
-the exclusive CPU window. This document does not claim the runs are complete.
+Historical execution plan: the eighteen operations below are now complete.
+The two warm-load timing failures in054d6378 remain in the raw result; six loads
+were rechecked after the isolated closed-preparation correction. Final code is
+`77f1f2e81510bd269dfcbb113107e9ac87f9f4d3`,627 tests passed. See the
+[final component summary](io_FINAL_summary.md) for precise source scope and limits.
+
+Frozen source is now verified: `054d6378ce3777e79a438c0c22564b9c3f9592a1`,
+`.local/optimization_final_054d6378ce37`, matching all tested Python files.
+That source's combined functional run passed625/625 in447.253s. The command
+below ran in the exclusive CPU window after the final AI paired measurements.
 
 Existing tool and scenario remain unchanged: `yellow-rich-io-v1`, authored
 150×150/eight sides/full historical intel, human current actor, no running AI.
@@ -9,7 +17,7 @@ Only temporary game/records files. The final source must contain all new I/O
 modules, final backend fastpack/defer, orders and renderer changes.
 
 ```powershell
-python -u tools/optimization_io.py --source .local/FINAL_SOURCE_EXPORT --routes manual-menu,autosave,load-path --size 150 --sides 8 --repeats 3 --temperatures cold,warm --output artifacts/optimization/io_representative_FINAL150.json
+python -u tools/optimization_io.py --source .local/optimization_final_054d6378ce37 --routes manual-menu,autosave,load-path --size 150 --sides 8 --repeats 3 --temperatures cold,warm --output artifacts/optimization/io_representative_FINAL150_054d6378.json
 ```
 
 This executes three fresh-process cold samples and three warm samples following

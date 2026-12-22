@@ -1,5 +1,5 @@
 {
-  "source_scope": "Saved-file metrics use frozen054 writer; revised load metrics use054+ONLYio_loadingGCscope, sourcehashes in raws. Old18warmfail preserved. FinalpublicationSHA pending Root.",
+  "source_scope": "Final code77f1f2e81510bd269dfcbb113107e9ac87f9f4d3 passed627tests447.187s. Save12 use054 byte-identical writer/rules/orders/renderer; revisedload6 usecandidateio_loading bytes identicalto77f1f2e. Old054warmtimingfailurespreserved, notoneall-pass18runonfinalSHA.",
   "rows": [
     {
       "route": "manual-menu",
@@ -625,5 +625,11 @@
         }
       }
     }
-  ]
+  ],
+  "final_code_sha": "77f1f2e81510bd269dfcbb113107e9ac87f9f4d3",
+  "full_suite": {
+    "tests": 627,
+    "seconds": 447.187,
+    "passed": true
+  }
 }

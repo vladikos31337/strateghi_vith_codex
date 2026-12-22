@@ -1,0 +1,813 @@
+{
+  "version": 2,
+  "status": "completed",
+  "created_utc": "2026-12-22T16:54:05.175617+00:00",
+  "mode": "memory",
+  "arguments": {
+    "source_root": ".local\\optimization_baseline_a6954e5",
+    "mode": "memory",
+    "output": "${PROJECT}\\.local\\optimization\\PYTRACE_OLD64_FINAL.json",
+    "repeats": 1,
+    "seed": 101,
+    "size": 64,
+    "fixture": "rich",
+    "checkpoint": null,
+    "own_turns": 3,
+    "navigation_steps": 600,
+    "memory_cycles": 3,
+    "tracemalloc": true,
+    "profile": null
+  },
+  "instrumented_profile": false,
+  "tracemalloc": true,
+  "environment": {
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.22631-SP0",
+    "pid": 10328,
+    "processor": "Intel64 Family 6 Model 58 Stepping 9, GenuineIntel",
+    "logical_cpus": 4,
+    "common_version": 3,
+    "percentile": "nearest rank ceil(.95*n)"
+  },
+  "source_before": {
+    "root": "${PROJECT}\\.local\\optimization_baseline_a6954e5",
+    "declared_commit": "a6954e5bd1fd8aaacbdb075a79b7427006df57cd",
+    "files_sha256": {
+      "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+      "strategy/ai.py": "c7a73ffb69c7c0615417e0ae6567c448a1faded021889d0298ab708a69e1d262",
+      "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+      "strategy/ai_yellow.py": "ec77fab7ce1c1432c7ce6e6cb54c99f47635c1b78daafeb4d72e62b9a950fbd7",
+      "strategy/armies.py": "f486543856206ac8bd4c9323e80d321faf4138271c5b346cec599385d27aec27",
+      "strategy/camera.py": "04cd3dd05eb092aeb240fc4e872a833a8ba7bfe1eed03d914c0c04c6a918dd6f",
+      "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+      "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+      "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+      "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+      "strategy/main_menu.py": "87e1f549af09e79d9ee1e123db9f3d290125b7fd52faddcc5fd9562e1f9bf912",
+      "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+      "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+      "strategy/orders.py": "3256b15a790543f68ef224b0f66a371cbbb36e0124db026e0ef93e50696d158e",
+      "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+      "strategy/persistence.py": "db61820f5c39fc0096b5d8e52f6cba39c133f6066a4010af4c13da767d6045c1",
+      "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+      "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+      "strategy/rendering.py": "2fd137954d043d624dd5b79832c8b2b5cfbdef93ce418a5fdebdb2e8fc639104",
+      "strategy/reports.py": "b1862aeb620bd8309fb1759f1cb24ff370f71ce27b79239bb4e308e0723402ca",
+      "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+      "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+      "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+      "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+      "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+      "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+      "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+      "strategy/ui.py": "1ec92999fad23f58a4a67c42c7a89abe28e56a4c5bbf18388e2d5256d35b3bf5",
+      "neiroset.py": "821b721a26c4749d953657359d822c297a2d688b95bb824eea57fa10f36148aa"
+    },
+    "tree_sha256": "89cac214275843f6019eb888a1f73902dc5bc6fd1acaa0bc8503bf98689e494e"
+  },
+  "runner_sha256": "ebc6fc1f6c24ced85c58ed1c38e6d0245ec7ab9866bb266fd2b9cf129b7ab273",
+  "common_sha256": "a527532aeb3df9bc2e08d6ca011aa8d5e5c0efdd068489d716118e1c571394d1",
+  "reference_test": {
+    "path": "${PROJECT}\\test_neiroset_gui.py",
+    "sha256": "f2f2b617848d971b1461f9e942a3708b4883f152ef4600062800f8618c154018",
+    "method_source_sha256": {
+      "setUp": "6d878b441a93b4100688321af0b38083f2595644e557dcaee2eb9fb9c4f75f6b",
+      "plain_board": "efa9092471bcbd656f72d196b320a7ae901b52f71eaff25861e5bc87731904a7",
+      "route_fixture": "cb779822df4ea88335ec9dadd2ac10eb4f8fb8bc54a58320d8481bf957d0c6e9",
+      "test_thousand_orders_yield_to_gui_and_conserve_troops": "539e03f74c80448ef11f1da7d87729e867694e3031bf7068778d3d37e25e7dc9"
+    }
+  },
+  "definitions": {
+    "new_session": "Fresh Tk/renderer; initial installation/paint and checkpoint loading are excluded.",
+    "retained_session": "Same Tk/renderer/pools retained; same checkpoint reinstalled and initial paint excluded.",
+    "model_cache": "Each sample is freshly loaded; decoder-created caches are not falsely called uninitialized.",
+    "os_peak": "Lifetime process peaks include setup/proofs; before/after-operation samples are separate.",
+    "profile": "cProfile wraps a separate diagnostic repetition, including observer/setup/proof cost; use named domain frames for CPU attribution.",
+    "navigation": "Detail .75 and a recorded overview scale with world travel; camera/hover never change gameplay."
+  },
+  "rows": [
+    {
+      "repeat": 1,
+      "cycles": [
+        {
+          "cycle": 1,
+          "memory_before_gc": {
+            "rss_bytes": 305455104,
+            "peak_rss_bytes": 334254080,
+            "private_bytes": 292614144,
+            "peak_private_bytes": 321929216,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 10328
+          },
+          "scene": {
+            "canvas_items": 849,
+            "minimap_items": 11,
+            "tk_images": 6,
+            "tk_photoimages": 6,
+            "mode": "overview",
+            "tiles": 0,
+            "tile_pool": 280,
+            "tile_updates": 7184,
+            "raster_builds": 1,
+            "raster_full_builds": 1,
+            "raster_cell_updates": null,
+            "overview_updates": 25,
+            "minimap_background_updates": 2,
+            "minimap_raster_builds": 2,
+            "minimap_full_builds": 2,
+            "minimap_cell_updates": null,
+            "order_lines": 0,
+            "route_bounds": 0,
+            "network_lines": 1,
+            "network_bounds": 1,
+            "logistics_path_pairs": 1,
+            "runtime": {
+              "supply_rebuilds": 24,
+              "intel": {
+                "geometry_rebuilds": 1,
+                "geometry_updates": 3672,
+                "projection_builds": 1
+              },
+              "supply_dirty_sides": 0,
+              "economy_dirty_sides": 0,
+              "order_index": null
+            }
+          },
+          "old_states_alive_before_gc": 0,
+          "python_traced_current_peak_bytes": [
+            29017330,
+            79394074
+          ],
+          "gc_seconds": 0.023088100002496503,
+          "memory_after_gc": {
+            "rss_bytes": 305455104,
+            "peak_rss_bytes": 334254080,
+            "private_bytes": 292614144,
+            "peak_private_bytes": 321929216,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 10328
+          },
+          "old_states_alive_after_gc": 0
+        },
+        {
+          "cycle": 2,
+          "memory_before_gc": {
+            "rss_bytes": 322027520,
+            "peak_rss_bytes": 375689216,
+            "private_bytes": 312913920,
+            "peak_private_bytes": 365522944,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 10328
+          },
+          "scene": {
+            "canvas_items": 849,
+            "minimap_items": 11,
+            "tk_images": 6,
+            "tk_photoimages": 6,
+            "mode": "overview",
+            "tiles": 0,
+            "tile_pool": 280,
+            "tile_updates": 14036,
+            "raster_builds": 2,
+            "raster_full_builds": 2,
+            "raster_cell_updates": null,
+            "overview_updates": 50,
+            "minimap_background_updates": 3,
+            "minimap_raster_builds": 3,
+            "minimap_full_builds": 3,
+            "minimap_cell_updates": null,
+            "order_lines": 0,
+            "route_bounds": 0,
+            "network_lines": 1,
+            "network_bounds": 1,
+            "logistics_path_pairs": 1,
+            "runtime": {
+              "supply_rebuilds": 24,
+              "intel": {
+                "geometry_rebuilds": 1,
+                "geometry_updates": 3672,
+                "projection_builds": 1
+              },
+              "supply_dirty_sides": 0,
+              "economy_dirty_sides": 0,
+              "order_index": null
+            }
+          },
+          "old_states_alive_before_gc": 0,
+          "python_traced_current_peak_bytes": [
+            29567717,
+            107969790
+          ],
+          "gc_seconds": 0.02209949999814853,
+          "memory_after_gc": {
+            "rss_bytes": 322039808,
+            "peak_rss_bytes": 375689216,
+            "private_bytes": 312950784,
+            "peak_private_bytes": 365522944,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 10328
+          },
+          "old_states_alive_after_gc": 0
+        },
+        {
+          "cycle": 3,
+          "memory_before_gc": {
+            "rss_bytes": 323436544,
+            "peak_rss_bytes": 377425920,
+            "private_bytes": 313995264,
+            "peak_private_bytes": 367464448,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 10328
+          },
+          "scene": {
+            "canvas_items": 849,
+            "minimap_items": 11,
+            "tk_images": 6,
+            "tk_photoimages": 6,
+            "mode": "overview",
+            "tiles": 0,
+            "tile_pool": 280,
+            "tile_updates": 20888,
+            "raster_builds": 3,
+            "raster_full_builds": 3,
+            "raster_cell_updates": null,
+            "overview_updates": 75,
+            "minimap_background_updates": 4,
+            "minimap_raster_builds": 4,
+            "minimap_full_builds": 4,
+            "minimap_cell_updates": null,
+            "order_lines": 0,
+            "route_bounds": 0,
+            "network_lines": 1,
+            "network_bounds": 1,
+            "logistics_path_pairs": 1,
+            "runtime": {
+              "supply_rebuilds": 24,
+              "intel": {
+                "geometry_rebuilds": 1,
+                "geometry_updates": 3672,
+                "projection_builds": 1
+              },
+              "supply_dirty_sides": 0,
+              "economy_dirty_sides": 0,
+              "order_index": null
+            }
+          },
+          "old_states_alive_before_gc": 0,
+          "python_traced_current_peak_bytes": [
+            29587311,
+            107991641
+          ],
+          "gc_seconds": 0.02280020000762306,
+          "memory_after_gc": {
+            "rss_bytes": 316981248,
+            "peak_rss_bytes": 377425920,
+            "private_bytes": 306954240,
+            "peak_private_bytes": 367464448,
+            "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+            "pid": 10328
+          },
+          "old_states_alive_after_gc": 0
+        }
+      ],
+      "errors": [],
+      "tracemalloc": true,
+      "python_allocation_diff_top20": [
+        "C:\\Program Files\\Python312\\Lib\\json\\decoder.py:354: size=6422 KiB (+6422 KiB), count=140541 (+140541), average=47 B",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\persistence.py:175: size=5126 KiB (+5126 KiB), count=33854 (+33854), average=155 B",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\persistence.py:167: size=4128 KiB (+4128 KiB), count=66048 (+66048), average=64 B",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\persistence.py:183: size=2222 KiB (+2222 KiB), count=40622 (+40622), average=56 B",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\intel.py:220: size=1792 KiB (+1792 KiB), count=7 (+7), average=256 KiB",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\armies.py:370: size=1317 KiB (+1317 KiB), count=15401 (+15401), average=88 B",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\armies.py:51: size=1032 KiB (+1032 KiB), count=7779 (+7779), average=136 B",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\intel.py:329: size=720 KiB (+720 KiB), count=9666 (+9666), average=76 B",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\intel.py:172: size=540 KiB (+540 KiB), count=5203 (+5203), average=106 B",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\persistence.py:366: size=459 KiB (+459 KiB), count=7330 (+7330), average=64 B",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\model.py:643: size=456 KiB (+456 KiB), count=3672 (+3672), average=127 B",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\intel.py:176: size=284 KiB (+284 KiB), count=5195 (+5195), average=56 B",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\intel.py:175: size=284 KiB (+284 KiB), count=5195 (+5195), average=56 B",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\intel.py:225: size=258 KiB (+258 KiB), count=17 (+17), average=15.2 KiB",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\intel.py:139: size=257 KiB (+257 KiB), count=18 (+18), average=14.3 KiB",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\intel.py:495: size=256 KiB (+256 KiB), count=2 (+2), average=128 KiB",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\intel.py:491: size=256 KiB (+256 KiB), count=2 (+2), average=128 KiB",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\events.py:13: size=243 KiB (+243 KiB), count=2603 (+2603), average=96 B",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\intel.py:337: size=216 KiB (+216 KiB), count=8 (+8), average=27.0 KiB",
+        "${PROJECT}\\.local\\optimization_baseline_a6954e5\\strategy\\intel.py:328: size=216 KiB (+216 KiB), count=8 (+8), average=27.0 KiB"
+      ],
+      "authority_unchanged": true
+    }
+  ],
+  "fixture": {
+    "settings": {
+      "map_size": 64,
+      "capture_cost": 3,
+      "recruit_cost": 2,
+      "cavalry_cost": 4,
+      "archer_cost": 4,
+      "artillery_cost": 8,
+      "archer_range": 2,
+      "artillery_range": 3,
+      "veteran_xp": 3,
+      "veteran_bonus": 0.1,
+      "cavalry_charge_bonus": 0.25,
+      "cavalry_fort_penalty": 0.25,
+      "flank_bonus": 0.25,
+      "archer_damage": 0.5,
+      "artillery_damage": 1,
+      "plain_income": 1,
+      "mine_income": 3,
+      "initial_gold": 6,
+      "initial_power": 3,
+      "unit_type": "infantry",
+      "min_garrison": 1,
+      "mountain_density": 0.09375,
+      "mine_density": 0.0625,
+      "forest_density": 0.08,
+      "swamp_density": 0.04,
+      "river_density": 0.015,
+      "forest_income": 0,
+      "swamp_income": 1,
+      "start_clear_radius": 2,
+      "min_start_distance": 1,
+      "start_mode": "district",
+      "placement_mode": "close",
+      "district_size": 4,
+      "start_mine_count": 2,
+      "resource_radius": 6,
+      "ruin_density": 0.01,
+      "ruin_gold": 5,
+      "ruin_reinforcements": 2,
+      "ruin_intel_radius": 1,
+      "pillage_loot": 5,
+      "pillage_turns": 3,
+      "tower_cost": 6,
+      "fort_cost": 8,
+      "barracks_cost": 8,
+      "market_cost": 10,
+      "forest_defense_bonus": 0.25,
+      "fort_defense_bonus": 0.25,
+      "swamp_capture_multiplier": 2,
+      "supply_enabled": true,
+      "isolation_attrition": false,
+      "upkeep_enabled": true,
+      "upkeep_base_free": 10,
+      "upkeep_income_factor": 2,
+      "upkeep_divisor": 5,
+      "tower_radius": 3,
+      "base_vision_radius": 2,
+      "fog_enabled": true,
+      "spy_cost": 4,
+      "spy_radius": 1,
+      "seed": "yellow-rich-v1",
+      "rules_version": 2,
+      "generator_version": 5,
+      "save_version": 2,
+      "ai_difficulty": "tactician",
+      "ai_personality": "aggressor",
+      "ai_work_budget": 50000,
+      "ai_max_fronts": 3,
+      "ai_attention_sites": 96,
+      "ai_market_payback_turns": 4,
+      "ai_bank_horizon": 4,
+      "display_speed": "normal",
+      "sound_enabled": true
+    },
+    "factions": [
+      {
+        "actor": 1,
+        "controller": "human",
+        "profile": "balanced",
+        "area": 563,
+        "mines": 41,
+        "troops": 3265,
+        "cohorts": 586,
+        "income": 601,
+        "gold": 1625,
+        "supplied": 563,
+        "capital": [
+          17,
+          17
+        ],
+        "memory_cells": 4096,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 2,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 363,
+        "mines": 27,
+        "troops": 2769,
+        "cohorts": 385,
+        "income": 394,
+        "gold": 1275,
+        "supplied": 363,
+        "capital": [
+          17,
+          31
+        ],
+        "memory_cells": 4096,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 3,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 563,
+        "mines": 41,
+        "troops": 3280,
+        "cohorts": 587,
+        "income": 600,
+        "gold": 1625,
+        "supplied": 563,
+        "capital": [
+          17,
+          46
+        ],
+        "memory_cells": 4096,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 4,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 344,
+        "mines": 19,
+        "troops": 2733,
+        "cohorts": 368,
+        "income": 362,
+        "gold": 1075,
+        "supplied": 344,
+        "capital": [
+          31,
+          46
+        ],
+        "memory_cells": 4096,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 5,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 565,
+        "mines": 41,
+        "troops": 3273,
+        "cohorts": 588,
+        "income": 603,
+        "gold": 1625,
+        "supplied": 565,
+        "capital": [
+          46,
+          46
+        ],
+        "memory_cells": 4096,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 6,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 363,
+        "mines": 27,
+        "troops": 2769,
+        "cohorts": 385,
+        "income": 393,
+        "gold": 1275,
+        "supplied": 363,
+        "capital": [
+          46,
+          32
+        ],
+        "memory_cells": 4096,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 7,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 563,
+        "mines": 41,
+        "troops": 3280,
+        "cohorts": 587,
+        "income": 600,
+        "gold": 1625,
+        "supplied": 563,
+        "capital": [
+          46,
+          17
+        ],
+        "memory_cells": 4096,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 8,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 340,
+        "mines": 19,
+        "troops": 2727,
+        "cohorts": 364,
+        "income": 359,
+        "gold": 1075,
+        "supplied": 340,
+        "capital": [
+          32,
+          17
+        ],
+        "memory_cells": 4096,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      }
+    ],
+    "world_sha256": "289c5f95e7e85b8be5c6737c1fb3d6d9da0f5b9c47b88119983b7179fffb1782",
+    "world_rng_sha256": "e28921ef4e9256de92d99ef74717eee364e37cc945133477e3b82a4bbfae059e",
+    "ai_rng_sha256": "2268548c6d65defc7d3e1bc7d42d3e949adf03770811f84ce53060c865986d8e",
+    "fixture": "prepared-rich-yellow-v1",
+    "seed_type": "str",
+    "seed": "yellow-rich-v1",
+    "fixture_sha256": "aa2138d71967f115f390bfe4c3d6aeade93caf4288d30de48a6115ac16f9ae40",
+    "full_memory": true,
+    "generated_terrain_sha256": "72414317708f01e83bc1ab8b44016b21bd570dcd7a9ec8f39bce973bd1e77278",
+    "history": "Authored QA position, not an observed campaign; prior reconnaissance stores static memory only."
+  },
+  "settings": {
+    "map_size": 64,
+    "capture_cost": 3,
+    "recruit_cost": 2,
+    "cavalry_cost": 4,
+    "archer_cost": 4,
+    "artillery_cost": 8,
+    "archer_range": 2,
+    "artillery_range": 3,
+    "veteran_xp": 3,
+    "veteran_bonus": 0.1,
+    "cavalry_charge_bonus": 0.25,
+    "cavalry_fort_penalty": 0.25,
+    "flank_bonus": 0.25,
+    "archer_damage": 0.5,
+    "artillery_damage": 1,
+    "plain_income": 1,
+    "mine_income": 3,
+    "initial_gold": 6,
+    "initial_power": 3,
+    "unit_type": "infantry",
+    "min_garrison": 1,
+    "mountain_density": 0.09375,
+    "mine_density": 0.0625,
+    "forest_density": 0.08,
+    "swamp_density": 0.04,
+    "river_density": 0.015,
+    "forest_income": 0,
+    "swamp_income": 1,
+    "start_clear_radius": 2,
+    "min_start_distance": 1,
+    "start_mode": "district",
+    "placement_mode": "close",
+    "district_size": 4,
+    "start_mine_count": 2,
+    "resource_radius": 6,
+    "ruin_density": 0.01,
+    "ruin_gold": 5,
+    "ruin_reinforcements": 2,
+    "ruin_intel_radius": 1,
+    "pillage_loot": 5,
+    "pillage_turns": 3,
+    "tower_cost": 6,
+    "fort_cost": 8,
+    "barracks_cost": 8,
+    "market_cost": 10,
+    "forest_defense_bonus": 0.25,
+    "fort_defense_bonus": 0.25,
+    "swamp_capture_multiplier": 2,
+    "supply_enabled": true,
+    "isolation_attrition": false,
+    "upkeep_enabled": true,
+    "upkeep_base_free": 10,
+    "upkeep_income_factor": 2,
+    "upkeep_divisor": 5,
+    "tower_radius": 3,
+    "base_vision_radius": 2,
+    "fog_enabled": true,
+    "spy_cost": 4,
+    "spy_radius": 1,
+    "seed": "yellow-rich-v1",
+    "rules_version": 2,
+    "generator_version": 5,
+    "save_version": 2,
+    "ai_difficulty": "tactician",
+    "ai_personality": "aggressor",
+    "ai_work_budget": 50000,
+    "ai_max_fronts": 3,
+    "ai_attention_sites": 96,
+    "ai_market_payback_turns": 4,
+    "ai_bank_horizon": 4,
+    "display_speed": "normal",
+    "sound_enabled": true
+  },
+  "factions": [
+    {
+      "id": 1,
+      "name": "Вы",
+      "controller": "human",
+      "gold": 1625,
+      "difficulty": "normal",
+      "personality": "balanced",
+      "start": [
+        17,
+        17
+      ]
+    },
+    {
+      "id": 2,
+      "name": "QA Bot1",
+      "controller": "bot",
+      "gold": 1275,
+      "difficulty": "tactician",
+      "personality": "aggressor",
+      "start": [
+        17,
+        31
+      ]
+    },
+    {
+      "id": 3,
+      "name": "QA Bot2",
+      "controller": "bot",
+      "gold": 1625,
+      "difficulty": "tactician",
+      "personality": "aggressor",
+      "start": [
+        17,
+        46
+      ]
+    },
+    {
+      "id": 4,
+      "name": "QA Bot3",
+      "controller": "bot",
+      "gold": 1075,
+      "difficulty": "tactician",
+      "personality": "aggressor",
+      "start": [
+        31,
+        46
+      ]
+    },
+    {
+      "id": 5,
+      "name": "QA Bot4",
+      "controller": "bot",
+      "gold": 1625,
+      "difficulty": "tactician",
+      "personality": "aggressor",
+      "start": [
+        46,
+        46
+      ]
+    },
+    {
+      "id": 6,
+      "name": "QA Bot5",
+      "controller": "bot",
+      "gold": 1275,
+      "difficulty": "tactician",
+      "personality": "aggressor",
+      "start": [
+        46,
+        32
+      ]
+    },
+    {
+      "id": 7,
+      "name": "QA Bot6",
+      "controller": "bot",
+      "gold": 1625,
+      "difficulty": "tactician",
+      "personality": "aggressor",
+      "start": [
+        46,
+        17
+      ]
+    },
+    {
+      "id": 8,
+      "name": "QA Bot7",
+      "controller": "bot",
+      "gold": 1075,
+      "difficulty": "tactician",
+      "personality": "aggressor",
+      "start": [
+        32,
+        17
+      ]
+    }
+  ],
+  "fixture_fingerprint_before_checkpoint": "a6c5d52e98806cf73bdc093c7509c5b52c2c833220fc4920755a7c260d44e175",
+  "fixture_fingerprint_after_checkpoint": "a6c5d52e98806cf73bdc093c7509c5b52c2c833220fc4920755a7c260d44e175",
+  "checkpoint": {
+    "path": "${PROJECT}\\.local\\optimization\\PYTRACE_OLD64_FINAL.fixture.json",
+    "bytes": 5640560,
+    "sha256": "0474361b4d341d4cd580193deb8c7756b4d0b7d890b23d06087b2c245e6c5e4a"
+  },
+  "source_after": {
+    "root": "${PROJECT}\\.local\\optimization_baseline_a6954e5",
+    "declared_commit": "a6954e5bd1fd8aaacbdb075a79b7427006df57cd",
+    "files_sha256": {
+      "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+      "strategy/ai.py": "c7a73ffb69c7c0615417e0ae6567c448a1faded021889d0298ab708a69e1d262",
+      "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+      "strategy/ai_yellow.py": "ec77fab7ce1c1432c7ce6e6cb54c99f47635c1b78daafeb4d72e62b9a950fbd7",
+      "strategy/armies.py": "f486543856206ac8bd4c9323e80d321faf4138271c5b346cec599385d27aec27",
+      "strategy/camera.py": "04cd3dd05eb092aeb240fc4e872a833a8ba7bfe1eed03d914c0c04c6a918dd6f",
+      "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+      "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+      "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+      "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+      "strategy/main_menu.py": "87e1f549af09e79d9ee1e123db9f3d290125b7fd52faddcc5fd9562e1f9bf912",
+      "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+      "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+      "strategy/orders.py": "3256b15a790543f68ef224b0f66a371cbbb36e0124db026e0ef93e50696d158e",
+      "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+      "strategy/persistence.py": "db61820f5c39fc0096b5d8e52f6cba39c133f6066a4010af4c13da767d6045c1",
+      "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+      "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+      "strategy/rendering.py": "2fd137954d043d624dd5b79832c8b2b5cfbdef93ce418a5fdebdb2e8fc639104",
+      "strategy/reports.py": "b1862aeb620bd8309fb1759f1cb24ff370f71ce27b79239bb4e308e0723402ca",
+      "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+      "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+      "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+      "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+      "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+      "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+      "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+      "strategy/ui.py": "1ec92999fad23f58a4a67c42c7a89abe28e56a4c5bbf18388e2d5256d35b3bf5",
+      "neiroset.py": "821b721a26c4749d953657359d822c297a2d688b95bb824eea57fa10f36148aa"
+    },
+    "tree_sha256": "89cac214275843f6019eb888a1f73902dc5bc6fd1acaa0bc8503bf98689e494e"
+  },
+  "source_unchanged": true,
+  "finished_utc": "2026-12-22T16:58:28.390204+00:00",
+  "final_process_memory": {
+    "rss_bytes": 173879296,
+    "peak_rss_bytes": 377425920,
+    "private_bytes": 159686656,
+    "peak_private_bytes": 367464448,
+    "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+    "pid": 10328
+  },
+  "invariants": {
+    "functional_checks": 9,
+    "all_functional_checks": true,
+    "final_fingerprints": [],
+    "repeated_logical_outcomes_equal": true,
+    "no_new_latency_threshold": true
+  },
+  "raw_private_sha256": "a72ac893a2647c78e59823e396aa2bc189f3fad2d37c43b5823fc3ad01ed2923"
+}

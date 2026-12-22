@@ -1,0 +1,13 @@
+{
+  "RecordedUtc": "2026-12-21T13:45:39.2729849Z",
+  "StartingSHA": "a6954e5bd1fd8aaacbdb075a79b7427006df57cd",
+  "OS": "Майкрософт Windows 11 Pro",
+  "Version": "10.0.22631",
+  "Architecture": "64-разрядная",
+  "TotalRAM_KiB": 16461792,
+  "FreeRAM_KiB": 7569752,
+  "CPU": "Intel(R) Core(TM) i5-3330 CPU @ 3.00GHz",
+  "Cores": 4,
+  "Logical": 4,
+  "Note": "Current hardware snapshot. Tk/window/scenario/animation metrics are recorded separately by each actual harness."
+}

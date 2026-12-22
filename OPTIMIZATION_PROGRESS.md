@@ -1,0 +1,228 @@
+# OPTIMIZATION_PROGRESS
+
+ИсходныйSHA: a6954e5bd1fd8aaacbdb075a79b7427006df57cd; main/originmain equal,
+рабочаякопияclean, AGENTS.md вproject/parentsнеобнаружен.
+ТЗ: OPTIMIZATION_SPEC.md. Предыдущие GREEN/YELLOW документы/артефактыисторические,
+необъявляютCURRENT optimization baseline. ПользовательзапретилурезатьAIwork/
+возможности/баланс и проситфактическийкод+push. Вопросынерутинныенезадавать.
+
+Текущий этап: 1–2, воспроизводимые измерения и профилирование. Игровые алгоритмы пока не менялись.
+Baselineexport .local/optimization_baseline_a6954e5 (Gitarchive/marker/28py),
+projectpathsвzipпроверены; oldarchives/UserSavesсохранены. PrivateSavehashreceipt
+.local/optimization/user_save_hashes.json хранитSHA3исходныхsaves, неGit.
+
+| Этап | Состояние | Результат / следующий шаг |
+| --- | --- | --- |
+|1 baseline A/B/C/D|в работе|Exactlate64/202beforeglobal39requires38productionreplay; неemptyworld |
+|2 profile|не начато|Не смешиватьcProfile/tracemallocсrepeatperf |
+|3 AIopt|не начато|No changesbudget/candidateorder/RNG/workmeaning |
+|4 GUIIOopt|не начато|Manualsync/liveauto/cancelFuture/catalogfullreadsfoundreadonly |
+|5 routes/econ|не начато|Existingindices/cachesсначалаизучить |
+|6 rendering|не начато|Existingpool/raster/batchpreserve |
+|7 memory/lifecycle|не начато|RSS+Pythonallocationsseparate, boundedqueue/caches |
+|8 afterproof/tests|не начато|Exactcommands/RNG/work/activitybeforeafter |
+|9 docs|в работе|Spec+progresscreated, reportplaceholderNOTmeasurements |
+|10 commits/push|не начато|RootGitowner/noForce/remoteSHA |
+
+## Владельцы и CPU
+
+Root orchestration/docs/Git/instructions/sourcefreeze baseline.
+model_checks: AIexactreplayA/AIbaselineprofile/послеGOAIcoreopt.
+ui_checks: I/ObaselineB/harness/GUIIO+lifecycleпослеGO.
+render_checks: C1000routes/Dearly/render/nav/memorybaseline/послеGOtargetedcore.
+Тяжёлые измерения CPU/GUI выполняются последовательно. C/D завершены; сейчас
+окно ui_checks для B (I/O). Затем отдельные повторы и профиль поздней позиции A.
+Другиеготовяттолькоbaselineharness/compile безheavy/corechanges.
+Modelhelper tools/optimization_replay.py ГО, .local checkpoints NEVERGit.
+UI tools/optimization_io.py ГОprep, seedrich='yellow-rich-io-v1'/150×8/fullmemory.
+Render tools/optimization_routes.py ГОprep. Sharedhelpersсогласоватьнеoverwrite.
+
+## Уже установлено чтением
+
+A target case64seed202 actor1economist/defender OWN20/global39/round20;
+referencefirst65.820598/whole65.937314,55acceptedcommandswork50k. ReferenceJSON
+не содержитполныйcommand/RNGtrace. Новыйcheckpoint: replaycase.settings/factions
+(НЕrunneronlyseeds202: ordinalсменитперсональности), compareeachrowmetrics,
+initial/finalworld+RNGhash, boundarybefore39save/load, continue39–40verifyfinal.
+БудетНОВЫЙCURRENTgoldentrace отдельноотисторическоговремени.
+Read-onlyguard/attainablecurrentcacheключlen(globalintel_deltas), broadinvalidation
+потенциал.БезлокальногоdependencyproofрезультатыНЕreuse.
+I/Oread-only: CtrlS/menu/pausemanualmainthreadsave_game; autosaveworkerчитает
+живуюself.stateиsaving_activeвесьwrite; snapshot_for_saveUIнеиспользует;
+mainmenu_cancel_backgroundTkafteronly/nofuturequeuebound; catalog/Continuefullreads.
+Этоauditкандидаты,неужеоптимизированные/измеренныеисточники.
+
+## Блокеры / продолжение
+
+Реальныхблокеровсредынет. НепроверенныеGUI/hardwareневыдаватьзаPASS.
+ПослеmodelreplayCPUrelease назначитьB/C/Dbaselineокна, неcodeoptдоbaseline.
+Неоканчиватьзадачупланом/профилем: нужноизменитькод, измеритьAFTERиpush.
+
+## Stage1 replay CURRENT ongoing
+
+Modeltools/optimization_replay.pyсоздан/compiled.Attempt1 сравнениеtuple/list
+startingpositionsошибочнопадалоприMATCH4initialhash; исправленТОЛЬКОtoolcanonical
+wirecomparison, attempt1ERRORartifactсохранён. ATTEMPT2 productionreplay60931:
+initialworld/full/AIrng/worldrng+startsMATCH, global1..19exactnon-timingmetrics/
+work/ledger/stop/counts. Profilesвзятыизrawcase(economist/defender), неseedordinal0.
+Publicreport artifacts/optimization/replay_late64_202_ATTEMPT2.json,
+privatebefore39checkpoint.local/optimization/late64_202, continue39..40finalhashpending.
+CorealgorithmsUNCHANGED. UIbaselineB/RenderC,Dharnesscompiled-onlyawaitCPUrelease.
+Currenthardware artifacts/optimization/starting_environment.json:
+Win11Pro22631x64,i5-3330@3GHz4/4, total16461792KiB, free7569752KiBattimestamp;
+Python3.12.10/Tcl8.6.15. Windowscreen/Tk/window/runtimesettingslaterperGUIharness.
+
+## Этап 1: поздняя контрольная точка восстановлена
+
+Восстановлены все 40 собственных ходов случая 64×64, seed 202. Все нетайминговые
+строки исходного отчёта, расходы, вычислительный бюджет и конечный хеш игрового
+состояния (включая оба RNG) совпали. Перед ходом 39 сохранена точка:
+`.local/optimization/late64_202/before_global_39.json` (actor 1, economist,
+round 20). Запись → загрузка → повторная запись побайтово совпадают.
+SHA-256 файла: `045082c6f6a053c3bc77d888c0b7260a2a42c673edad27b5aee5d7f18e1dece1`.
+Публичный диагностический отчёт:
+`artifacts/optimization/replay_late64_202_ATTEMPT2.json`.
+
+Это новый CURRENT checkpoint с тем же игровым состоянием и решениями, а не
+утверждение о восстановлении исторического случайного UUID статистики: его
+исходный отчёт не сохранял. Именно этот один файл используется ДО и ПОСЛЕ.
+607,782 с реконструкции и 83,953 с инструментированного хода 39 не являются
+чистыми измерениями скорости. В ходе 39 исполнены 55 команд, израсходовано
+50000 единиц работы; остаток 0. Принцип учёта работы не меняется.
+
+Инструменты B/C/D подготовлены и скомпилированы; тяжёлые проверки ещё не запущены.
+Общий хешер проверен на 14 типах данных и трёх различиях типизированных ключей.
+Исходный seed B: `yellow-rich-io-v1`, 150×150, восемь сторон, полная историческая
+память разведки; текущая сторона — человек, без фонового хода бота.
+
+Исправлены только ошибки измерительного инструмента: сравнение tuple/list
+стартов и независимое копирование метаданных контекста. Неудачный первый отчёт
+сохранён; второй успешный отчёт не переписывается. Код игры ещё не изменялся.
+
+## Этап 1: baseline C/D завершён
+
+`tools/optimization_routes.py`, неизменяемый экспорт a6954e5:
+
+- C: три новых и три повторно используемых сеанса настоящего Tk. Создание
+  1000 приказов измерено отдельно; медиана исполнения 9,385 с (9,315–9,695)
+  и 9,395 с (9,067–9,857). Итоговые точные гарнизоны 1001/1/1001.
+- D: обычная ранняя текущая партия 100×100, seed 101, по три собственных хода
+  двух ботов. Три одинаковых прогона; суммарные шесть переходов: медиана
+  0,463 с (0,435–0,509). Это время шести переходов, не одного хода.
+
+Полные исходные данные и закрытые checkpoint находятся в `.local/optimization/`;
+sanitized результаты публикуются агентом в `artifacts/optimization/`. Подготовка,
+первичная отрисовка и доказательства состояния исключены из времени исполнения.
+A helper готов; B запускается по 12 пользовательским путям и на насыщенной
+150×150 / 8 сторон. Алгоритмы игры всё ещё не изменялись.
+
+## Этап 1: проверка пользовательских входов I/O
+
+Настоящий Tk, диагностическая позиция 64×64 / 2 стороны: все 12 путей
+функционально корректны. Пять нарушают порог отзывчивости 0,5 с; это исходные
+сбои, не успех оптимизации: Ctrl+S, меню сохранения, сохранение на паузе,
+старые обработчики загрузки и «Продолжить». Максимальные интервалы Tk у трёх
+ручных сохранений 1,361 / 1,402 / 1,506 с. У старого «Продолжить» — 4,035 с.
+Файл: `artifacts/optimization/io_entrypoints_BEFORE_smoke64.json`.
+Проверены полное состояние/RNG/камера/геометрия и отсутствие ошибок callbacks.
+
+Перед насыщенной серией B ускорен только внеизмерительный хешер доказательств:
+bounded LRU 4096 токенов, побайтово тот же хеш; 14 обычных и 9 граничных типов
+совпали с прежним алгоритмом, включая типизированные ключи и знаковый ноль.
+Код игры не изменён. Версия helper и его SHA фиксируются в каждом отчёте.
+UI владеет CPU до окончания B; модель держит готовый `optimization_ai.py`
+(три холодных процесса и отдельная серия initial + три повторных измерения).
+
+## Этап 1: насыщенная позиция B, стоимость снимка
+
+Первый cold-процесс на неизменяемом a6954e5, 150×150 / 8 сторон: существующий
+`snapshot_for_save` 1,3876 с, полная операция 1,4142 с, максимальный интервал
+Tk 1,3969 с — исходный FAIL порога 0,5 с. Снимок, источник и RNG точны;
+после закрытия ошибок callbacks нет. RSS 223,2 → 265,9 MB, private commit
+207,7 → 251,3 MB. Это отдельная проверка backend helper, а не утверждение,
+что старый GUI уже его использует. Файл `io_capture_BEFORE150.json`.
+
+Фикстура готовилась 15,398 с, полный внешний fingerprint — 7,590 с; оба времени
+исключены из операции. Для следующих повторов разрешено полное типизированное
+структурное сравнение тех же полей вместо повторного JSON-хеша: один полный
+hash-oracle в начале/конце процесса, каждый выбранный файл полностью проверяется
+reader и сравнивается. Это ускорение измерительного инструмента, не игры.
+
+Пока готовится этот helper, UI подтвердил отсутствие процессов и передал CPU
+модели на ОДИН cold-A (session 36999). После него B немедленно продолжится.
+Алгоритмы игры по-прежнему не изменялись.
+
+## Этап 1: первый чистый cold-A завершён
+
+`artifacts/optimization/A_before_cold_1.json`, process exit 0. На точном
+checkpoint: первый план 79,2947 с, первое исполненное действие после принятия
+плана 79,3121 с, весь собственный ход 79,4485 с. Это пока ОДИН замер, не
+медиана. Исторические 65,821 с вместо него не используются.
+
+Все 55 команд, результаты каждой команды, RNG, память ИИ, курсоры и 1664 точки
+учёта работы точно совпали с восстановленным golden. Work 50000, remaining 0,
+stop `work_limit`. Существующий автоматический маршрут сделал движение уже
+через 0,023 с; оно не подменяет 79,312 с ожидания нового решения.
+
+Загрузка 0,921 с исключена из turn timing. Подготовка signature 0,034 с,
+snapshot 0,003 с, simulation 0,017 с — основная задержка находится в тактическом
+цикле. Максимальный headless generator slice 0,699 с — это НЕ Tk heartbeat.
+Модель вернула CPU; B продолжается в session 74568. Следующее окно A:
+отдельный cProfile, остальные cold/warm повторы, затем профильные изменения.
+
+## Этап 1–2: источник задержки сохранения установлен
+
+Первое ручное насыщенное CURRENT сохранение: 16,897 с, Tk gap 16,901 с,
+полная функциональная проверка успешна. Из них сериализация 16,702 с:
+кооперативное Python-кодирование JSON 10,406 с, повторное восстановление
+GameState для preflight 4,328 с, упаковка/прочее 1,968 с. Атомарная запись
+0,182 с (write 0,112, fsync 0,068). Диск не является главным расходом.
+Файл 30 791 355 байт. Повторы продолжаются, эти числа пока не медиана.
+
+B использует common v3: строгий полный typed structural equality вместо
+многократного JSON fingerprint между повторами; scalar/container/key types и
+порядок-независимые mappings проверены. Начальный/конечный hash-oracle остаются.
+Это только ускорение внешнего доказательства; операции и игровой код прежние.
+
+Подготовлены только закрытые `.local` проекты изменений: AI local dependency
+cache и тесты; aggregate reservation certificate и тесты; I/O coordinator.
+Ни один production алгоритм ещё не менялся. Реальный A GUI harness
+`tools/optimization_ai_gui.py` скомпилирован, но не запускался; требуется final
+headless oracle из следующего profile-run. Root даёт production GO после A profile.
+
+Контракт Save/AI: на время capture парковать и затем продолжать тот же живой
+PlanningPass, не discard. Загрузка незаконченного provisional pass сохраняет
+точный remaining и использует прежнюю политику перепланирования остатка;
+полной эквивалентности непрерванному поиску для такого случая не обещаем.
+Accepted queue/cursor сохраняются точно. Таймеры и генераторы в файл не входят.
+
+Оговорка baseline I/O: диагностический harness, как прежний YELLOW harness,
+держит strong reference на original/before state ради identity proof. Поэтому
+load timing не доказывает стоимость освобождения старой живой партии. Отдельно
+обязателен lifecycle-профиль с weakref/id и отделённым oracle, без этих удержаний.
+Не скрывать возможный финальный пик deallocation/GC; не менять GC вслепую.
+Render получил read-only аудит всех validator side effects для общего preflight:
+`dumps_game` обязан оставаться чистым и проверять те же ошибки без второй партии.
+
+## Продолжение 22 декабря 2026
+
+Пользователь подтвердил продолжение. HEAD по-прежнему a6954e5; production код
+не изменён, прежние отчёты и закрытые drafts сохранены. Старые агенты и процессы
+завершены; прежний незаконченный profile-run не создал отчёт, его время не
+используется. Новый полный A cProfile: opt_ai, exec session 56760. Все остальные
+тяжёлые процессы запрещены до освобождения этого окна.
+
+Текущие владельцы:
+
+- opt_ai: AI cache / AI regressions / точный A, применяет draft после подтверждения
+  профилем, затем проверяет неизменность команд/RNG/work. Production GO дан.
+- opt_io: cooperative snapshot / coordinator / UI/main_menu / GUI tests.
+- opt_routes: persistence backend и backend tests на текущем I/O-этапе;
+  затем orders/render/nav/memory. UI-owner не редактирует persistence.py.
+- root: оркестрация, документы, review, Git и публикация.
+
+B завершён: 18/18 полных функциональных проверок, callback/shutdown errors 0;
+исходный performance exit 1 сохранён. Итоги и caveats:
+`artifacts/optimization/io_BEFORE_summary.md`. JSON/медианы/диапазоны перенесены
+в OPTIMIZATION_REPORT.md. Никаких игровых настроек, бюджета или механик не урезано.
+I/O production GO — после проверенного AI patch; до этого подготовка private code.

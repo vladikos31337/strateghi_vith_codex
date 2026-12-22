@@ -1,0 +1,31 @@
+{
+  "scope": "Correction of shallow-copied observational metadata only; original report and checkpoint retained unchanged.",
+  "checkpoint_sha256": "045082c6f6a053c3bc77d888c0b7260a2a42c673edad27b5aee5d7f18e1dece1",
+  "actor": 1,
+  "turn": 39,
+  "turn_context": {
+    "version": 1,
+    "actor": 1,
+    "turn_number": 39,
+    "configured_limit": 50000,
+    "legacy_budget_unknown": false,
+    "initial": 50000,
+    "remaining": 50000,
+    "spent": 0,
+    "passes_started": 0,
+    "passes_finished": 0,
+    "commands_attempted": 0,
+    "progress_batches": 0,
+    "status": "active",
+    "stop_reason": "",
+    "accepted_signature": null,
+    "accepted_commands": 0,
+    "last_plan_signature": null,
+    "last_plan_stop_reason": "",
+    "settled_signatures": [],
+    "end_committed": false
+  },
+  "persistent_fingerprint": "35125a26c4e0a4cdbe08dbe37c23bb2054be4dd48b65da1067bc5c1eb3b5f1fb",
+  "rng_fingerprint": "835f8528e93aa0ad728d145ffe5fb162455431925931e34c5735aa0395b744b6",
+  "correction": "The original report kept a shallow reference to turn_context.settled_signatures and showed future entries after continuation. This detached value is read from the immutable before39 file. Replay rows, commands, RNG, roundtrip proof and final reference hash are unaffected."
+}

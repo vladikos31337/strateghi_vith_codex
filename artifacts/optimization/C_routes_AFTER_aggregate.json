@@ -1,0 +1,1689 @@
+{
+  "version": 2,
+  "status": "completed",
+  "created_utc": "2026-12-22T14:47:20.497725+00:00",
+  "mode": "route-gui",
+  "arguments": {
+    "source_root": ".",
+    "mode": "route-gui",
+    "output": "${PROJECT}\\.local\\optimization\\C_routes_AFTER_aggregate.json",
+    "repeats": 3,
+    "seed": 101,
+    "size": 100,
+    "fixture": "fresh",
+    "checkpoint": ".local\\optimization\\C_routes_BASELINE.fixture.json",
+    "own_turns": 3,
+    "navigation_steps": 600,
+    "memory_cycles": 10,
+    "tracemalloc": false,
+    "profile": null
+  },
+  "instrumented_profile": false,
+  "tracemalloc": false,
+  "environment": {
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.22631-SP0",
+    "pid": 6476,
+    "processor": "Intel64 Family 6 Model 58 Stepping 9, GenuineIntel",
+    "logical_cpus": 4,
+    "common_version": 3,
+    "percentile": "nearest rank ceil(.95*n)",
+    "tk": "8.6.15",
+    "windowing_system": "win32",
+    "screen": [
+      1680,
+      1050
+    ],
+    "tk_scaling": 1.3318352059925094,
+    "geometry": "1100x760+40+40"
+  },
+  "source_before": {
+    "root": "${PROJECT}",
+    "declared_commit": null,
+    "files_sha256": {
+      "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+      "strategy/ai.py": "be3d2e6f16f13499c724db77f6fde87725419bfeba51a6ebef290c02519028fb",
+      "strategy/ai_cache.py": "82759afd36e65e321e86bd1281899ef3c4f0df4dc3e3e83036a57feec5eabd84",
+      "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+      "strategy/ai_yellow.py": "929902a75655c96bb367f89c6bb1e38e7ddb937942d265ddf48a96ab5c8e36fa",
+      "strategy/armies.py": "a90272c9a35005ef543b77b094e79b1b16fbff1dc42c8141ed329a840b37d2ae",
+      "strategy/camera.py": "f0b256d747b5b626a1e5d6b4093d2e35031f8e2bc3167f1f47d94247d106397e",
+      "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+      "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+      "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+      "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+      "strategy/io_coordinator.py": "b63611aabbfa3bb64a1271a0a57d7399f2d144834005cd6751ac5bcfbb04643f",
+      "strategy/io_loading.py": "24b1f0613859c8b828c3521140faddd10bf12f2ae2607ceedef232b146a762aa",
+      "strategy/io_snapshot.py": "5fa93d542a711c73216d727723111025c882d5dff1cb6dcd6f383d32b2fd056f",
+      "strategy/io_ui_adapter.py": "7ed814d1545e5d8cc922ff54b09eddbd0dd271c9a010dd8568011453edd7e136",
+      "strategy/main_menu.py": "df627cef649fa7153f4178bd17e72603cefb7d5d254edb954c6b70a9f8d32e9e",
+      "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+      "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+      "strategy/orders.py": "6a9b499beea9ec005264730c3d29544841b743b654aba730d66409f324890b1e",
+      "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+      "strategy/persistence.py": "941ad14029e651a21dd32bf20909c56ecfd2206fbac35c91a73d97ccc2e540d5",
+      "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+      "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+      "strategy/rendering.py": "0f0b5528ecbc462236663d7d567cbae70043d9c5fe2b54fe1d3c11a2f20810e2",
+      "strategy/reports.py": "d8569bb9b8b82fb7e8f084b689538011e3f6a4bc1e4816915ec385e4d3c6741b",
+      "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+      "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+      "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+      "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+      "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+      "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+      "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+      "strategy/ui.py": "927f3ab443cc4edcc2925b67018ace960230b5ae526429e5819d79d81bb80cbe",
+      "neiroset.py": "d23709c1a60282a004ae2cfde02bf5e194973d1ad4bc3d392bb7d1d68941ddbf"
+    },
+    "tree_sha256": "849f9247bee9af2260a393634535853358d1eb841df468c5cf1fda2758f699ec"
+  },
+  "runner_sha256": "24b33b89e1d9f5ead39d366ae350202764546e2c36be6667f0854cb50a8db3e1",
+  "common_sha256": "a527532aeb3df9bc2e08d6ca011aa8d5e5c0efdd068489d716118e1c571394d1",
+  "reference_test": {
+    "path": "${PROJECT}\\test_neiroset_gui.py",
+    "sha256": "2794c5b4e37f63f42ad19b4dd66cf18f0d4146fe14d11bd4e583816189c9871c",
+    "method_source_sha256": {
+      "setUp": "6d878b441a93b4100688321af0b38083f2595644e557dcaee2eb9fb9c4f75f6b",
+      "plain_board": "efa9092471bcbd656f72d196b320a7ae901b52f71eaff25861e5bc87731904a7",
+      "route_fixture": "cb779822df4ea88335ec9dadd2ac10eb4f8fb8bc54a58320d8481bf957d0c6e9",
+      "test_thousand_orders_yield_to_gui_and_conserve_troops": "539e03f74c80448ef11f1da7d87729e867694e3031bf7068778d3d37e25e7dc9"
+    }
+  },
+  "definitions": {
+    "new_session": "Fresh Tk/renderer; initial installation/paint and checkpoint loading are excluded.",
+    "retained_session": "Same Tk/renderer/pools retained; same checkpoint reinstalled and initial paint excluded.",
+    "model_cache": "Each sample is freshly loaded; decoder-created caches are not falsely called uninitialized.",
+    "os_peak": "Lifetime process peaks include setup/proofs; before/after-operation samples are separate.",
+    "profile": "cProfile wraps a separate diagnostic repetition, including observer/setup/proof cost; use named domain frames for CPU attribution.",
+    "navigation": "Detail .75 and a recorded overview scale with world travel; camera/hover never change gameplay."
+  },
+  "rows": [
+    {
+      "repeat": 1,
+      "new_session_after_initial_paint": {
+        "queue": {
+          "seconds": 0.8469495000026654,
+          "orders": 1000,
+          "ids": [
+            1,
+            1000
+          ],
+          "path": [
+            [
+              10,
+              10
+            ],
+            [
+              10,
+              11
+            ],
+            [
+              10,
+              12
+            ]
+          ],
+          "amount": 1
+        },
+        "memory_before_execution": {
+          "rss_bytes": 69279744,
+          "peak_rss_bytes": 69279744,
+          "private_bytes": 52633600,
+          "peak_private_bytes": 52633600,
+          "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+          "pid": 6476
+        },
+        "execution_seconds": 5.158615199994529,
+        "heartbeat": {
+          "scheduled_ms": 5,
+          "samples": 71,
+          "interior_gaps": {
+            "count": 70,
+            "min": 0.00651760000619106,
+            "median": 0.0823677999942447,
+            "p95": 0.08824019999883603,
+            "max": 0.09256229999300558
+          },
+          "including_operation_boundaries": {
+            "count": 72,
+            "min": 0.006036499995389022,
+            "median": 0.08230779999576043,
+            "p95": 0.08824019999883603,
+            "max": 0.09256229999300558
+          }
+        },
+        "render": {
+          "calls": {
+            "StrategyGame._render": {
+              "calls": 65,
+              "seconds": 0.5437498999381205,
+              "max_seconds": 0.013467600001604296
+            },
+            "StrategyGame._update_minimap_background": {
+              "calls": 65,
+              "seconds": 0.00040359998820349574,
+              "max_seconds": 1.6699996194802225e-05
+            },
+            "StrategyGame._update_hint": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "MapRenderer.render_map": {
+              "calls": 65,
+              "seconds": 0.00953870001831092,
+              "max_seconds": 0.0003068999940296635
+            },
+            "MapRenderer.render_overlays": {
+              "calls": 65,
+              "seconds": 0.0019520000350894406,
+              "max_seconds": 5.830000736750662e-05
+            },
+            "MapRenderer.render_orders": {
+              "calls": 65,
+              "seconds": 0.2585592000395991,
+              "max_seconds": 0.009525600005872548
+            },
+            "MapRenderer.render_network": {
+              "calls": 65,
+              "seconds": 0.0010176000359933823,
+              "max_seconds": 3.510000533424318e-05
+            },
+            "WorldRaster.sync": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "WorldRaster.ppm": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "BoardModel.rebuild_statistics": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            }
+          },
+          "photoimage": {
+            "created": 0,
+            "ppm_bytes": 0,
+            "seconds": 0.0,
+            "by_master": {}
+          },
+          "python_canvas_calls": {
+            "create_text": 1,
+            "create_line": 256
+          },
+          "canvas_count_note": "Batch allocation counted as tiles (three Canvas objects each); direct Tcl itemconfigure/coords are not Python Canvas calls.",
+          "before": {
+            "canvas_items": 583,
+            "minimap_items": 11,
+            "tk_images": 5,
+            "tk_photoimages": 5,
+            "mode": "detail",
+            "tiles": 192,
+            "tile_pool": 0,
+            "tile_updates": 524,
+            "raster_builds": 0,
+            "overview_updates": 0,
+            "minimap_background_updates": 1,
+            "minimap_raster_builds": 1,
+            "order_lines": 0,
+            "route_bounds": 0,
+            "network_lines": 0,
+            "network_bounds": 0,
+            "logistics_path_pairs": 0,
+            "runtime": {
+              "supply_rebuilds": 4,
+              "intel": {
+                "geometry_rebuilds": 1,
+                "geometry_updates": 0,
+                "projection_builds": 1
+              },
+              "supply_dirty_sides": 0,
+              "economy_dirty_sides": 0,
+              "order_index": {
+                "orders": 1000,
+                "active_cells": 1,
+                "coverage_keys": 0
+              }
+            }
+          },
+          "after": {
+            "canvas_items": 840,
+            "minimap_items": 11,
+            "tk_images": 5,
+            "tk_photoimages": 5,
+            "mode": "detail",
+            "tiles": 192,
+            "tile_pool": 0,
+            "tile_updates": 652,
+            "raster_builds": 0,
+            "overview_updates": 0,
+            "minimap_background_updates": 1,
+            "minimap_raster_builds": 1,
+            "order_lines": 256,
+            "route_bounds": 0,
+            "network_lines": 0,
+            "network_bounds": 0,
+            "logistics_path_pairs": 0,
+            "runtime": {
+              "supply_rebuilds": 4,
+              "intel": {
+                "geometry_rebuilds": 1,
+                "geometry_updates": 0,
+                "projection_builds": 65
+              },
+              "supply_dirty_sides": 0,
+              "economy_dirty_sides": 0,
+              "order_index": {
+                "orders": 1000,
+                "active_cells": 0,
+                "coverage_keys": 0
+              }
+            }
+          }
+        },
+        "timed_out": false,
+        "timeout_ms": 15000,
+        "calls": {
+          "step": {
+            "calls": 64,
+            "seconds": 1.8480580999312224,
+            "max_seconds": 0.03324920000159182
+          },
+          "reconcile": {
+            "calls": 64,
+            "seconds": 0.23403739999048412,
+            "max_seconds": 0.005103699993924238
+          }
+        },
+        "memory_after_execution": {
+          "rss_bytes": 71983104,
+          "peak_rss_bytes": 71983104,
+          "private_bytes": 53686272,
+          "peak_private_bytes": 53686272,
+          "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+          "pid": 6476
+        },
+        "errors": [],
+        "outcome": {
+          "final": [
+            1001,
+            1,
+            1001
+          ],
+          "status_counts": {
+            "done": 1000
+          },
+          "checks": {
+            "final_1001_1_1001": true,
+            "troops_conserved": true,
+            "all_thousand_done": true,
+            "rng_unchanged": true,
+            "no_turn_advance": true,
+            "original_more_than_five_markers": true,
+            "original_max_heartbeat_below_point7": true,
+            "original_order_line_bound": true
+          },
+          "persistent_sha256": "8cbc815daa0495da450c93513faf3d4b28b95931059dcaa2ac0bedc3b0660bde"
+        }
+      },
+      "retained_session_after_checkpoint_install": {
+        "queue": {
+          "seconds": 0.8743548999918858,
+          "orders": 1000,
+          "ids": [
+            1,
+            1000
+          ],
+          "path": [
+            [
+              10,
+              10
+            ],
+            [
+              10,
+              11
+            ],
+            [
+              10,
+              12
+            ]
+          ],
+          "amount": 1
+        },
+        "memory_before_execution": {
+          "rss_bytes": 90988544,
+          "peak_rss_bytes": 90988544,
+          "private_bytes": 71782400,
+          "peak_private_bytes": 71782400,
+          "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+          "pid": 6476
+        },
+        "execution_seconds": 5.2305492000014056,
+        "heartbeat": {
+          "scheduled_ms": 5,
+          "samples": 71,
+          "interior_gaps": {
+            "count": 70,
+            "min": 0.006460400007199496,
+            "median": 0.08336574999702862,
+            "p95": 0.08916540000063833,
+            "max": 0.12607389999902807
+          },
+          "including_operation_boundaries": {
+            "count": 72,
+            "min": 0.005659600006765686,
+            "median": 0.08319219999975758,
+            "p95": 0.08916540000063833,
+            "max": 0.12607389999902807
+          }
+        },
+        "render": {
+          "calls": {
+            "StrategyGame._render": {
+              "calls": 65,
+              "seconds": 0.554671200006851,
+              "max_seconds": 0.010742099999333732
+            },
+            "StrategyGame._update_minimap_background": {
+              "calls": 65,
+              "seconds": 0.00040589997661300004,
+              "max_seconds": 1.130001328419894e-05
+            },
+            "StrategyGame._update_hint": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "MapRenderer.render_map": {
+              "calls": 65,
+              "seconds": 0.009484800058999099,
+              "max_seconds": 0.00017729999672155827
+            },
+            "MapRenderer.render_overlays": {
+              "calls": 65,
+              "seconds": 0.0019097999756922945,
+              "max_seconds": 4.84000047435984e-05
+            },
+            "MapRenderer.render_orders": {
+              "calls": 65,
+              "seconds": 0.26212869994924404,
+              "max_seconds": 0.006681300001218915
+            },
+            "MapRenderer.render_network": {
+              "calls": 65,
+              "seconds": 0.001030999919748865,
+              "max_seconds": 3.619999915827066e-05
+            },
+            "WorldRaster.sync": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "WorldRaster.ppm": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "BoardModel.rebuild_statistics": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            }
+          },
+          "photoimage": {
+            "created": 0,
+            "ppm_bytes": 0,
+            "seconds": 0.0,
+            "by_master": {}
+          },
+          "python_canvas_calls": {},
+          "canvas_count_note": "Batch allocation counted as tiles (three Canvas objects each); direct Tcl itemconfigure/coords are not Python Canvas calls.",
+          "before": {
+            "canvas_items": 840,
+            "minimap_items": 11,
+            "tk_images": 5,
+            "tk_photoimages": 5,
+            "mode": "detail",
+            "tiles": 192,
+            "tile_pool": 0,
+            "tile_updates": 984,
+            "raster_builds": 0,
+            "overview_updates": 0,
+            "minimap_background_updates": 2,
+            "minimap_raster_builds": 2,
+            "order_lines": 256,
+            "route_bounds": 0,
+            "network_lines": 0,
+            "network_bounds": 0,
+            "logistics_path_pairs": 0,
+            "runtime": {
+              "supply_rebuilds": 4,
+              "intel": {
+                "geometry_rebuilds": 1,
+                "geometry_updates": 0,
+                "projection_builds": 1
+              },
+              "supply_dirty_sides": 0,
+              "economy_dirty_sides": 0,
+              "order_index": {
+                "orders": 1000,
+                "active_cells": 1,
+                "coverage_keys": 0
+              }
+            }
+          },
+          "after": {
+            "canvas_items": 840,
+            "minimap_items": 11,
+            "tk_images": 5,
+            "tk_photoimages": 5,
+            "mode": "detail",
+            "tiles": 192,
+            "tile_pool": 0,
+            "tile_updates": 1112,
+            "raster_builds": 0,
+            "overview_updates": 0,
+            "minimap_background_updates": 2,
+            "minimap_raster_builds": 2,
+            "order_lines": 256,
+            "route_bounds": 0,
+            "network_lines": 0,
+            "network_bounds": 0,
+            "logistics_path_pairs": 0,
+            "runtime": {
+              "supply_rebuilds": 4,
+              "intel": {
+                "geometry_rebuilds": 1,
+                "geometry_updates": 0,
+                "projection_builds": 65
+              },
+              "supply_dirty_sides": 0,
+              "economy_dirty_sides": 0,
+              "order_index": {
+                "orders": 1000,
+                "active_cells": 0,
+                "coverage_keys": 0
+              }
+            }
+          }
+        },
+        "timed_out": false,
+        "timeout_ms": 15000,
+        "calls": {
+          "step": {
+            "calls": 64,
+            "seconds": 1.8899540998827433,
+            "max_seconds": 0.0693874999997206
+          },
+          "reconcile": {
+            "calls": 64,
+            "seconds": 0.23942659999011084,
+            "max_seconds": 0.00566709999111481
+          }
+        },
+        "memory_after_execution": {
+          "rss_bytes": 88096768,
+          "peak_rss_bytes": 90996736,
+          "private_bytes": 69963776,
+          "peak_private_bytes": 71782400,
+          "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+          "pid": 6476
+        },
+        "errors": [],
+        "outcome": {
+          "final": [
+            1001,
+            1,
+            1001
+          ],
+          "status_counts": {
+            "done": 1000
+          },
+          "checks": {
+            "final_1001_1_1001": true,
+            "troops_conserved": true,
+            "all_thousand_done": true,
+            "rng_unchanged": true,
+            "no_turn_advance": true,
+            "original_more_than_five_markers": true,
+            "original_max_heartbeat_below_point7": true,
+            "original_order_line_bound": true
+          },
+          "persistent_sha256": "8cbc815daa0495da450c93513faf3d4b28b95931059dcaa2ac0bedc3b0660bde"
+        }
+      }
+    },
+    {
+      "repeat": 2,
+      "new_session_after_initial_paint": {
+        "queue": {
+          "seconds": 0.8568448999867542,
+          "orders": 1000,
+          "ids": [
+            1,
+            1000
+          ],
+          "path": [
+            [
+              10,
+              10
+            ],
+            [
+              10,
+              11
+            ],
+            [
+              10,
+              12
+            ]
+          ],
+          "amount": 1
+        },
+        "memory_before_execution": {
+          "rss_bytes": 93691904,
+          "peak_rss_bytes": 93691904,
+          "private_bytes": 75046912,
+          "peak_private_bytes": 75046912,
+          "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+          "pid": 6476
+        },
+        "execution_seconds": 5.257673200001591,
+        "heartbeat": {
+          "scheduled_ms": 5,
+          "samples": 70,
+          "interior_gaps": {
+            "count": 69,
+            "min": 0.006510500010335818,
+            "median": 0.08323009999003261,
+            "p95": 0.08956690000195522,
+            "max": 0.11669110000366345
+          },
+          "including_operation_boundaries": {
+            "count": 71,
+            "min": 0.006294799997704104,
+            "median": 0.08320219999586698,
+            "p95": 0.08956690000195522,
+            "max": 0.11669110000366345
+          }
+        },
+        "render": {
+          "calls": {
+            "StrategyGame._render": {
+              "calls": 65,
+              "seconds": 0.5702261000260478,
+              "max_seconds": 0.013734599997405894
+            },
+            "StrategyGame._update_minimap_background": {
+              "calls": 65,
+              "seconds": 0.0004266000323696062,
+              "max_seconds": 9.200011845678091e-06
+            },
+            "StrategyGame._update_hint": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "MapRenderer.render_map": {
+              "calls": 65,
+              "seconds": 0.00954309999360703,
+              "max_seconds": 0.0002103000006172806
+            },
+            "MapRenderer.render_overlays": {
+              "calls": 65,
+              "seconds": 0.0019393999828025699,
+              "max_seconds": 3.9099992136470973e-05
+            },
+            "MapRenderer.render_orders": {
+              "calls": 65,
+              "seconds": 0.2702292999601923,
+              "max_seconds": 0.009791000004042871
+            },
+            "MapRenderer.render_network": {
+              "calls": 65,
+              "seconds": 0.0010256999667035416,
+              "max_seconds": 2.819999644998461e-05
+            },
+            "WorldRaster.sync": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "WorldRaster.ppm": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "BoardModel.rebuild_statistics": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            }
+          },
+          "photoimage": {
+            "created": 0,
+            "ppm_bytes": 0,
+            "seconds": 0.0,
+            "by_master": {}
+          },
+          "python_canvas_calls": {
+            "create_text": 1,
+            "create_line": 256
+          },
+          "canvas_count_note": "Batch allocation counted as tiles (three Canvas objects each); direct Tcl itemconfigure/coords are not Python Canvas calls.",
+          "before": {
+            "canvas_items": 583,
+            "minimap_items": 11,
+            "tk_images": 5,
+            "tk_photoimages": 5,
+            "mode": "detail",
+            "tiles": 192,
+            "tile_pool": 0,
+            "tile_updates": 524,
+            "raster_builds": 0,
+            "overview_updates": 0,
+            "minimap_background_updates": 1,
+            "minimap_raster_builds": 1,
+            "order_lines": 0,
+            "route_bounds": 0,
+            "network_lines": 0,
+            "network_bounds": 0,
+            "logistics_path_pairs": 0,
+            "runtime": {
+              "supply_rebuilds": 4,
+              "intel": {
+                "geometry_rebuilds": 1,
+                "geometry_updates": 0,
+                "projection_builds": 1
+              },
+              "supply_dirty_sides": 0,
+              "economy_dirty_sides": 0,
+              "order_index": {
+                "orders": 1000,
+                "active_cells": 1,
+                "coverage_keys": 0
+              }
+            }
+          },
+          "after": {
+            "canvas_items": 840,
+            "minimap_items": 11,
+            "tk_images": 5,
+            "tk_photoimages": 5,
+            "mode": "detail",
+            "tiles": 192,
+            "tile_pool": 0,
+            "tile_updates": 652,
+            "raster_builds": 0,
+            "overview_updates": 0,
+            "minimap_background_updates": 1,
+            "minimap_raster_builds": 1,
+            "order_lines": 256,
+            "route_bounds": 0,
+            "network_lines": 0,
+            "network_bounds": 0,
+            "logistics_path_pairs": 0,
+            "runtime": {
+              "supply_rebuilds": 4,
+              "intel": {
+                "geometry_rebuilds": 1,
+                "geometry_updates": 0,
+                "projection_builds": 65
+              },
+              "supply_dirty_sides": 0,
+              "economy_dirty_sides": 0,
+              "order_index": {
+                "orders": 1000,
+                "active_cells": 0,
+                "coverage_keys": 0
+              }
+            }
+          }
+        },
+        "timed_out": false,
+        "timeout_ms": 15000,
+        "calls": {
+          "step": {
+            "calls": 64,
+            "seconds": 1.9089998000126798,
+            "max_seconds": 0.06182109999645036
+          },
+          "reconcile": {
+            "calls": 64,
+            "seconds": 0.2477555000805296,
+            "max_seconds": 0.0057133000082103536
+          }
+        },
+        "memory_after_execution": {
+          "rss_bytes": 94117888,
+          "peak_rss_bytes": 94117888,
+          "private_bytes": 75321344,
+          "peak_private_bytes": 75321344,
+          "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+          "pid": 6476
+        },
+        "errors": [],
+        "outcome": {
+          "final": [
+            1001,
+            1,
+            1001
+          ],
+          "status_counts": {
+            "done": 1000
+          },
+          "checks": {
+            "final_1001_1_1001": true,
+            "troops_conserved": true,
+            "all_thousand_done": true,
+            "rng_unchanged": true,
+            "no_turn_advance": true,
+            "original_more_than_five_markers": true,
+            "original_max_heartbeat_below_point7": true,
+            "original_order_line_bound": true
+          },
+          "persistent_sha256": "8cbc815daa0495da450c93513faf3d4b28b95931059dcaa2ac0bedc3b0660bde"
+        }
+      },
+      "retained_session_after_checkpoint_install": {
+        "queue": {
+          "seconds": 0.9046893000049749,
+          "orders": 1000,
+          "ids": [
+            1,
+            1000
+          ],
+          "path": [
+            [
+              10,
+              10
+            ],
+            [
+              10,
+              11
+            ],
+            [
+              10,
+              12
+            ]
+          ],
+          "amount": 1
+        },
+        "memory_before_execution": {
+          "rss_bytes": 109101056,
+          "peak_rss_bytes": 111796224,
+          "private_bytes": 90992640,
+          "peak_private_bytes": 93134848,
+          "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+          "pid": 6476
+        },
+        "execution_seconds": 5.207954999990761,
+        "heartbeat": {
+          "scheduled_ms": 5,
+          "samples": 71,
+          "interior_gaps": {
+            "count": 70,
+            "min": 0.006383800006005913,
+            "median": 0.08334209999884479,
+            "p95": 0.08783709999988787,
+            "max": 0.09193629999936093
+          },
+          "including_operation_boundaries": {
+            "count": 72,
+            "min": 0.006021199995302595,
+            "median": 0.08327965000353288,
+            "p95": 0.08783709999988787,
+            "max": 0.09193629999936093
+          }
+        },
+        "render": {
+          "calls": {
+            "StrategyGame._render": {
+              "calls": 65,
+              "seconds": 0.5649409000034211,
+              "max_seconds": 0.010875700012547895
+            },
+            "StrategyGame._update_minimap_background": {
+              "calls": 65,
+              "seconds": 0.00040599997737444937,
+              "max_seconds": 8.899995009414852e-06
+            },
+            "StrategyGame._update_hint": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "MapRenderer.render_map": {
+              "calls": 65,
+              "seconds": 0.009453599908738397,
+              "max_seconds": 0.00022739999985788018
+            },
+            "MapRenderer.render_overlays": {
+              "calls": 65,
+              "seconds": 0.0019532000296749175,
+              "max_seconds": 5.679999594576657e-05
+            },
+            "MapRenderer.render_orders": {
+              "calls": 65,
+              "seconds": 0.2641052000108175,
+              "max_seconds": 0.006643999993684702
+            },
+            "MapRenderer.render_network": {
+              "calls": 65,
+              "seconds": 0.0009737000218592584,
+              "max_seconds": 1.9400002202019095e-05
+            },
+            "WorldRaster.sync": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "WorldRaster.ppm": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "BoardModel.rebuild_statistics": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            }
+          },
+          "photoimage": {
+            "created": 0,
+            "ppm_bytes": 0,
+            "seconds": 0.0,
+            "by_master": {}
+          },
+          "python_canvas_calls": {},
+          "canvas_count_note": "Batch allocation counted as tiles (three Canvas objects each); direct Tcl itemconfigure/coords are not Python Canvas calls.",
+          "before": {
+            "canvas_items": 840,
+            "minimap_items": 11,
+            "tk_images": 5,
+            "tk_photoimages": 5,
+            "mode": "detail",
+            "tiles": 192,
+            "tile_pool": 0,
+            "tile_updates": 984,
+            "raster_builds": 0,
+            "overview_updates": 0,
+            "minimap_background_updates": 2,
+            "minimap_raster_builds": 2,
+            "order_lines": 256,
+            "route_bounds": 0,
+            "network_lines": 0,
+            "network_bounds": 0,
+            "logistics_path_pairs": 0,
+            "runtime": {
+              "supply_rebuilds": 4,
+              "intel": {
+                "geometry_rebuilds": 1,
+                "geometry_updates": 0,
+                "projection_builds": 1
+              },
+              "supply_dirty_sides": 0,
+              "economy_dirty_sides": 0,
+              "order_index": {
+                "orders": 1000,
+                "active_cells": 1,
+                "coverage_keys": 0
+              }
+            }
+          },
+          "after": {
+            "canvas_items": 840,
+            "minimap_items": 11,
+            "tk_images": 5,
+            "tk_photoimages": 5,
+            "mode": "detail",
+            "tiles": 192,
+            "tile_pool": 0,
+            "tile_updates": 1112,
+            "raster_builds": 0,
+            "overview_updates": 0,
+            "minimap_background_updates": 2,
+            "minimap_raster_builds": 2,
+            "order_lines": 256,
+            "route_bounds": 0,
+            "network_lines": 0,
+            "network_bounds": 0,
+            "logistics_path_pairs": 0,
+            "runtime": {
+              "supply_rebuilds": 4,
+              "intel": {
+                "geometry_rebuilds": 1,
+                "geometry_updates": 0,
+                "projection_builds": 65
+              },
+              "supply_dirty_sides": 0,
+              "economy_dirty_sides": 0,
+              "order_index": {
+                "orders": 1000,
+                "active_cells": 0,
+                "coverage_keys": 0
+              }
+            }
+          }
+        },
+        "timed_out": false,
+        "timeout_ms": 15000,
+        "calls": {
+          "step": {
+            "calls": 64,
+            "seconds": 1.860575799975777,
+            "max_seconds": 0.033394000012776814
+          },
+          "reconcile": {
+            "calls": 64,
+            "seconds": 0.24344129997189157,
+            "max_seconds": 0.005713699996704236
+          }
+        },
+        "memory_after_execution": {
+          "rss_bytes": 109780992,
+          "peak_rss_bytes": 111796224,
+          "private_bytes": 91172864,
+          "peak_private_bytes": 93134848,
+          "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+          "pid": 6476
+        },
+        "errors": [],
+        "outcome": {
+          "final": [
+            1001,
+            1,
+            1001
+          ],
+          "status_counts": {
+            "done": 1000
+          },
+          "checks": {
+            "final_1001_1_1001": true,
+            "troops_conserved": true,
+            "all_thousand_done": true,
+            "rng_unchanged": true,
+            "no_turn_advance": true,
+            "original_more_than_five_markers": true,
+            "original_max_heartbeat_below_point7": true,
+            "original_order_line_bound": true
+          },
+          "persistent_sha256": "8cbc815daa0495da450c93513faf3d4b28b95931059dcaa2ac0bedc3b0660bde"
+        }
+      }
+    },
+    {
+      "repeat": 3,
+      "new_session_after_initial_paint": {
+        "queue": {
+          "seconds": 0.8501187000074424,
+          "orders": 1000,
+          "ids": [
+            1,
+            1000
+          ],
+          "path": [
+            [
+              10,
+              10
+            ],
+            [
+              10,
+              11
+            ],
+            [
+              10,
+              12
+            ]
+          ],
+          "amount": 1
+        },
+        "memory_before_execution": {
+          "rss_bytes": 113356800,
+          "peak_rss_bytes": 113356800,
+          "private_bytes": 94629888,
+          "peak_private_bytes": 94629888,
+          "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+          "pid": 6476
+        },
+        "execution_seconds": 5.276668199992855,
+        "heartbeat": {
+          "scheduled_ms": 5,
+          "samples": 70,
+          "interior_gaps": {
+            "count": 69,
+            "min": 0.006341900007100776,
+            "median": 0.08360310000716709,
+            "p95": 0.08998760000395123,
+            "max": 0.13472270000784192
+          },
+          "including_operation_boundaries": {
+            "count": 71,
+            "min": 0.0056831999972928315,
+            "median": 0.08336389999021776,
+            "p95": 0.08998760000395123,
+            "max": 0.13472270000784192
+          }
+        },
+        "render": {
+          "calls": {
+            "StrategyGame._render": {
+              "calls": 65,
+              "seconds": 0.5585129999963101,
+              "max_seconds": 0.01359000000229571
+            },
+            "StrategyGame._update_minimap_background": {
+              "calls": 65,
+              "seconds": 0.00040359994454775006,
+              "max_seconds": 1.0000003385357559e-05
+            },
+            "StrategyGame._update_hint": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "MapRenderer.render_map": {
+              "calls": 65,
+              "seconds": 0.00947189997532405,
+              "max_seconds": 0.000189200000022538
+            },
+            "MapRenderer.render_overlays": {
+              "calls": 65,
+              "seconds": 0.0019089999259449542,
+              "max_seconds": 3.189999551977962e-05
+            },
+            "MapRenderer.render_orders": {
+              "calls": 65,
+              "seconds": 0.2645528999273665,
+              "max_seconds": 0.009549299997161143
+            },
+            "MapRenderer.render_network": {
+              "calls": 65,
+              "seconds": 0.000987100022030063,
+              "max_seconds": 2.6600013370625675e-05
+            },
+            "WorldRaster.sync": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "WorldRaster.ppm": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "BoardModel.rebuild_statistics": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            }
+          },
+          "photoimage": {
+            "created": 0,
+            "ppm_bytes": 0,
+            "seconds": 0.0,
+            "by_master": {}
+          },
+          "python_canvas_calls": {
+            "create_text": 1,
+            "create_line": 256
+          },
+          "canvas_count_note": "Batch allocation counted as tiles (three Canvas objects each); direct Tcl itemconfigure/coords are not Python Canvas calls.",
+          "before": {
+            "canvas_items": 583,
+            "minimap_items": 11,
+            "tk_images": 5,
+            "tk_photoimages": 5,
+            "mode": "detail",
+            "tiles": 192,
+            "tile_pool": 0,
+            "tile_updates": 524,
+            "raster_builds": 0,
+            "overview_updates": 0,
+            "minimap_background_updates": 1,
+            "minimap_raster_builds": 1,
+            "order_lines": 0,
+            "route_bounds": 0,
+            "network_lines": 0,
+            "network_bounds": 0,
+            "logistics_path_pairs": 0,
+            "runtime": {
+              "supply_rebuilds": 4,
+              "intel": {
+                "geometry_rebuilds": 1,
+                "geometry_updates": 0,
+                "projection_builds": 1
+              },
+              "supply_dirty_sides": 0,
+              "economy_dirty_sides": 0,
+              "order_index": {
+                "orders": 1000,
+                "active_cells": 1,
+                "coverage_keys": 0
+              }
+            }
+          },
+          "after": {
+            "canvas_items": 840,
+            "minimap_items": 11,
+            "tk_images": 5,
+            "tk_photoimages": 5,
+            "mode": "detail",
+            "tiles": 192,
+            "tile_pool": 0,
+            "tile_updates": 652,
+            "raster_builds": 0,
+            "overview_updates": 0,
+            "minimap_background_updates": 1,
+            "minimap_raster_builds": 1,
+            "order_lines": 256,
+            "route_bounds": 0,
+            "network_lines": 0,
+            "network_bounds": 0,
+            "logistics_path_pairs": 0,
+            "runtime": {
+              "supply_rebuilds": 4,
+              "intel": {
+                "geometry_rebuilds": 1,
+                "geometry_updates": 0,
+                "projection_builds": 65
+              },
+              "supply_dirty_sides": 0,
+              "economy_dirty_sides": 0,
+              "order_index": {
+                "orders": 1000,
+                "active_cells": 0,
+                "coverage_keys": 0
+              }
+            }
+          }
+        },
+        "timed_out": false,
+        "timeout_ms": 15000,
+        "calls": {
+          "step": {
+            "calls": 64,
+            "seconds": 1.9068365999410162,
+            "max_seconds": 0.08031710000068415
+          },
+          "reconcile": {
+            "calls": 64,
+            "seconds": 0.24213340002461337,
+            "max_seconds": 0.006190400003106333
+          }
+        },
+        "memory_after_execution": {
+          "rss_bytes": 113709056,
+          "peak_rss_bytes": 113709056,
+          "private_bytes": 94662656,
+          "peak_private_bytes": 94662656,
+          "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+          "pid": 6476
+        },
+        "errors": [],
+        "outcome": {
+          "final": [
+            1001,
+            1,
+            1001
+          ],
+          "status_counts": {
+            "done": 1000
+          },
+          "checks": {
+            "final_1001_1_1001": true,
+            "troops_conserved": true,
+            "all_thousand_done": true,
+            "rng_unchanged": true,
+            "no_turn_advance": true,
+            "original_more_than_five_markers": true,
+            "original_max_heartbeat_below_point7": true,
+            "original_order_line_bound": true
+          },
+          "persistent_sha256": "8cbc815daa0495da450c93513faf3d4b28b95931059dcaa2ac0bedc3b0660bde"
+        }
+      },
+      "retained_session_after_checkpoint_install": {
+        "queue": {
+          "seconds": 0.9374986000038916,
+          "orders": 1000,
+          "ids": [
+            1,
+            1000
+          ],
+          "path": [
+            [
+              10,
+              10
+            ],
+            [
+              10,
+              11
+            ],
+            [
+              10,
+              12
+            ]
+          ],
+          "amount": 1
+        },
+        "memory_before_execution": {
+          "rss_bytes": 128675840,
+          "peak_rss_bytes": 131969024,
+          "private_bytes": 109776896,
+          "peak_private_bytes": 113086464,
+          "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+          "pid": 6476
+        },
+        "execution_seconds": 5.199999800010119,
+        "heartbeat": {
+          "scheduled_ms": 5,
+          "samples": 71,
+          "interior_gaps": {
+            "count": 70,
+            "min": 0.00628790000337176,
+            "median": 0.08310399999754736,
+            "p95": 0.08971840000594966,
+            "max": 0.09265570000570733
+          },
+          "including_operation_boundaries": {
+            "count": 72,
+            "min": 0.005655499990098178,
+            "median": 0.08305824999843026,
+            "p95": 0.08971840000594966,
+            "max": 0.09265570000570733
+          }
+        },
+        "render": {
+          "calls": {
+            "StrategyGame._render": {
+              "calls": 65,
+              "seconds": 0.558728300005896,
+              "max_seconds": 0.011773099991842173
+            },
+            "StrategyGame._update_minimap_background": {
+              "calls": 65,
+              "seconds": 0.0003940999013138935,
+              "max_seconds": 8.699993486516178e-06
+            },
+            "StrategyGame._update_hint": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "MapRenderer.render_map": {
+              "calls": 65,
+              "seconds": 0.009394100066856481,
+              "max_seconds": 0.00016660000255797058
+            },
+            "MapRenderer.render_overlays": {
+              "calls": 65,
+              "seconds": 0.0019029999821214005,
+              "max_seconds": 3.859998832922429e-05
+            },
+            "MapRenderer.render_orders": {
+              "calls": 65,
+              "seconds": 0.2609611000516452,
+              "max_seconds": 0.006476199996541254
+            },
+            "MapRenderer.render_network": {
+              "calls": 65,
+              "seconds": 0.0009754999919096008,
+              "max_seconds": 1.999999221879989e-05
+            },
+            "WorldRaster.sync": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "WorldRaster.ppm": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            },
+            "BoardModel.rebuild_statistics": {
+              "calls": 0,
+              "seconds": 0.0,
+              "max_seconds": 0.0
+            }
+          },
+          "photoimage": {
+            "created": 0,
+            "ppm_bytes": 0,
+            "seconds": 0.0,
+            "by_master": {}
+          },
+          "python_canvas_calls": {},
+          "canvas_count_note": "Batch allocation counted as tiles (three Canvas objects each); direct Tcl itemconfigure/coords are not Python Canvas calls.",
+          "before": {
+            "canvas_items": 840,
+            "minimap_items": 11,
+            "tk_images": 5,
+            "tk_photoimages": 5,
+            "mode": "detail",
+            "tiles": 192,
+            "tile_pool": 0,
+            "tile_updates": 984,
+            "raster_builds": 0,
+            "overview_updates": 0,
+            "minimap_background_updates": 2,
+            "minimap_raster_builds": 2,
+            "order_lines": 256,
+            "route_bounds": 0,
+            "network_lines": 0,
+            "network_bounds": 0,
+            "logistics_path_pairs": 0,
+            "runtime": {
+              "supply_rebuilds": 4,
+              "intel": {
+                "geometry_rebuilds": 1,
+                "geometry_updates": 0,
+                "projection_builds": 1
+              },
+              "supply_dirty_sides": 0,
+              "economy_dirty_sides": 0,
+              "order_index": {
+                "orders": 1000,
+                "active_cells": 1,
+                "coverage_keys": 0
+              }
+            }
+          },
+          "after": {
+            "canvas_items": 840,
+            "minimap_items": 11,
+            "tk_images": 5,
+            "tk_photoimages": 5,
+            "mode": "detail",
+            "tiles": 192,
+            "tile_pool": 0,
+            "tile_updates": 1112,
+            "raster_builds": 0,
+            "overview_updates": 0,
+            "minimap_background_updates": 2,
+            "minimap_raster_builds": 2,
+            "order_lines": 256,
+            "route_bounds": 0,
+            "network_lines": 0,
+            "network_bounds": 0,
+            "logistics_path_pairs": 0,
+            "runtime": {
+              "supply_rebuilds": 4,
+              "intel": {
+                "geometry_rebuilds": 1,
+                "geometry_updates": 0,
+                "projection_builds": 65
+              },
+              "supply_dirty_sides": 0,
+              "economy_dirty_sides": 0,
+              "order_index": {
+                "orders": 1000,
+                "active_cells": 0,
+                "coverage_keys": 0
+              }
+            }
+          }
+        },
+        "timed_out": false,
+        "timeout_ms": 15000,
+        "calls": {
+          "step": {
+            "calls": 64,
+            "seconds": 1.8604044000530848,
+            "max_seconds": 0.03349339999840595
+          },
+          "reconcile": {
+            "calls": 64,
+            "seconds": 0.24433559994213283,
+            "max_seconds": 0.005621499993139878
+          }
+        },
+        "memory_after_execution": {
+          "rss_bytes": 129269760,
+          "peak_rss_bytes": 131969024,
+          "private_bytes": 110895104,
+          "peak_private_bytes": 113086464,
+          "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+          "pid": 6476
+        },
+        "errors": [],
+        "outcome": {
+          "final": [
+            1001,
+            1,
+            1001
+          ],
+          "status_counts": {
+            "done": 1000
+          },
+          "checks": {
+            "final_1001_1_1001": true,
+            "troops_conserved": true,
+            "all_thousand_done": true,
+            "rng_unchanged": true,
+            "no_turn_advance": true,
+            "original_more_than_five_markers": true,
+            "original_max_heartbeat_below_point7": true,
+            "original_order_line_bound": true
+          },
+          "persistent_sha256": "8cbc815daa0495da450c93513faf3d4b28b95931059dcaa2ac0bedc3b0660bde"
+        }
+      }
+    }
+  ],
+  "fixture": {
+    "fixture": "provided_baseline_checkpoint",
+    "path": "${PROJECT}\\.local\\optimization\\C_routes_BASELINE.fixture.json",
+    "file_sha256": "dd8c5573f3ef806dd56822cb101a41df72590e8861bf22b30305e9e050e7c5be"
+  },
+  "settings": {
+    "map_size": 64,
+    "capture_cost": 3,
+    "recruit_cost": 2,
+    "cavalry_cost": 4,
+    "archer_cost": 4,
+    "artillery_cost": 8,
+    "archer_range": 2,
+    "artillery_range": 3,
+    "veteran_xp": 3,
+    "veteran_bonus": 0.1,
+    "cavalry_charge_bonus": 0.25,
+    "cavalry_fort_penalty": 0.25,
+    "flank_bonus": 0.25,
+    "archer_damage": 0.5,
+    "artillery_damage": 1,
+    "plain_income": 1,
+    "mine_income": 3,
+    "initial_gold": 6,
+    "initial_power": 3,
+    "unit_type": "infantry",
+    "min_garrison": 1,
+    "mountain_density": 0,
+    "mine_density": 0,
+    "forest_density": 0,
+    "swamp_density": 0,
+    "river_density": 0,
+    "forest_income": 0,
+    "swamp_income": 1,
+    "start_clear_radius": 2,
+    "min_start_distance": 1,
+    "start_mode": "single",
+    "placement_mode": "legacy",
+    "district_size": 4,
+    "start_mine_count": 2,
+    "resource_radius": 6,
+    "ruin_density": 0,
+    "ruin_gold": 5,
+    "ruin_reinforcements": 2,
+    "ruin_intel_radius": 1,
+    "pillage_loot": 5,
+    "pillage_turns": 3,
+    "tower_cost": 6,
+    "fort_cost": 8,
+    "barracks_cost": 8,
+    "market_cost": 10,
+    "forest_defense_bonus": 0.25,
+    "fort_defense_bonus": 0.25,
+    "swamp_capture_multiplier": 2,
+    "supply_enabled": false,
+    "isolation_attrition": false,
+    "upkeep_enabled": false,
+    "upkeep_base_free": 10,
+    "upkeep_income_factor": 2,
+    "upkeep_divisor": 5,
+    "tower_radius": 3,
+    "base_vision_radius": 2,
+    "fog_enabled": false,
+    "spy_cost": 4,
+    "spy_radius": 1,
+    "seed": 101,
+    "rules_version": 2,
+    "generator_version": 5,
+    "save_version": 2,
+    "ai_difficulty": "normal",
+    "ai_personality": "balanced",
+    "ai_work_budget": 50000,
+    "ai_max_fronts": 3,
+    "ai_attention_sites": 96,
+    "ai_market_payback_turns": 4,
+    "ai_bank_horizon": 4,
+    "display_speed": "normal",
+    "sound_enabled": true
+  },
+  "factions": [
+    {
+      "id": 1,
+      "name": "Вы",
+      "controller": "human",
+      "gold": 6,
+      "difficulty": "normal",
+      "personality": "balanced",
+      "start": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": 2,
+      "name": "ИИ",
+      "controller": "bot",
+      "gold": 6,
+      "difficulty": "normal",
+      "personality": "balanced",
+      "start": [
+        63,
+        63
+      ]
+    }
+  ],
+  "fixture_fingerprint_before_checkpoint": "0123198309d07e05f84adfae1ca63515895bd2c34c707d617577c0fa3ef2bb28",
+  "fixture_fingerprint_after_checkpoint": "0123198309d07e05f84adfae1ca63515895bd2c34c707d617577c0fa3ef2bb28",
+  "checkpoint": {
+    "path": "${PROJECT}\\.local\\optimization\\C_routes_AFTER_aggregate.fixture.json",
+    "bytes": 1225628,
+    "sha256": "dd8c5573f3ef806dd56822cb101a41df72590e8861bf22b30305e9e050e7c5be"
+  },
+  "source_after": {
+    "root": "${PROJECT}",
+    "declared_commit": null,
+    "files_sha256": {
+      "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+      "strategy/ai.py": "be3d2e6f16f13499c724db77f6fde87725419bfeba51a6ebef290c02519028fb",
+      "strategy/ai_cache.py": "82759afd36e65e321e86bd1281899ef3c4f0df4dc3e3e83036a57feec5eabd84",
+      "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+      "strategy/ai_yellow.py": "929902a75655c96bb367f89c6bb1e38e7ddb937942d265ddf48a96ab5c8e36fa",
+      "strategy/armies.py": "a90272c9a35005ef543b77b094e79b1b16fbff1dc42c8141ed329a840b37d2ae",
+      "strategy/camera.py": "f0b256d747b5b626a1e5d6b4093d2e35031f8e2bc3167f1f47d94247d106397e",
+      "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+      "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+      "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+      "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+      "strategy/io_coordinator.py": "b63611aabbfa3bb64a1271a0a57d7399f2d144834005cd6751ac5bcfbb04643f",
+      "strategy/io_loading.py": "24b1f0613859c8b828c3521140faddd10bf12f2ae2607ceedef232b146a762aa",
+      "strategy/io_snapshot.py": "5fa93d542a711c73216d727723111025c882d5dff1cb6dcd6f383d32b2fd056f",
+      "strategy/io_ui_adapter.py": "7ed814d1545e5d8cc922ff54b09eddbd0dd271c9a010dd8568011453edd7e136",
+      "strategy/main_menu.py": "df627cef649fa7153f4178bd17e72603cefb7d5d254edb954c6b70a9f8d32e9e",
+      "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+      "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+      "strategy/orders.py": "6a9b499beea9ec005264730c3d29544841b743b654aba730d66409f324890b1e",
+      "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+      "strategy/persistence.py": "941ad14029e651a21dd32bf20909c56ecfd2206fbac35c91a73d97ccc2e540d5",
+      "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+      "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+      "strategy/rendering.py": "0f0b5528ecbc462236663d7d567cbae70043d9c5fe2b54fe1d3c11a2f20810e2",
+      "strategy/reports.py": "d8569bb9b8b82fb7e8f084b689538011e3f6a4bc1e4816915ec385e4d3c6741b",
+      "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+      "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+      "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+      "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+      "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+      "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+      "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+      "strategy/ui.py": "927f3ab443cc4edcc2925b67018ace960230b5ae526429e5819d79d81bb80cbe",
+      "neiroset.py": "d23709c1a60282a004ae2cfde02bf5e194973d1ad4bc3d392bb7d1d68941ddbf"
+    },
+    "tree_sha256": "849f9247bee9af2260a393634535853358d1eb841df468c5cf1fda2758f699ec"
+  },
+  "source_unchanged": true,
+  "finished_utc": "2026-12-22T14:48:09.669701+00:00",
+  "final_process_memory": {
+    "rss_bytes": 130002944,
+    "peak_rss_bytes": 131969024,
+    "private_bytes": 111218688,
+    "peak_private_bytes": 113086464,
+    "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+    "pid": 6476
+  },
+  "invariants": {
+    "functional_checks": 60,
+    "all_functional_checks": true,
+    "final_fingerprints": [
+      "8cbc815daa0495da450c93513faf3d4b28b95931059dcaa2ac0bedc3b0660bde",
+      "8cbc815daa0495da450c93513faf3d4b28b95931059dcaa2ac0bedc3b0660bde",
+      "8cbc815daa0495da450c93513faf3d4b28b95931059dcaa2ac0bedc3b0660bde",
+      "8cbc815daa0495da450c93513faf3d4b28b95931059dcaa2ac0bedc3b0660bde",
+      "8cbc815daa0495da450c93513faf3d4b28b95931059dcaa2ac0bedc3b0660bde",
+      "8cbc815daa0495da450c93513faf3d4b28b95931059dcaa2ac0bedc3b0660bde"
+    ],
+    "repeated_logical_outcomes_equal": true,
+    "no_new_latency_threshold": true
+  },
+  "summary": {
+    "new_session_after_initial_paint": {
+      "queue_seconds": {
+        "count": 3,
+        "min": 0.8469495000026654,
+        "median": 0.8501187000074424,
+        "p95": 0.8568448999867542,
+        "max": 0.8568448999867542
+      },
+      "execution_seconds": {
+        "count": 3,
+        "min": 5.158615199994529,
+        "median": 5.257673200001591,
+        "p95": 5.276668199992855,
+        "max": 5.276668199992855
+      }
+    },
+    "retained_session_after_checkpoint_install": {
+      "queue_seconds": {
+        "count": 3,
+        "min": 0.8743548999918858,
+        "median": 0.9046893000049749,
+        "p95": 0.9374986000038916,
+        "max": 0.9374986000038916
+      },
+      "execution_seconds": {
+        "count": 3,
+        "min": 5.199999800010119,
+        "median": 5.207954999990761,
+        "p95": 5.2305492000014056,
+        "max": 5.2305492000014056
+      }
+    }
+  },
+  "raw_private_sha256": "057a7fab290133b26a6ddb474bf5d2643e603c0aedf173f186d9154c4a186e63"
+}

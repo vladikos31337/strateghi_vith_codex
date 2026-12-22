@@ -371,9 +371,36 @@ class OrdersEngine:
                 return self._stop(order, "Приказ отменён; войска остались на месте.", cancelled=True)
         return OrderResult(False, "Активный приказ не найден.", "not_found")
 
+    def _all_active_packets_valid(self, index):
+        """Certify disjoint packet ranges once per occupied army, without mutation."""
+        if not index.safe or len(self.state.alive_ids) <= 1:
+            return False
+        from .armies import resolve_troops
+        board, alive = self.state.board, self.state.alive_ids
+        try:
+            for key, packets in index.cells.items():
+                actor, cell = key
+                if actor not in alive or board.owner[cell[0]][cell[1]] != actor:
+                    return False
+                total = index.totals[key]
+                if total > board.power[cell[0]][cell[1]] - self.state.settings.min_garrison:
+                    return False
+                # Totals alone would miss two packets whose amounts were swapped.
+                for order in packets.values():
+                    if sum(ref["count"] for ref in order.get("troops", ())) != order["amount"]:
+                        return False
+                resolved = resolve_troops(board, cell, index.merged(key))
+                if sum(item["count"] for item in resolved) != total:
+                    return False
+        except (ValueError, KeyError, TypeError, IndexError):
+            return False
+        return True
+
     def reconcile(self):
         """Release impossible reserves after capture/casualties, without moving."""
         index = _order_index(self.state, rebuild=True)
+        if self._all_active_packets_valid(index):
+            return []
         results, occupied = [], {}
         for order in self.state.orders:
             if order.get("status") != ACTIVE:

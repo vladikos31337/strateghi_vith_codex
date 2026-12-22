@@ -86,9 +86,10 @@ class TkIntegrationTests(unittest.TestCase):
         self.app._clear_keys()
         self.app._cancel_after("_ai_after")
         self.app._cancel_after("_orders_after")
+        self.app.pause_session()
+        self.wait_autosave(timeout=30)
+        self.wait_loading()
         self.app._detach_autosave()
-        if self.app._save_executor is not None:
-            self.app._save_executor.submit(lambda: None).result(timeout=30)
         self.app.ai_busy = False
         self.app.stats_panel.close()
         if self.app.panels.window is not None:
@@ -101,6 +102,52 @@ class TkIntegrationTests(unittest.TestCase):
         while time.monotonic() < deadline:
             self.root.update()
             time.sleep(.002)
+
+    def wait_until(self, predicate, timeout, message):
+        deadline = time.monotonic() + timeout
+        while not predicate() and time.monotonic() < deadline:
+            self.root.update()
+            time.sleep(.002)
+        self.assertTrue(predicate(), message)
+
+    def save_and_wait(self, path):
+        """For roundtrip cases: accepted request is not a completed write."""
+        if not self.app.request_save(path):
+            return False
+        owner = self.app.application or self.root
+        ticket = owner._io_coordinator.jobs[-1].ticket
+        self.wait_autosave()
+        return ticket.status == "written"
+
+    def wait_loading(self, timeout=5):
+        service = self.app._load_service
+        if service is not None:
+            self.wait_until(lambda: service.active is None and service.pending is None,
+                            timeout, "Загрузка не завершилась на согласованной границе")
+
+    def load_and_wait(self, path):
+        previous, generation = self.app.state, self.app._generation
+        if not self.app.load_game(path):
+            return False
+        self.wait_loading()
+        return self.app.state is not previous and self.app._generation != generation
+
+    def continue_and_wait(self):
+        previous, generation = self.app.state, self.app._generation
+        if not self.app.continue_game():
+            return False
+        self.wait_loading()
+        return self.app.state is not previous and self.app._generation != generation
+
+    def gate_capture(self, release):
+        """Hold capture cooperatively, so tests can inspect its actual barrier."""
+        from strategy import io_coordinator
+        original = io_coordinator.iter_capture_for_save
+        def capture(state, *args, **kwargs):
+            while not release.is_set():
+                yield
+            return (yield from original(state, *args, **kwargs))
+        return patch.object(io_coordinator, "iter_capture_for_save", capture)
 
     def event(self, r, c):
         x, y = self.app.cell_to_screen(r, c, center=True)
@@ -614,11 +661,11 @@ class TkIntegrationTests(unittest.TestCase):
         self.root.update_idletasks()
         gold, events = self.app.gold, len(self.app.state.events)
         rng = self.app.state.rng_ai.getstate()
-        self.assertTrue(self.app.request_save(path))
+        self.assertTrue(self.save_and_wait(path))
         self.assertTrue(path.exists())
         self.app.reset_game(64)
         self.app.add_float_text(0, 0, "old")
-        self.assertTrue(self.app.load_game(path))
+        self.assertTrue(self.load_and_wait(path))
         self.root.update_idletasks()
         self.assertEqual(self.app.board.size, 100)
         self.assertEqual(self.app.gold, gold)
@@ -633,54 +680,71 @@ class TkIntegrationTests(unittest.TestCase):
         self.assertIsNone(self.app.selected)
         self.assertIsNone(self.app.hover_cell)
         self.assertIsNone(self.app._ai_after)
-        self.assertTrue(self.app.load_game(path))
+        self.assertTrue(self.load_and_wait(path))
         self.assertEqual(self.app.gold, gold)
         self.assertEqual(len(self.app.state.events), events)
 
     def test_save_requested_during_ai_waits_for_completed_turn(self):
+        # Historical name: saves now capture a safe in-flight boundary instead
+        # of waiting for the entire bot turn. Saving must not discard its pass.
+        state = self.old_rules_bot_fixture(32, gold=90, owned={(3, 3): 3},
+                                          enemies={(31, 31): 3}, fog=True)
         path = self.app.save_dir / "queued.json"
-        self.app.ai_gold = 12
-        self.end_turn()
-        self.assertTrue(self.app.request_save(path))
-        self.assertFalse(path.exists())
-        self.assertIn("очереди", self.app.save_status.get())
-        deadline = time.monotonic() + 6
-        while self.app.ai_busy and time.monotonic() < deadline:
-            self.root.update()
-            time.sleep(.002)
-        self.assertFalse(self.app.ai_busy)
-        self.assertTrue(path.exists())
-        loaded = saves.load_game(path)
-        self.assertEqual(loaded.state.current_actor, game.PLAYER)
-        self.assertEqual(loaded.state.turn_number, 3)
-        self.assertEqual(loaded.state.factions[game.PLAYER].gold, 7)
-        self.assertEqual(loaded.phase, "human")
+        with patch.object(self.app, "_schedule_plan_step"):
+            self.assertTrue(self.app._install_loaded(saves.LoadedGame(state, {"viewer_id": 0})))
+            for _ in range(8):
+                self.app._plan_ai_step(self.app._generation)
+            planner = self.app._planner
+            context = copy.deepcopy(state.ai_memory["bot"]["turn_context"])
+            rng = state.rng_ai.getstate()
+            self.assertTrue(self.app.request_save(path))
+            self.assertFalse(path.exists())
+            self.wait_autosave()
+            loaded = saves.load_game(path)
+            self.assertEqual(loaded.state.current_actor, "bot")
+            self.assertEqual(loaded.state.turn_number, 1)
+            self.assertEqual(loaded.state.factions["bot"].gold, 90)
+            self.assertEqual(loaded.phase, "bot")
+            self.assertEqual(loaded.state.ai_memory["bot"]["turn_context"], context)
+            self.assertEqual(loaded.state.rng_ai.getstate(), rng)
+            self.assertIs(self.app._planner, planner)
+            self.assertEqual(state.ai_memory["bot"]["turn_context"], context)
+        self.app._schedule_plan_step()
+        self.wait_ai_turn(timeout=6)
+        self.assertEqual((self.app.actor, state.turn_number), (0, 2))
         self.assertEqual(len(self.app._pending_saves), 0)
         self.assertNotIn("after#", path.read_text(encoding="utf-8"))
 
     def test_pending_save_cancelled_by_reset_load_and_new_game_dialog(self):
         manual = self.app.save_dir / "human.json"
-        self.assertTrue(self.app.request_save(manual))
+        self.assertTrue(self.save_and_wait(manual))
         for operation in ("reset", "load", "new"):
             with self.subTest(operation=operation):
                 path = self.app.save_dir / f"cancel-{operation}.json"
                 self.end_turn()
                 old_generation = self.app._generation
-                self.app.request_save(path)
-                if operation == "reset":
-                    self.app.reset_game(64)
-                elif operation == "load":
-                    self.assertTrue(self.app.load_game(manual))
-                else:
-                    self.app.new_game_dialog()
-                    self.app._setup_dialog.focus_force()
-                    self.root.update()
-                    self.app._setup_dialog.event_generate("<Escape>")
-                    self.app.reset_game(100)
+                self.app._applying_action = True
+                try:
+                    self.assertTrue(self.app.request_save(path))
+                    ticket = self.root._io_coordinator.jobs[-1].ticket
+                    if operation == "reset":
+                        self.app.reset_game(64)
+                    elif operation == "load":
+                        self.assertTrue(self.load_and_wait(manual))
+                    else:
+                        self.app.new_game_dialog()
+                        self.app._setup_dialog.focus_force()
+                        self.root.update()
+                        self.app._setup_dialog.event_generate("<Escape>")
+                        self.app.reset_game(100)
+                finally:
+                    self.app._applying_action = False
                 self.app._plan_ai_step(old_generation)
                 self.app._run_ai_step(deque(), old_generation)
                 self.pump(.06)
                 self.assertFalse(path.exists())
+                self.assertEqual(ticket.status, "cancelled")
+                self.assertTrue(ticket.error)
                 self.assertEqual(len(self.app._pending_saves), 0)
 
     def test_autosave_ring_continue_falls_back_from_corruption(self):
@@ -694,7 +758,7 @@ class TkIntegrationTests(unittest.TestCase):
         self.assertEqual(latest.state.turn_number, 6)
         newest_path = self.app._autosaves.last_loaded_path
         newest_path.write_text("{broken", encoding="utf-8")
-        self.assertTrue(self.app.continue_game())
+        self.assertTrue(self.continue_and_wait())
         self.assertEqual(self.app.state.turn_number, 5)
         self.assertIn("Повреждённые", self.app.save_status.get())
         if self.app.handoff_active:
@@ -706,30 +770,34 @@ class TkIntegrationTests(unittest.TestCase):
         continuation = [button for button in buttons if button.cget("text") == "Продолжить"]
         self.assertEqual(len(continuation), 1)
         continuation[0].invoke()
+        self.wait_loading()
         self.assertIsNone(self.app._setup_dialog)
         self.assertEqual(self.app.state.turn_number, 5)
         for path in paths:
             path.write_text("invalid", encoding="utf-8")
         before = self.app.state
         self.app._refresh_continue()
+        self.assertFalse(self.continue_and_wait())
         self.assertFalse(self.app._continue_available)
-        self.assertFalse(self.app.continue_game())
         self.assertIs(self.app.state, before)
 
     def test_corrupt_load_and_failed_save_leave_live_game_untouched(self):
+        from strategy import io_ui_adapter
         path = self.app.save_dir / "corrupt.json"
         path.write_text("{broken", encoding="utf-8")
+        prior_file = path.read_bytes()
         before, generation = self.app.state, self.app._generation
         gold = self.app.gold
-        self.assertFalse(self.app.load_game(path))
+        self.assertFalse(self.load_and_wait(path))
         self.assertIs(self.app.state, before)
         self.assertEqual(self.app._generation, generation)
         self.assertEqual(self.app.gold, gold)
         self.assertIn("Загрузка отменена", self.app.save_status.get())
-        with patch.object(saves, "save_game", side_effect=OSError("test write failure")):
-            self.assertFalse(self.app.request_save(path))
+        with patch.object(io_ui_adapter, "save_game", side_effect=OSError("test write failure")):
+            self.assertFalse(self.save_and_wait(path))
         self.assertIs(self.app.state, before)
-        self.assertIn("Не удалось сохранить", self.app.save_status.get())
+        self.assertEqual(path.read_bytes(), prior_file)
+        self.assertIn("test write failure", self.app.save_status.get())
 
     def test_loading_bot_phase_resumes_without_repeating_income(self):
         self.end_turn()
@@ -742,11 +810,13 @@ class TkIntegrationTests(unittest.TestCase):
         rng = bot_save.state.rng_ai.getstate()
         old_generation = self.app._generation
         for _ in range(2):
-            self.assertTrue(self.app.load_game(path))
+            with patch.object(self.app, "_begin_actor"):
+                self.assertTrue(self.load_and_wait(path))
             self.assertEqual(self.app.ai_gold, gold)
             self.assertEqual(len(self.app.state.events), count)
             self.assertEqual(self.app.state.turn_number, 2)
             self.assertEqual(self.app.state.rng_ai.getstate(), rng)
+        self.app._begin_actor()
         timer = self.app._ai_after
         self.app._plan_ai_step(old_generation)
         self.assertEqual(self.app._ai_after, timer)
@@ -772,15 +842,20 @@ class TkIntegrationTests(unittest.TestCase):
     def test_pending_save_waits_for_orders_boundary_hook(self):
         path = self.app.save_dir / "orders.json"
         self.app._orders_busy = True
+        self.app._applying_action = True  # Inside one atomic route step.
         try:
             self.assertTrue(self.app.request_save(path))
             self.app._flush_pending_saves()
+            self.pump(.02)
             self.assertFalse(path.exists())
+            self.app._applying_action = False
             self.app._orders_busy = False
             self.app._flush_pending_saves()
+            self.wait_autosave()
             self.assertTrue(path.exists())
+            self.assertEqual(saves.load_game(path).state.turn_number, self.app.state.turn_number)
         finally:
-            self.app._orders_busy = False
+            self.app._applying_action = self.app._orders_busy = False
 
     def route_fixture(self):
         board = self.plain_board(64)
@@ -894,14 +969,16 @@ class TkIntegrationTests(unittest.TestCase):
         self.assertFalse(path.exists())
         self.app._cancel_after("_orders_after")
         self.app._orders_tick(self.app._generation, self.app.state)
+        self.app._cancel_after("_orders_after")
+        self.wait_autosave()
         self.assertTrue(path.exists(), self.app.save_status.get())
         loaded = saves.load_game(path)
         self.assertEqual(loaded.phase, "orders")
         self.assertEqual(loaded.state.orders[-1]["index"], 1)
         self.assertEqual(loaded.state.orders[-1]["amount"], 5)
         self.app.cancel_orders()
-        self.assertTrue(self.app.load_game(path))
-        self.assertTrue(self.app._orders_busy)
+        self.assertTrue(self.load_and_wait(path))
+        self.assertTrue(self.app._orders_busy or self.app.state.orders[-1]["status"] == "done")
         gold = self.app.gold
         self.wait_orders()
         self.assertEqual(self.app.gold, gold)
@@ -939,9 +1016,9 @@ class TkIntegrationTests(unittest.TestCase):
         self.assertTrue(self.app.jump_bookmark("base"))
         self.assertEqual((self.app.camera.x, self.app.camera.y), (0, 0))
         path = self.app.save_dir / "bookmarks.json"
-        self.assertTrue(self.app.request_save(path))
+        self.assertTrue(self.save_and_wait(path))
         self.app.reset_game(64)
-        self.assertTrue(self.app.load_game(path))
+        self.assertTrue(self.load_and_wait(path))
         self.assertTrue(self.app.jump_bookmark("user"))
         self.assertEqual((self.app.camera.x, self.app.camera.y, self.app.camera.zoom), (40, 40, .8))
         self.app.selected = (10, 10)
@@ -999,7 +1076,7 @@ class TkIntegrationTests(unittest.TestCase):
         self.assertFalse(self.app._orders_busy)
         self.assertEqual(str(self.app.end_turn_btn.cget("state")), "disabled")
         path = self.app.save_dir / "victory.json"
-        self.assertTrue(self.app.request_save(path), self.app.save_status.get())
+        self.assertTrue(self.save_and_wait(path), self.app.save_status.get())
         self.assertEqual(saves.load_game(path).phase, "finished")
 
     def test_orders_camera_responsive_and_stale_step_cannot_touch_new_game(self):
@@ -1104,11 +1181,21 @@ class TkIntegrationTests(unittest.TestCase):
         self.assertEqual((self.app.camera.x, self.app.camera.y), (0, 0))
 
     def end_turn(self):
-        """Existing game-flow tests explicitly acknowledge the hotseat barrier."""
-        self.app.end_turn()
-        self.wait_autosave()
+        """Inspect the paid incoming boundary before allowing bot commands.
+
+        These ordinary flow fixtures control scheduling, not rules/work. The
+        explicit async tests use raw end_turn and verify gameplay during writes.
+        """
+        with patch.object(self.app, "_schedule_plan_step"), patch.object(self.app, "_schedule_ai_run"):
+            self.app.end_turn()
+            self.wait_autosave()
         if self.app.handoff_active:
             self.app.ready_handoff()
+        elif self.app.ai_busy:
+            if self.app._planner is not None:
+                self.app._schedule_plan_step()
+            else:
+                self.app._resume_bot()
 
     def acknowledge_loaded_view(self):
         self.assertTrue(self.app.handoff_active)
@@ -1123,10 +1210,10 @@ class TkIntegrationTests(unittest.TestCase):
                           state.rng_ai.getstate(), state.orders, state.ai_memory), before)
 
     def wait_autosave(self, timeout=15):
-        deadline = time.monotonic() + timeout
-        while self.app.saving_active and time.monotonic() < deadline:
-            self.root.update()
-            time.sleep(.002)
+        owner = self.app.application or self.root
+        service = getattr(owner, "_io_coordinator", None)
+        self.wait_until(lambda: service is None or not service.jobs and service.active is None,
+                        timeout, "Не завершена запись принятого снимка")
         self.assertFalse(self.app.saving_active)
 
     def wait_ai_turn(self, timeout=8):
@@ -1277,11 +1364,13 @@ class TkIntegrationTests(unittest.TestCase):
         self.app._resume_bot()
         self.wait_ai_turn()
         uninterrupted = saves.dumps_game(self.app.state)
-        self.assertTrue(self.app.load_game(path))
+        with patch.object(self.app, "_schedule_ai_run"):
+            self.assertTrue(self.load_and_wait(path))
         self.assertEqual(self.app.state.ai_memory["bot"]["turn_context"]["remaining"], remaining)
         self.assertEqual(self.app.state.rng_ai.getstate(), rng)
         self.assertEqual((self.app.actor, self.app.state.turn_number,
                           self.app.state.factions["bot"].gold), ("bot", 1, 90))
+        self.app._resume_bot()
         self.wait_ai_turn()
         self.assertEqual(saves.dumps_game(self.app.state), uninterrupted)
 
@@ -1325,12 +1414,12 @@ class TkIntegrationTests(unittest.TestCase):
         self.app._cancel_after("_ai_after")
         self.assertIn("pending_plan", state.ai_memory["bot"])
         self.app.autosave_enabled = True
-        started, release = threading.Event(), threading.Event()
-        frozen, resumptions = [], []
-        real_save = self.app._autosaves.save
-        real_begin = self.app._begin_actor
+        capture_release, started, release = threading.Event(), threading.Event(), threading.Event()
+        frozen, resumptions, captured = [], [], []
+        real_save, real_begin = self.app._autosaves.save, self.app._begin_actor
 
         def delayed(current, presentation):
+            captured.append(current)
             frozen.append(saves.dumps_game(current, presentation))
             started.set()
             if not release.wait(5):
@@ -1339,36 +1428,42 @@ class TkIntegrationTests(unittest.TestCase):
             return real_save(current, presentation)
 
         def begin():
-            previous = (self.app._ai_after, self.app._orders_after)
+            resumptions.append((self.app.actor, self.app.state.turn_number))
             real_begin()
-            resumptions.append((previous, set(self.root.tk.call("after", "info"))))
 
         try:
             with patch.object(self.app._autosaves, "save", side_effect=delayed), \
-                    patch.object(self.app, "_begin_actor", side_effect=begin):
+                    patch.object(self.app, "_begin_actor", side_effect=begin), self.gate_capture(capture_release):
                 self.assertTrue(self.app._save_autosave())
-                self.assertTrue(started.wait(2))
+                self.wait_until(lambda: self.app._io_capture_active, 2, "Capture did not begin")
                 before = saves.dumps_game(state)
                 self.app._plan_ai_step(self.app._generation)
                 self.app._cancel_after("_ai_after")
                 self.app._run_ai_step(generation=self.app._generation)
                 self.app._cancel_after("_ai_after")
                 self.app._orders_tick(self.app._generation, state)
-                # Leave blocked callbacks queued: completion must replace them,
-                # rather than run a second loop alongside the resumed session.
                 self.app._run_ai_step(generation=self.app._generation)
                 self.pump(.04)
                 self.assertEqual(saves.dumps_game(state), before)
+                capture_release.set()
+                self.wait_until(started.is_set, 2, "Detached save worker did not start")
+                self.assertFalse(self.app.saving_active)
+                self.assertIsNot(captured[0], state)
+                # Unlike capture, a detached write must allow the bot to finish.
+                self.wait_ai_turn()
+                self.assertNotEqual(saves.dumps_game(state), before)
+                self.assertEqual((self.app.actor, state.turn_number), (0, 2))
+                self.assertEqual(sum(event.kind == "capture" and event.actor == "bot"
+                                     for event in state.events), 30)
                 release.set()
                 self.wait_autosave()
-                self.wait_ai_turn()
         finally:
+            capture_release.set()
             release.set()
         self.assertGreaterEqual(len(frozen), 2)
-        self.assertEqual(frozen[0], frozen[1])
-        self.assertTrue(any(any(item is not None for item in previous) for previous, _ in resumptions))
-        for previous, remaining in resumptions:
-            self.assertTrue(all(item is None or item not in remaining for item in previous))
+        self.assertTrue(all(frozen[i] == frozen[i + 1] for i in range(0, len(frozen), 2)))
+        self.assertEqual(resumptions.count(("bot", 1)), 1)
+        self.assertEqual(len(resumptions), len(set(resumptions)))
 
     def test_normal_and_fast_display_produce_identical_world_rng_and_events(self):
         snapshots = []
@@ -1414,8 +1509,8 @@ class TkIntegrationTests(unittest.TestCase):
         self.assertGreaterEqual(self.app._collapsed_events, 1000)
         self.app.set_display_options(speed="accelerated", sound=False)
         path = self.app.save_dir / "display.json"
-        self.assertTrue(self.app.request_save(path), self.app.save_status.get())
-        self.assertTrue(self.app.load_game(path))
+        self.assertTrue(self.save_and_wait(path), self.app.save_status.get())
+        self.assertTrue(self.load_and_wait(path))
         self.assertEqual(self.app.state.settings.display_speed, "accelerated")
         self.assertFalse(self.app.state.settings.sound_enabled)
         self.assertEqual(self.app._speed_var.get(), "accelerated")
@@ -1516,7 +1611,7 @@ class TkIntegrationTests(unittest.TestCase):
         path = self.app.save_dir / "pending-bot-route.json"
         saves.save_game(path, self.app.state, self.app._presentation())
         with patch.object(ai_module, "iter_ai_plan", side_effect=AssertionError("Must resume pending queue")):
-            self.assertTrue(self.app.load_game(path))
+            self.assertTrue(self.load_and_wait(path))
             self.wait_ai_turn()
         self.assertEqual((self.app.board.power[10][10], self.app.board.power[10][11],
                           self.app.board.power[10][12], self.app.board.power[10][13]), (3, 1, 1, 4))
@@ -1615,7 +1710,7 @@ class TkIntegrationTests(unittest.TestCase):
         self.assertNotIn("pending_plan", self.app.state.ai_memory[game.AI])
         self.assertFalse(any(event.kind == "recruit" for event in self.app.state.events))
         path = self.app.save_dir / "completed-plan-victory.json"
-        self.assertTrue(self.app.request_save(path), self.app.save_status.get())
+        self.assertTrue(self.save_and_wait(path), self.app.save_status.get())
         self.assertNotIn("pending_plan", saves.load_game(path).state.ai_memory[game.AI])
 
     def fog_fixture(self, *, radius=1, count=2, bot=False):
@@ -1747,8 +1842,8 @@ class TkIntegrationTests(unittest.TestCase):
         self.assertEqual(board.owner[40][40], 2)
         self.assertEqual(sum(event.kind == "spy" and event.actor == 1 for event in self.app.state.events), 1)
         path = self.app.save_dir / "active-spy.json"
-        self.assertTrue(self.app.request_save(path), self.app.save_status.get())
-        self.assertTrue(self.app.load_game(path))
+        self.assertTrue(self.save_and_wait(path), self.app.save_status.get())
+        self.assertTrue(self.load_and_wait(path))
         self.acknowledge_loaded_view()
         self.end_turn()
         self.assertEqual(self.app.actor, 2)
@@ -1863,11 +1958,11 @@ class TkIntegrationTests(unittest.TestCase):
         self.app.request_render("view")
         self.root.update_idletasks()
         path = self.app.save_dir / "before-scout.json"
-        self.assertTrue(self.app.request_save(path), self.app.save_status.get())
+        self.assertTrue(self.save_and_wait(path), self.app.save_status.get())
         self.assertTrue(self.app.spy_at((40, 40)).ok)
         self.root.update_idletasks()
         self.assertEqual(self.app._view().power[40][40], 50000)
-        self.assertTrue(self.app.load_game(path))
+        self.assertTrue(self.load_and_wait(path))
         self.assertIsNone(self.app._mini_photo)
         with self.assertRaises(RuntimeError):
             self.app._view()
@@ -1954,8 +2049,8 @@ class TkIntegrationTests(unittest.TestCase):
         self.app.panels._render_inspector()
         self.assertIn("награда получена", self.app.panels.inspector_text.get())
         path = self.app.save_dir / "used-ruin.json"
-        self.assertTrue(self.app.request_save(path), self.app.save_status.get())
-        self.assertTrue(self.app.load_game(path))
+        self.assertTrue(self.save_and_wait(path), self.app.save_status.get())
+        self.assertTrue(self.load_and_wait(path))
         self.acknowledge_loaded_view()
         self.end_turn()
         self.assertTrue(self.app.confirm_attack((10, 12), cell).ok)
@@ -1998,9 +2093,9 @@ class TkIntegrationTests(unittest.TestCase):
         self.assertEqual((report.next_income, report.lost_income), (2, 3))
         path = self.app.save_dir / "pillage.json"
         saved_camera = self.app._view_snapshot()
-        self.assertTrue(self.app.request_save(path), self.app.save_status.get())
+        self.assertTrue(self.save_and_wait(path), self.app.save_status.get())
         self.app._attack_mode_var.set("annex")
-        self.assertTrue(self.app.load_game(path))
+        self.assertTrue(self.load_and_wait(path))
         self.assertEqual(self.app._attack_mode_var.get(), "annex")
         self.acknowledge_loaded_view()
         self.assertEqual(self.app._attack_mode_var.get(), "pillage")
@@ -2122,13 +2217,13 @@ class TkIntegrationTests(unittest.TestCase):
         self.app.exit_fullscreen()
         self.assertTrue(self.app.handoff_active)
         path = self.app.save_dir / "handoff-zero.json"
-        self.assertTrue(self.app.request_save(path), self.app.save_status.get())
+        self.assertTrue(self.save_and_wait(path), self.app.save_status.get())
         self.app.ready_btn.invoke()
         self.root.update_idletasks()
         self.assertEqual(self.app.viewer_id, 0)
         self.assertEqual(self.app.state.factions[0].gold, gold)
         self.assertEqual(self.app.state.turn_number, turn)
-        self.assertTrue(self.app.load_game(path))
+        self.assertTrue(self.load_and_wait(path))
         self.assertTrue(self.app.handoff_active)
         self.assertEqual(self.app.viewer_id, "a")
         self.assertEqual(self.app.gold_lbl.cget("text"), "")
@@ -2142,8 +2237,8 @@ class TkIntegrationTests(unittest.TestCase):
         self.app.end_turn()
         self.assertTrue(self.app.handoff_active)
         self.assertEqual(self.app.actor, "0")
-        self.assertTrue(self.app.request_save(self.app.save_dir / "typed-views.json"))
-        self.assertTrue(self.app.load_game(self.app.save_dir / "typed-views.json"))
+        self.assertTrue(self.save_and_wait(self.app.save_dir / "typed-views.json"))
+        self.assertTrue(self.load_and_wait(self.app.save_dir / "typed-views.json"))
         self.assertEqual(self.app._player_views[0]["camera"]["x"], 4)
         self.assertEqual(self.app._player_views["0"]["camera"]["x"], 14)
 
@@ -2152,14 +2247,14 @@ class TkIntegrationTests(unittest.TestCase):
         self.app.reset_game(settings=cfg, factions=[game.Faction(0, "Ноль"), game.Faction("0", "Строка")])
         self.app.end_turn()
         path = self.app.save_dir / "handoff-valid.json"
-        self.assertTrue(self.app.request_save(path), self.app.save_status.get())
+        self.assertTrue(self.save_and_wait(path), self.app.save_status.get())
         self.wait_autosave()
         loaded = saves.load_game(path)
         loaded.presentation["player_views"] = [{"viewer": 0, "profile": {
             "camera": {"x": 10 ** 400, "y": 1, "zoom": 1}, "layers": {}, "attack_mode": "annex"}}]
         old, generation, frame = self.app.state, self.app._generation, self.app._curtain_frame
         with patch.object(saves, "load_game", return_value=loaded):
-            self.assertFalse(self.app.load_game(path))
+            self.assertFalse(self.load_and_wait(path))
         self.assertIs(self.app.state, old)
         self.assertEqual(self.app._generation, generation)
         self.assertIs(self.app._curtain_frame, frame)
@@ -2236,9 +2331,9 @@ class TkIntegrationTests(unittest.TestCase):
             self.assertEqual(len(self.app.state.alive_ids), 2)
             self.assertIn("Урок пройден", self.app.stats_panel.results_text.get())
             path = self.app.save_dir / f"won-{identifier}.json"
-            self.assertTrue(self.app.request_save(path), self.app.save_status.get())
+            self.assertTrue(self.save_and_wait(path), self.app.save_status.get())
             count = len(RecordManager(self.app.records_path).load())
-            self.assertTrue(self.app.load_game(path))
+            self.assertTrue(self.load_and_wait(path))
             self.assertEqual(len(RecordManager(self.app.records_path).load()), count)
         records = RecordManager(self.app.records_path).load()
         self.assertEqual(len(records), 3)
@@ -2252,8 +2347,10 @@ class TkIntegrationTests(unittest.TestCase):
         self.app.request_save(path)
         self.app._cancel_after("_orders_after")
         self.app._orders_tick(self.app._generation, self.app.state)
+        self.app._cancel_after("_orders_after")
+        self.wait_autosave()
         self.assertTrue(path.exists(), self.app.save_status.get())
-        self.assertTrue(self.app.load_game(path))
+        self.assertTrue(self.load_and_wait(path))
         self.wait_orders()
         self.assertEqual(self.app.state.scenario["status"], "won")
         self.assertEqual((self.app.board.power[3][1], self.app.board.power[3][2],
@@ -2297,7 +2394,7 @@ class TkIntegrationTests(unittest.TestCase):
         self.app.state.stats = {}
         path = self.app.save_dir / "legacy-current-baseline.json"
         saves.save_game(path, self.app.state, self.app._presentation())
-        self.assertTrue(self.app.load_game(path))
+        self.assertTrue(self.load_and_wait(path))
         self.app._cancel_after("_ai_after")
         self.assertTrue(panel.show("history"))
         self.assertIn("неизвестны", panel.history_info.get())
@@ -2334,44 +2431,61 @@ class TkIntegrationTests(unittest.TestCase):
         self.assertEqual(row[-1], "Вы")
 
     def test_async_autosave_freezes_persistent_state_and_defers_handoff_ready_and_settings(self):
+        # Only capture freezes the live state. The detached writer must permit
+        # Ready, display changes and real actions without changing its snapshot.
         cfg = game.GameSettings(map_size=64, seed="async-handoff", ruin_density=0, sound_enabled=False)
         self.app.reset_game(settings=cfg, factions=[game.Faction("a", "Первый"), game.Faction(0, "Ноль")])
-        started, release = threading.Event(), threading.Event()
+        capture_release, started, release = threading.Event(), threading.Event(), threading.Event()
         snapshots, worker_names = [], []
         real_save = self.app._autosaves.save
         def delayed(state, presentation):
             worker_names.append(threading.current_thread().name)
             snapshots.append(saves.dumps_game(state, presentation))
             started.set()
-            release.wait(5)
+            if not release.wait(5):
+                raise TimeoutError("Test did not release its writer")
             snapshots.append(saves.dumps_game(state, presentation))
             return real_save(state, presentation)
-        with patch.object(self.app._autosaves, "save", side_effect=delayed):
-            self.app.end_turn()
-            self.assertTrue(started.wait(2))
-            self.assertTrue(self.app.saving_active)
-            self.assertTrue(self.app.handoff_active)
-            gold, turn = self.app.state.factions[0].gold, self.app.state.turn_number
-            self.app.ready_handoff()
-            self.assertEqual(self.app.viewer_id, "a")
-            self.app.set_display_options(speed="fast", sound=True)
-            self.assertEqual(self.app.state.settings.display_speed, "normal")
-            self.assertFalse(self.app._apply_action(game.Action("recruit", 0,
-                               target=self.app.state.factions[0].start)).ok)
+        try:
+            with patch.object(self.app._autosaves, "save", side_effect=delayed), self.gate_capture(capture_release):
+                self.app.end_turn()
+                self.wait_until(lambda: self.app._io_capture_active, 2, "Capture did not begin")
+                self.assertTrue(self.app.saving_active)
+                self.assertTrue(self.app.handoff_active)
+                gold, turn = self.app.state.factions[0].gold, self.app.state.turn_number
+                self.app.ready_handoff()
+                self.assertEqual(self.app.viewer_id, "a")
+                self.app.set_display_options(speed="fast", sound=True)
+                self.assertEqual(self.app.state.settings.display_speed, "normal")
+                self.assertFalse(self.app._apply_action(game.Action("recruit", 0,
+                                   target=self.app.state.factions[0].start)).ok)
+                capture_release.set()
+                self.wait_until(started.is_set, 2, "Detached writer did not begin")
+                self.assertFalse(self.app.saving_active)
+                self.assertEqual(self.app.viewer_id, 0)
+                self.assertFalse(self.app.handoff_active)
+                self.assertEqual(self.app.state.settings.display_speed, "fast")
+                self.assertTrue(self.app.state.settings.sound_enabled)
+                result = self.app._apply_action(game.Action("recruit", 0,
+                                   target=self.app.state.factions[0].start))
+                self.assertTrue(result.ok)
+                self.assertEqual(self.app.state.factions[0].gold, gold - result.cost)
+                self.assertEqual(self.app.state.turn_number, turn)
+                release.set()
+                self.wait_autosave()
+        finally:
+            capture_release.set()
             release.set()
-            self.wait_autosave()
         self.assertNotEqual(worker_names[0], threading.current_thread().name)
         self.assertEqual(snapshots[0], snapshots[1])
-        self.assertEqual(self.app.viewer_id, 0)
-        self.assertFalse(self.app.handoff_active)
-        self.assertEqual(self.app.state.factions[0].gold, gold)
-        self.assertEqual(self.app.state.turn_number, turn)
-        self.assertEqual(self.app.state.settings.display_speed, "fast")
-        self.assertTrue(self.app.state.settings.sound_enabled)
+        saved = self.app._autosaves.load_latest()
+        self.assertEqual(saved.state.factions[0].gold, gold)
+        self.assertEqual(saved.state.turn_number, turn)
+        self.assertEqual(saved.state.settings.display_speed, "normal")
 
     def test_async_old_generation_write_never_resumes_or_saves_replacement_game(self):
         path = self.app.save_dir / "human-checkpoint.json"
-        self.assertTrue(self.app.request_save(path))
+        self.assertTrue(self.save_and_wait(path))
         started, release = threading.Event(), threading.Event()
         real_save = self.app._autosaves.save
         manager = self.app._autosaves
@@ -2379,19 +2493,24 @@ class TkIntegrationTests(unittest.TestCase):
         def delayed(state, presentation):
             captured.append(state)
             started.set()
-            release.wait(5)
+            if not release.wait(5):
+                raise TimeoutError("Test did not release its writer")
             return real_save(state, presentation)
-        with patch.object(manager, "save", side_effect=delayed):
-            self.app.end_turn()
-            self.assertTrue(started.wait(2))
-            old = captured[0]
-            self.app.reset_game(64)
-            self.assertTrue(self.app.load_game(path))
-            replacement = self.app.state
-            self.assertIsNot(replacement, old)
+        try:
+            with patch.object(manager, "save", side_effect=delayed):
+                self.app.end_turn()
+                self.wait_until(started.is_set, 2, "Detached writer did not begin")
+                old = captured[0]
+                self.assertIsNot(old, self.app.state)
+                self.app.reset_game(64)
+                self.assertTrue(self.load_and_wait(path))
+                replacement = self.app.state
+                self.assertIsNot(replacement, old)
+                release.set()
+                self.wait_autosave()
+                self.pump(.06)
+        finally:
             release.set()
-            self.app._save_executor.submit(lambda: None).result(timeout=10)
-            self.pump(.06)
         self.assertIs(self.app.state, replacement)
         self.assertEqual((self.app.actor, self.app.state.turn_number, self.app.gold), (1, 1, 6))
         saved = manager.load_latest()
@@ -2427,25 +2546,37 @@ class TkIntegrationTests(unittest.TestCase):
         def delayed(state, presentation):
             snapshots.append(saves.dumps_game(state, presentation))
             started.set()
-            release.wait(5)
+            if not release.wait(5):
+                raise TimeoutError("Test did not release its writer")
             snapshots.append(saves.dumps_game(state, presentation))
             return real_save(state, presentation)
-        with patch.object(self.app._autosaves, "save", side_effect=delayed):
-            self.app.end_turn()
-            self.assertTrue(started.wait(2))
-            old_x = self.app.camera.x
-            self.app.on_minimap_click(SimpleNamespace(x=110, y=110))
-            self.app.on_wheel(SimpleNamespace(x=200, y=180, delta=-120))
-            self.app._set_hover((20, 20))
-            self.root.geometry("1000x700+40+40")
-            self.pump(.04)
-            self.assertTrue(self.app.saving_active)
-            self.assertGreater(self.app.camera.x, old_x)
-            self.assertEqual(self.app.camera.width, self.app.canvas.winfo_width())
-            self.assertFalse(self.app._apply_action(game.Action("recruit", 1, target=(0, 0))).ok)
+        try:
+            with patch.object(self.app._autosaves, "save", side_effect=delayed), \
+                    patch.object(self.app, "_schedule_plan_step"), patch.object(self.app, "_schedule_ai_run"):
+                self.app.end_turn()
+                self.wait_until(started.is_set, 2, "Detached writer did not begin")
+                self.assertFalse(self.app.saving_active)
+                old_x = self.app.camera.x
+                self.app.on_minimap_click(SimpleNamespace(x=110, y=110))
+                self.app.on_wheel(SimpleNamespace(x=200, y=180, delta=-120))
+                self.app._set_hover((20, 20))
+                self.root.geometry("1000x700+40+40")
+                self.pump(.04)
+                self.assertGreater(self.app.camera.x, old_x)
+                self.assertEqual(self.app.camera.width, self.app.canvas.winfo_width())
+                gold, rng = self.app.ai_gold, self.app.state.rng_ai.getstate()
+                result = self.app._apply_action(game.Action("recruit", 2,
+                                           target=self.app.state.factions[2].start))
+                self.assertTrue(result.ok)
+                self.assertEqual(self.app.ai_gold, gold - result.cost)
+                self.assertEqual(self.app.state.rng_ai.getstate(), rng)
+                release.set()
+                self.wait_autosave()
+        finally:
             release.set()
-            self.wait_autosave()
         self.assertEqual(snapshots[0], snapshots[1])
+        saved = self.app._autosaves.load_latest()
+        self.assertEqual(saved.state.factions[2].gold, gold)
 
     def test_shutdown_cancels_even_unopened_start_dialog_and_legacy_entry_delegates(self):
         import runpy

@@ -96,7 +96,20 @@ class StreamWireContractTests(unittest.TestCase):
         expected = json.dumps(classic_document(state, presentation), ensure_ascii=False,
                               allow_nan=False, separators=(",", ":")).encode("utf-8")
         actual = dumps_game(state, presentation).encode("utf-8")
-        self.assertEqual(actual, expected)
+        # The optional catalog header is new. Remove only that exact textual
+        # field, without parsing/re-encoding any legacy world/event bytes.
+        text = actual.decode("utf-8")
+        marker = '"metadata":'
+        start = text.index(marker)
+        metadata, end = json.JSONDecoder().raw_decode(text, start + len(marker))
+        self.assertEqual(text[end], ",")
+        self.assertEqual(metadata["map_size"], 8)
+        self.assertEqual([(item["id"], item["name"], item["controller"])
+                          for item in metadata["factions"]],
+                         [(0, "Ёлки", "human"), ("0", "雪", "bot"), (-7, "Mixed", "bot")])
+        self.assertEqual(metadata["turn_number"], state.turn_number)
+        legacy_bytes = (text[:start] + text[end + 1:]).encode("utf-8")
+        self.assertEqual(legacy_bytes, expected)
         loaded = loads_game(actual)
         self.assertEqual(tuple(loaded.state.factions), (0, "0", -7))
         self.assertEqual(loaded.state.ai_memory, state.ai_memory)

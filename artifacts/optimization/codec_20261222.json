@@ -1,0 +1,790 @@
+{
+  "schema": "optimization-codec-v1",
+  "status": "completed",
+  "created_utc": "2026-12-22T13:54:33.999926+00:00",
+  "environment": {
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.22631-SP0",
+    "pid": 7788,
+    "processor": "Intel64 Family 6 Model 58 Stepping 9, GenuineIntel",
+    "logical_cpus": 4,
+    "common_version": 3,
+    "percentile": "nearest rank ceil(.95*n)",
+    "tk": "8.6.15",
+    "windowing_system": "win32",
+    "screen": [
+      1680,
+      1050
+    ],
+    "tk_scaling": 1.3318352059925094,
+    "geometry": "600x360+40+40"
+  },
+  "source_before": {
+    "root": "C:\\Users\\vlad\\Desktop\\Войно tkinter",
+    "declared_commit": null,
+    "files_sha256": {
+      "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+      "strategy/ai.py": "be3d2e6f16f13499c724db77f6fde87725419bfeba51a6ebef290c02519028fb",
+      "strategy/ai_cache.py": "37e01b12e762f811e586a225d728cae1c36ae5c2fac91b24869be698390f60fb",
+      "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+      "strategy/ai_yellow.py": "16541edcddfd8410badf5c48e7363a8d7b6bf07d629f7c0f088851c397f8862a",
+      "strategy/armies.py": "cd2fe5744b3668860589532e714ac69a17e1c6fa8cbfaa14bce2ed6457180403",
+      "strategy/camera.py": "f0b256d747b5b626a1e5d6b4093d2e35031f8e2bc3167f1f47d94247d106397e",
+      "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+      "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+      "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+      "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+      "strategy/io_coordinator.py": "b2eac6990fb2ee97890175d27e3825616e1f9f981a2da4f6c64b1ee0a3300638",
+      "strategy/io_loading.py": "24b1f0613859c8b828c3521140faddd10bf12f2ae2607ceedef232b146a762aa",
+      "strategy/io_snapshot.py": "e1cf80b3ebab806ee8567fc35c889c47ccf60e8b43d6e8b48f8282837d2cef79",
+      "strategy/io_ui_adapter.py": "2e32f33f8991e825e9e7077edd3c2a9f0063ef6a3dcbeae8af5454b8d7f5923f",
+      "strategy/main_menu.py": "9b7dfa0a888afa0b57ec331cf049c9984cebf3353028092f2fc1bed94b0ed554",
+      "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+      "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+      "strategy/orders.py": "3256b15a790543f68ef224b0f66a371cbbb36e0124db026e0ef93e50696d158e",
+      "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+      "strategy/persistence.py": "39fb3810f04dee71e907ebcf45157f10b5e9bb91784775189d1f262de8e59834",
+      "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+      "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+      "strategy/rendering.py": "0f0b5528ecbc462236663d7d567cbae70043d9c5fe2b54fe1d3c11a2f20810e2",
+      "strategy/reports.py": "d8569bb9b8b82fb7e8f084b689538011e3f6a4bc1e4816915ec385e4d3c6741b",
+      "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+      "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+      "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+      "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+      "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+      "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+      "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+      "strategy/ui.py": "34969e3710402b501ef10a0b25cdca4cd698ac0b6163b355feb14dcd4b44ea9e",
+      "neiroset.py": "d23709c1a60282a004ae2cfde02bf5e194973d1ad4bc3d392bb7d1d68941ddbf"
+    },
+    "tree_sha256": "525d54964e4d73b72d46b7491b36233865b58ed0dd820c703e3c478383559925"
+  },
+  "fixture": {
+    "settings": {
+      "map_size": 150,
+      "capture_cost": 3,
+      "recruit_cost": 2,
+      "cavalry_cost": 4,
+      "archer_cost": 4,
+      "artillery_cost": 8,
+      "archer_range": 2,
+      "artillery_range": 3,
+      "veteran_xp": 3,
+      "veteran_bonus": 0.1,
+      "cavalry_charge_bonus": 0.25,
+      "cavalry_fort_penalty": 0.25,
+      "flank_bonus": 0.25,
+      "archer_damage": 0.5,
+      "artillery_damage": 1,
+      "plain_income": 1,
+      "mine_income": 3,
+      "initial_gold": 6,
+      "initial_power": 3,
+      "unit_type": "infantry",
+      "min_garrison": 1,
+      "mountain_density": 0.09375,
+      "mine_density": 0.0625,
+      "forest_density": 0.08,
+      "swamp_density": 0.04,
+      "river_density": 0.015,
+      "forest_income": 0,
+      "swamp_income": 1,
+      "start_clear_radius": 2,
+      "min_start_distance": 1,
+      "start_mode": "district",
+      "placement_mode": "close",
+      "district_size": 4,
+      "start_mine_count": 2,
+      "resource_radius": 6,
+      "ruin_density": 0.01,
+      "ruin_gold": 5,
+      "ruin_reinforcements": 2,
+      "ruin_intel_radius": 1,
+      "pillage_loot": 5,
+      "pillage_turns": 3,
+      "tower_cost": 6,
+      "fort_cost": 8,
+      "barracks_cost": 8,
+      "market_cost": 10,
+      "forest_defense_bonus": 0.25,
+      "fort_defense_bonus": 0.25,
+      "swamp_capture_multiplier": 2,
+      "supply_enabled": true,
+      "isolation_attrition": false,
+      "upkeep_enabled": true,
+      "upkeep_base_free": 10,
+      "upkeep_income_factor": 2,
+      "upkeep_divisor": 5,
+      "tower_radius": 3,
+      "base_vision_radius": 2,
+      "fog_enabled": true,
+      "spy_cost": 4,
+      "spy_radius": 1,
+      "seed": "yellow-rich-io-v1",
+      "rules_version": 2,
+      "generator_version": 5,
+      "save_version": 2,
+      "ai_difficulty": "tactician",
+      "ai_personality": "aggressor",
+      "ai_work_budget": 50000,
+      "ai_max_fronts": 3,
+      "ai_attention_sites": 96,
+      "ai_market_payback_turns": 4,
+      "ai_bank_horizon": 4,
+      "display_speed": "normal",
+      "sound_enabled": true
+    },
+    "factions": [
+      {
+        "actor": 1,
+        "controller": "human",
+        "profile": "balanced",
+        "area": 4313,
+        "mines": 305,
+        "troops": 12653,
+        "cohorts": 4335,
+        "income": 4533,
+        "gold": 8225,
+        "supplied": 4313,
+        "capital": [
+          60,
+          60
+        ],
+        "memory_cells": 22500,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 2,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 881,
+        "mines": 61,
+        "troops": 4081,
+        "cohorts": 904,
+        "income": 937,
+        "gold": 2125,
+        "supplied": 881,
+        "capital": [
+          60,
+          74
+        ],
+        "memory_cells": 22500,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 3,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 4300,
+        "mines": 306,
+        "troops": 12602,
+        "cohorts": 4324,
+        "income": 4530,
+        "gold": 8250,
+        "supplied": 4300,
+        "capital": [
+          60,
+          89
+        ],
+        "memory_cells": 22500,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 4,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 550,
+        "mines": 31,
+        "troops": 3250,
+        "cohorts": 574,
+        "income": 580,
+        "gold": 1375,
+        "supplied": 550,
+        "capital": [
+          74,
+          89
+        ],
+        "memory_cells": 22500,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 5,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 4316,
+        "mines": 306,
+        "troops": 12684,
+        "cohorts": 4338,
+        "income": 4538,
+        "gold": 8250,
+        "supplied": 4316,
+        "capital": [
+          89,
+          89
+        ],
+        "memory_cells": 22500,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 6,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 879,
+        "mines": 60,
+        "troops": 4069,
+        "cohorts": 902,
+        "income": 933,
+        "gold": 2100,
+        "supplied": 879,
+        "capital": [
+          89,
+          75
+        ],
+        "memory_cells": 22500,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 7,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 4299,
+        "mines": 306,
+        "troops": 12655,
+        "cohorts": 4323,
+        "income": 4529,
+        "gold": 8250,
+        "supplied": 4299,
+        "capital": [
+          89,
+          60
+        ],
+        "memory_cells": 22500,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      },
+      {
+        "actor": 8,
+        "controller": "bot",
+        "profile": "aggressor",
+        "area": 550,
+        "mines": 31,
+        "troops": 3241,
+        "cohorts": 574,
+        "income": 580,
+        "gold": 1375,
+        "supplied": 550,
+        "capital": [
+          75,
+          60
+        ],
+        "memory_cells": 22500,
+        "buildings": {
+          "fort": 1,
+          "barracks": 1,
+          "tower": 1,
+          "market": 1
+        },
+        "directives": 1
+      }
+    ],
+    "world_sha256": "be38a8f17e4eb3a6f7ea2efdab9dccecef71530dcc1a86d56631b861838fb6d1",
+    "world_rng_sha256": "fa61d7e959c74c640c7d88edf360e844e7395306c121a0db6c6e9fbdbbfa53a6",
+    "ai_rng_sha256": "440da486df28ec967ff9b1639ea5972889552be0baf0863f2183ba5250002226",
+    "fixture": "prepared-rich-yellow-v1",
+    "seed_type": "str",
+    "seed": "yellow-rich-io-v1",
+    "fixture_sha256": "aa2138d71967f115f390bfe4c3d6aeade93caf4288d30de48a6115ac16f9ae40",
+    "full_memory": true,
+    "generated_terrain_sha256": "26299e9bb096306bb786faeeb16e01158106a00e1155630fe4ca0c66b3fdaa5a",
+    "history": "Authored QA position, not an observed campaign; prior reconnaissance stores static memory only."
+  },
+  "seed": "yellow-rich-io-v1",
+  "bytes": 30791585,
+  "wire_sha256": "6ad023abe8b5626b3964c70f4ba9cad158f0d6e1fc935c080125882564fe0a47",
+  "fixture_setup_seconds_excluded": 13.269723500008695,
+  "document_preflight_seconds_excluded": 5.257624000005308,
+  "reference_and_hash_seconds_excluded": 1.2294445000006817,
+  "scope": "Same packed document, no model mutation. Encoder timings exclude hash/setup/preflight. Empty real Tk window isolates worker GIL effects. Short C operations have small heartbeat N; their p95 is descriptive, not a validated SLA.",
+  "rows": [
+    {
+      "repeat": 1,
+      "encoder": "legacy_python",
+      "encoder_seconds": 9.681842300007702,
+      "operation_seconds": 9.68451510000159,
+      "heartbeat": {
+        "scheduled_ms": 5,
+        "samples": 502,
+        "interior_gaps": {
+          "count": 501,
+          "min": 0.005114599989610724,
+          "median": 0.020626900004572235,
+          "p95": 0.023695600000792183,
+          "max": 0.0384185000002617
+        },
+        "including_operation_boundaries": {
+          "count": 503,
+          "min": 0.0021560000022873282,
+          "median": 0.02062340000702534,
+          "p95": 0.023695600000792183,
+          "max": 0.0384185000002617
+        }
+      },
+      "memory_before": {
+        "rss_bytes": 442834944,
+        "peak_rss_bytes": 525492224,
+        "private_bytes": 426356736,
+        "peak_private_bytes": 578396160,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "memory_after": {
+        "rss_bytes": 506585088,
+        "peak_rss_bytes": 537071616,
+        "private_bytes": 489189376,
+        "peak_private_bytes": 578396160,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "wire_exact": true
+    },
+    {
+      "repeat": 1,
+      "encoder": "whole_c",
+      "encoder_seconds": 0.8983752000058303,
+      "operation_seconds": 0.9004351000039605,
+      "heartbeat": {
+        "scheduled_ms": 5,
+        "samples": 0,
+        "interior_gaps": {
+          "count": 0,
+          "min": null,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "including_operation_boundaries": {
+          "count": 1,
+          "min": 0.900489200008451,
+          "median": 0.900489200008451,
+          "p95": 0.900489200008451,
+          "max": 0.900489200008451
+        }
+      },
+      "memory_before": {
+        "rss_bytes": 445071360,
+        "peak_rss_bytes": 537382912,
+        "private_bytes": 427851776,
+        "peak_private_bytes": 581758976,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "memory_after": {
+        "rss_bytes": 508022784,
+        "peak_rss_bytes": 538312704,
+        "private_bytes": 490881024,
+        "peak_private_bytes": 581758976,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "wire_exact": true
+    },
+    {
+      "repeat": 1,
+      "encoder": "record_c",
+      "encoder_seconds": 4.079603600010159,
+      "operation_seconds": 4.081974799992167,
+      "heartbeat": {
+        "scheduled_ms": 5,
+        "samples": 469,
+        "interior_gaps": {
+          "count": 468,
+          "min": 0.0057877999934135005,
+          "median": 0.007175650003773626,
+          "p95": 0.016381800000090152,
+          "max": 0.02467830000387039
+        },
+        "including_operation_boundaries": {
+          "count": 470,
+          "min": 0.0021492999949259683,
+          "median": 0.007175650003773626,
+          "p95": 0.016381800000090152,
+          "max": 0.02467830000387039
+        }
+      },
+      "memory_before": {
+        "rss_bytes": 446480384,
+        "peak_rss_bytes": 538865664,
+        "private_bytes": 429367296,
+        "peak_private_bytes": 583471104,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "memory_after": {
+        "rss_bytes": 506773504,
+        "peak_rss_bytes": 538865664,
+        "private_bytes": 489172992,
+        "peak_private_bytes": 583471104,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "wire_exact": true
+    },
+    {
+      "repeat": 2,
+      "encoder": "legacy_python",
+      "encoder_seconds": 9.785607099998742,
+      "operation_seconds": 9.78779219998978,
+      "heartbeat": {
+        "scheduled_ms": 5,
+        "samples": 519,
+        "interior_gaps": {
+          "count": 518,
+          "min": 0.005678900008206256,
+          "median": 0.020659599998907652,
+          "p95": 0.023871800003689714,
+          "max": 0.036559200001647696
+        },
+        "including_operation_boundaries": {
+          "count": 520,
+          "min": 0.005094799998914823,
+          "median": 0.020657250002841465,
+          "p95": 0.02383390000613872,
+          "max": 0.036559200001647696
+        }
+      },
+      "memory_before": {
+        "rss_bytes": 445272064,
+        "peak_rss_bytes": 538865664,
+        "private_bytes": 427708416,
+        "peak_private_bytes": 583471104,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "memory_after": {
+        "rss_bytes": 506867712,
+        "peak_rss_bytes": 538865664,
+        "private_bytes": 489734144,
+        "peak_private_bytes": 583471104,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "wire_exact": true
+    },
+    {
+      "repeat": 2,
+      "encoder": "whole_c",
+      "encoder_seconds": 0.911734900000738,
+      "operation_seconds": 0.9138716000015847,
+      "heartbeat": {
+        "scheduled_ms": 5,
+        "samples": 0,
+        "interior_gaps": {
+          "count": 0,
+          "min": null,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "including_operation_boundaries": {
+          "count": 1,
+          "min": 0.9139206999971066,
+          "median": 0.9139206999971066,
+          "p95": 0.9139206999971066,
+          "max": 0.9139206999971066
+        }
+      },
+      "memory_before": {
+        "rss_bytes": 445382656,
+        "peak_rss_bytes": 538865664,
+        "private_bytes": 428519424,
+        "peak_private_bytes": 583471104,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "memory_after": {
+        "rss_bytes": 508182528,
+        "peak_rss_bytes": 538865664,
+        "private_bytes": 491245568,
+        "peak_private_bytes": 583471104,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "wire_exact": true
+    },
+    {
+      "repeat": 2,
+      "encoder": "record_c",
+      "encoder_seconds": 4.079204299996491,
+      "operation_seconds": 4.081503000008524,
+      "heartbeat": {
+        "scheduled_ms": 5,
+        "samples": 470,
+        "interior_gaps": {
+          "count": 469,
+          "min": 0.006770799998776056,
+          "median": 0.007164399998146109,
+          "p95": 0.01629790000151843,
+          "max": 0.02466110000386834
+        },
+        "including_operation_boundaries": {
+          "count": 471,
+          "min": 0.0021498999994946644,
+          "median": 0.007164399998146109,
+          "p95": 0.01629790000151843,
+          "max": 0.02466110000386834
+        }
+      },
+      "memory_before": {
+        "rss_bytes": 446603264,
+        "peak_rss_bytes": 538980352,
+        "private_bytes": 429522944,
+        "peak_private_bytes": 583868416,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "memory_after": {
+        "rss_bytes": 506822656,
+        "peak_rss_bytes": 538980352,
+        "private_bytes": 489168896,
+        "peak_private_bytes": 583868416,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "wire_exact": true
+    },
+    {
+      "repeat": 3,
+      "encoder": "legacy_python",
+      "encoder_seconds": 9.62420689999999,
+      "operation_seconds": 9.626475199998822,
+      "heartbeat": {
+        "scheduled_ms": 5,
+        "samples": 499,
+        "interior_gaps": {
+          "count": 498,
+          "min": 0.005388899997342378,
+          "median": 0.02066894999734359,
+          "p95": 0.022453900004620664,
+          "max": 0.03617949999170378
+        },
+        "including_operation_boundaries": {
+          "count": 500,
+          "min": 0.004745700003695674,
+          "median": 0.020665399999415968,
+          "p95": 0.02235790000122506,
+          "max": 0.03617949999170378
+        }
+      },
+      "memory_before": {
+        "rss_bytes": 445370368,
+        "peak_rss_bytes": 538980352,
+        "private_bytes": 428240896,
+        "peak_private_bytes": 583868416,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "memory_after": {
+        "rss_bytes": 506585088,
+        "peak_rss_bytes": 538980352,
+        "private_bytes": 489086976,
+        "peak_private_bytes": 583868416,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "wire_exact": true
+    },
+    {
+      "repeat": 3,
+      "encoder": "whole_c",
+      "encoder_seconds": 0.907329399997252,
+      "operation_seconds": 0.9094169000018155,
+      "heartbeat": {
+        "scheduled_ms": 5,
+        "samples": 0,
+        "interior_gaps": {
+          "count": 0,
+          "min": null,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "including_operation_boundaries": {
+          "count": 1,
+          "min": 0.9094611000036821,
+          "median": 0.9094611000036821,
+          "p95": 0.9094611000036821,
+          "max": 0.9094611000036821
+        }
+      },
+      "memory_before": {
+        "rss_bytes": 445128704,
+        "peak_rss_bytes": 538980352,
+        "private_bytes": 428023808,
+        "peak_private_bytes": 583868416,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "memory_after": {
+        "rss_bytes": 507940864,
+        "peak_rss_bytes": 538980352,
+        "private_bytes": 490647552,
+        "peak_private_bytes": 583868416,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "wire_exact": true
+    },
+    {
+      "repeat": 3,
+      "encoder": "record_c",
+      "encoder_seconds": 4.084179099998437,
+      "operation_seconds": 4.086458999998285,
+      "heartbeat": {
+        "scheduled_ms": 5,
+        "samples": 471,
+        "interior_gaps": {
+          "count": 470,
+          "min": 0.005663099989760667,
+          "median": 0.007165850001911167,
+          "p95": 0.016374999991967343,
+          "max": 0.023761099990224466
+        },
+        "including_operation_boundaries": {
+          "count": 472,
+          "min": 0.0021342999971238896,
+          "median": 0.007165850001911167,
+          "p95": 0.016374999991967343,
+          "max": 0.023761099990224466
+        }
+      },
+      "memory_before": {
+        "rss_bytes": 446464000,
+        "peak_rss_bytes": 538980352,
+        "private_bytes": 429355008,
+        "peak_private_bytes": 583868416,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "memory_after": {
+        "rss_bytes": 506896384,
+        "peak_rss_bytes": 538980352,
+        "private_bytes": 489271296,
+        "peak_private_bytes": 583868416,
+        "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+        "pid": 7788
+      },
+      "wire_exact": true
+    }
+  ],
+  "errors": [],
+  "source_after": {
+    "root": "C:\\Users\\vlad\\Desktop\\Войно tkinter",
+    "declared_commit": null,
+    "files_sha256": {
+      "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+      "strategy/ai.py": "be3d2e6f16f13499c724db77f6fde87725419bfeba51a6ebef290c02519028fb",
+      "strategy/ai_cache.py": "37e01b12e762f811e586a225d728cae1c36ae5c2fac91b24869be698390f60fb",
+      "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+      "strategy/ai_yellow.py": "16541edcddfd8410badf5c48e7363a8d7b6bf07d629f7c0f088851c397f8862a",
+      "strategy/armies.py": "cd2fe5744b3668860589532e714ac69a17e1c6fa8cbfaa14bce2ed6457180403",
+      "strategy/camera.py": "f0b256d747b5b626a1e5d6b4093d2e35031f8e2bc3167f1f47d94247d106397e",
+      "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+      "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+      "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+      "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+      "strategy/io_coordinator.py": "b2eac6990fb2ee97890175d27e3825616e1f9f981a2da4f6c64b1ee0a3300638",
+      "strategy/io_loading.py": "24b1f0613859c8b828c3521140faddd10bf12f2ae2607ceedef232b146a762aa",
+      "strategy/io_snapshot.py": "e1cf80b3ebab806ee8567fc35c889c47ccf60e8b43d6e8b48f8282837d2cef79",
+      "strategy/io_ui_adapter.py": "2e32f33f8991e825e9e7077edd3c2a9f0063ef6a3dcbeae8af5454b8d7f5923f",
+      "strategy/main_menu.py": "9b7dfa0a888afa0b57ec331cf049c9984cebf3353028092f2fc1bed94b0ed554",
+      "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+      "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+      "strategy/orders.py": "3256b15a790543f68ef224b0f66a371cbbb36e0124db026e0ef93e50696d158e",
+      "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+      "strategy/persistence.py": "39fb3810f04dee71e907ebcf45157f10b5e9bb91784775189d1f262de8e59834",
+      "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+      "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+      "strategy/rendering.py": "0f0b5528ecbc462236663d7d567cbae70043d9c5fe2b54fe1d3c11a2f20810e2",
+      "strategy/reports.py": "d8569bb9b8b82fb7e8f084b689538011e3f6a4bc1e4816915ec385e4d3c6741b",
+      "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+      "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+      "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+      "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+      "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+      "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+      "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+      "strategy/ui.py": "34969e3710402b501ef10a0b25cdca4cd698ac0b6163b355feb14dcd4b44ea9e",
+      "neiroset.py": "d23709c1a60282a004ae2cfde02bf5e194973d1ad4bc3d392bb7d1d68941ddbf"
+    },
+    "tree_sha256": "525d54964e4d73b72d46b7491b36233865b58ed0dd820c703e3c478383559925"
+  },
+  "source_unchanged": true,
+  "callbacks_before_close": [],
+  "finished_utc": "2026-12-22T13:55:20.058316+00:00",
+  "summary": {
+    "legacy_python": {
+      "count": 3,
+      "min": 9.62420689999999,
+      "median": 9.681842300007702,
+      "p95": 9.785607099998742,
+      "max": 9.785607099998742
+    },
+    "whole_c": {
+      "count": 3,
+      "min": 0.8983752000058303,
+      "median": 0.907329399997252,
+      "p95": 0.911734900000738,
+      "max": 0.911734900000738
+    },
+    "record_c": {
+      "count": 3,
+      "min": 4.079204299996491,
+      "median": 4.079603600010159,
+      "p95": 4.084179099998437,
+      "max": 4.084179099998437
+    }
+  },
+  "raw_private_sha256": "622226b0fa1b77f1d69a17656ab77da55929918c6e42d930842f12161f4cdcc7"
+}

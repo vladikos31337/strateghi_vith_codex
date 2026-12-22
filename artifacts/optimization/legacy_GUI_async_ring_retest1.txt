@@ -1,0 +1,6 @@
+test_autosave_ring_continue_falls_back_from_corruption (test_neiroset_gui.TkIntegrationTests.test_autosave_ring_continue_falls_back_from_corruption) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.494s
+
+OK

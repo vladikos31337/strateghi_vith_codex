@@ -1,0 +1,65 @@
+{
+  "tests": 50,
+  "passed": 50,
+  "failed": 0,
+  "skipped": 0,
+  "seconds": 3.149,
+  "exit_code": 0,
+  "raw": "backend_tests_20261222.txt",
+  "raw_sha256": "a9bcc66c34f2b4730bdc973bcc83d2f63467d532402fc5afe45481eb52030f7c",
+  "previous_attempt": {
+    "tests": 50,
+    "passed": 49,
+    "failed": 1,
+    "seconds": 3.111,
+    "tool_chunk_id": "65b7b2",
+    "failure": "test_exact_utf8_bytes_match_classic_v1_with_typed_keys_and_private_snapshots",
+    "cause": "New optional metadata header changes whole document bytes; legacy core bytes remain identical. Test now textually removes ONLY that header, checks its fixture contents, and compares every unchanged legacy byte.",
+    "full_raw_filesystem_log_available": false
+  },
+  "codec": {
+    "legacy_python": {
+      "count": 3,
+      "min": 9.62420689999999,
+      "median": 9.681842300007702,
+      "p95": 9.785607099998742,
+      "max": 9.785607099998742
+    },
+    "whole_c": {
+      "count": 3,
+      "min": 0.8983752000058303,
+      "median": 0.907329399997252,
+      "p95": 0.911734900000738,
+      "max": 0.911734900000738
+    },
+    "record_c": {
+      "count": 3,
+      "min": 4.079204299996491,
+      "median": 4.079603600010159,
+      "p95": 4.084179099998437,
+      "max": 4.084179099998437
+    }
+  },
+  "codec_wire_exact": true,
+  "codec_callbacks_after": [],
+  "scope": "Model-only backend tests, no GUI physical/device claim; separate codec uses actual empty Tk window, not complete game I/O.",
+  "final_batch_tests": {
+    "tests": 52,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 3.127115399998729,
+    "success": true
+  },
+  "final_batch_codec": {
+    "record_c": {
+      "count": 3,
+      "min": 2.9115825000044424,
+      "median": 2.9121082999918144,
+      "p95": 2.944902099989122,
+      "max": 2.944902099989122
+    }
+  },
+  "final_batch_wire_same_as_first_diagnosis": true,
+  "final_batch_callback_errors": []
+}

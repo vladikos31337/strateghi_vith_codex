@@ -1,38 +1,90 @@
 # OPTIMIZATION_PROGRESS
 
-ИсходныйSHA: a6954e5bd1fd8aaacbdb075a79b7427006df57cd; main/originmain equal,
-рабочаякопияclean, AGENTS.md вproject/parentsнеобнаружен.
+Исходный SHA: a6954e5bd1fd8aaacbdb075a79b7427006df57cd. На старте main/origin/main
+совпадали и рабочая копия была чистой; AGENTS.md в проекте/родителях не обнаружен.
 ТЗ: OPTIMIZATION_SPEC.md. Предыдущие GREEN/YELLOW документы/артефактыисторические,
 необъявляютCURRENT optimization baseline. ПользовательзапретилурезатьAIwork/
 возможности/баланс и проситфактическийкод+push. Вопросынерутинныенезадавать.
 
-Текущий этап: 1–2, воспроизводимые измерения и профилирование. Игровые алгоритмы пока не менялись.
+Текущий этап: 5, aggregate reconciliation маршрутов после проверенного I/O.
+AI-коммиты d1b40b0 / 143131f; baseline-коммит 8cbf86f. I/O готовится к коммиту.
+Следующие обязательные шаги: насыщенный smoke I/O 150×8, legacy realTk regression,
+after-A profile/compact memo, routes/render, lifecycle/memory, финальные повторы,
+полный функциональный прогон, документы и подтверждённый push. Работа не завершена.
 Baselineexport .local/optimization_baseline_a6954e5 (Gitarchive/marker/28py),
 projectpathsвzipпроверены; oldarchives/UserSavesсохранены. PrivateSavehashreceipt
 .local/optimization/user_save_hashes.json хранитSHA3исходныхsaves, неGit.
 
 | Этап | Состояние | Результат / следующий шаг |
 | --- | --- | --- |
-|1 baseline A/B/C/D|в работе|Exactlate64/202beforeglobal39requires38productionreplay; неemptyworld |
-|2 profile|не начато|Не смешиватьcProfile/tracemallocсrepeatperf |
-|3 AIopt|не начато|No changesbudget/candidateorder/RNG/workmeaning |
-|4 GUIIOopt|не начато|Manualsync/liveauto/cancelFuture/catalogfullreadsfoundreadonly |
-|5 routes/econ|не начато|Existingindices/cachesсначалаизучить |
-|6 rendering|не начато|Existingpool/raster/batchpreserve |
-|7 memory/lifecycle|не начато|RSS+Pythonallocationsseparate, boundedqueue/caches |
-|8 afterproof/tests|не начато|Exactcommands/RNG/work/activitybeforeafter |
-|9 docs|в работе|Spec+progresscreated, reportplaceholderNOTmeasurements |
-|10 commits/push|не начато|RootGitowner/noForce/remoteSHA |
+|1 baseline A/B/C/D|основа проверена|Exact A replay/golden/checkpoint; B18; C6; D3. Дополнительные пары A pending |
+|2 profile|в работе|A252m calls; codec сравнение9.68/.91/4.08/2.91. После-A и memory ещё нужны |
+|3 AIopt|v2 проверен|A30.244s exact;122/122related. Финальные парные серии pending |
+|4 GUIIOopt|проверен checkpoint|55backend+17oldreader,84legacyGUIcases,12entries64,150single10.072s/gap.212. N18/lifecycle pending |
+|5 routes/econ|в работе|Aggregate certificate applied;104relatedPASS;C3×2 GUI RUN |
+|6 rendering|не начато|Baseline navigation/memory и measured local raster improvement pending |
+|7 memory/lifecycle|не начато|Нужен отдельный weakref профиль без strongref benchmark artefact |
+|8 afterproof/tests|в работе|AI allhashes exact; полный проект/финальная матрица ещё не запускались |
+|9 docs|в работе|Реальные baseline/первые AFTER в отчёте; финальные ограничения обновить |
+|10 commits/push|в работе|2 локальных коммита, push ещё не выполнен; root Git owner |
 
-## Владельцы и CPU
+## Текущие владельцы и CPU (22 декабря)
 
-Root orchestration/docs/Git/instructions/sourcefreeze baseline.
-model_checks: AIexactreplayA/AIbaselineprofile/послеGOAIcoreopt.
-ui_checks: I/ObaselineB/harness/GUIIO+lifecycleпослеGO.
-render_checks: C1000routes/Dearly/render/nav/memorybaseline/послеGOtargetedcore.
-Тяжёлые измерения CPU/GUI выполняются последовательно. C/D завершены; сейчас
-окно ui_checks для B (I/O). Затем отдельные повторы и профиль поздней позиции A.
-Другиеготовяттолькоbaselineharness/compile безheavy/corechanges.
+Root — оркестрация, review, документы, Git/push. Первые агенты model_checks /
+ui_checks / render_checks завершились при перерыве, новые имена:
+
+- opt_ai: AI/armies, private compact memo и legacy test_neiroset_gui.py migration.
+- opt_io: новые io-модули, UI/main_menu, меню/новые GUI tests, I/O benchmark.
+- opt_routes: persistence backend и его tests; далее orders/render/nav/memory.
+
+Тяжёлые измерения CPU/GUI строго последовательны. Насыщенный I/O smoke v3
+завершён, backend окончательно заморожен. Сейчас CPU opt_routes для C3×2 GUI
+после 104/104 related tests; остальные только code/docs/compile. Далее baseline
+navigation/lifecycle/memory и целевые render изменения, полный suite, final exports
+и парные серии по отдельным окнам. Нельзя запускать второй heavy процесс.
+Backend encoder заморожен, его batch128 codec: median2.912s, max Tk.044s,
+samewire; whole-C .907s не выбран, поскольку max Tk.914s FAIL.
+
+## Краткое состояние 22 декабря, около 19:09
+
+- Backend final: 52/52 PASS; batch128 encoder median2.912s, range2.912–2.945,
+  max Tk.044s, wire bytes/hash неизменны. Source заморожен для whole I/O AFTER.
+- UI: 16 actualTk tests PASS и 12/12 entrypoint64×2 warm smoke PASS, callback0;
+  maxgap по путям .075–.190, whole operations .13–1.39s. Это SMALL, не150.
+- opt_io до большого smoke добавляет приватность нового auxstatus и независимость
+  snapshot XP/readiness/budget. Не запускать повторно baseline.
+- Legacy test_neiroset_gui.py: opt_ai подготовил migration, все84 имени/порядок
+  и прежние timeout/threshold сохранены; runtime всего файла ещё не выполнен.
+- Нужен отдельный AI v1 cProfile, чтобы проверить дальнейший compact memo,
+  пока I/O готовит smoke. Оптимизация compact пока PRIVATE, production не менялась.
+
+## Насыщенный I/O AFTER single v1 завершён
+
+`artifacts/optimization/io_representative_AFTER150_single_v1.json`, exec22954,
+exit0, все три пути функционально точны, callback/shutdown0. Это по одному
+cold-запуску, не финальная серия медиан.
+
+| Операция | Время | Max Tk gap | Блокировка игровых изменений |
+| --- | ---: | ---: | ---: |
+| manual |14.465s|.204s|capture5.121s |
+| auto |14.170s|.233s|capture4.995s |
+| load |7.505s|.268s|пауза/transactional install |
+
+Порог maxgap .5 пройден, но ускорение полного сохранения пока небольшое:
+не объявлять «save в несколько раз быстрее». На manual capture5.121,
+workerfinalize.372, preflight2.827, encode3.123, pack/other2.773, serialize8.724,
+atomic.181. Tk163frame/GCgen2max.166. Нужна оптимизация реального capture throughput,
+а не снятие барьера с живой модели. Private fastcapture reuse только неизменяемых
+двух-int coord keys и новые record/objects dictionaries подготовлен opt_io.
+
+Расширенное доказательство использует настоящее cooperativecapture и writer:
+после отделения законный наём, source RNG и QA XP/shot/charge менялись, а snapshot
+и записанное состояние оставались точны. Исходная фикстура не изменена.
+Privacy4actualTk tests тоже PASS: новый auxstatus не раскрывает чужой filename/error.
+
+CPU возвращён и A_after_profile_v1 запущен opt_ai в95517. По профилю решается
+активация private compact memo. Full N18 I/O AFTER пока HOLD до capture/pack
+улучшений; не переписывать существующие raw single/FAIL baseline результаты.
 Modelhelper tools/optimization_replay.py ГО, .local checkpoints NEVERGit.
 UI tools/optimization_io.py ГОprep, seedrich='yellow-rich-io-v1'/150×8/fullmemory.
 Render tools/optimization_routes.py ГОprep. Sharedhelpersсогласоватьнеoverwrite.

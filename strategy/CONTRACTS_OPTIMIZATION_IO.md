@@ -1,8 +1,17 @@
-# I/O optimization contract — proposal, not implemented
+# I/O optimization contract
 
-Status: baseline stage. Production still has synchronous manual GUI saves and
-live-state autosave freezing. This document does not claim either is fixed.
-Owner split must be confirmed before changing backend or UI modules.
+Status: integration candidate implemented, 2026-12-22. Four focused model/service
+tests and five actual Tk integration tests pass. The fourteen existing menu
+tests pass; all 84 legacy GUI cases have passed (83 in the full run, one actual
+availability bug fixed and its original case retested). Large AFTER single-case
+checks pass, including source mutation during detached writing and cohort traits.
+Final repeated performance, lifecycle and the combined full suite remain pending;
+this is not a claim that every engineering target has passed.
+
+Backend: `persistence.py`. Cooperative capture: `io_snapshot.py`. Bounded FIFO
+writer: `io_coordinator.py`; session bridge: `io_ui_adapter.py`; bounded reader:
+`io_loading.py`. `ui.py` and `main_menu.py` use these services. The launch command
+and saved rules/balance are unchanged.
 
 ## Existing invariants
 
@@ -18,11 +27,12 @@ Owner split must be confirmed before changing backend or UI modules.
 - Candidate loading is transactional. A rejected candidate leaves the old
   paused session available; loaded hotseat human views remain behind Ready.
 
-## Proposed capture interface
+## Capture interface
 
-`iter_capture_for_save(state, *, budget_seconds=.006, batch_cells=256)` yields
-plain progress and eventually returns a detached authoritative GameState.
-Names and chunk sizes are provisional until measurements.
+`iter_capture_for_save(state, *, budget_seconds=.006)` yields plain progress and
+returns a detached authoritative GameState DTO. Its transient runtime indices
+are prepared with `finalize_snapshot(dto)` in the writer, after detachment and
+before validation/serialization. Neither worker receives a live source model.
 
 Capture runs on the main thread at an agreed action boundary. Persistent
 mutators, AI and route execution are gated only while capture is incomplete.
@@ -48,7 +58,7 @@ state: it uses the existing remaining-budget continuation policy. Exact equality
 to an uninterrupted unfinished search is not promised; accepted command queues
 and cursors remain exact. No snapshot-only fake ledger/authority phase is added.
 
-## Proposed service and ticket lifecycle
+## Service and ticket lifecycle
 
 One application-level service owns one ordered writer, including across new
 sessions. Direct StrategyGame construction gets an adapter using the same
@@ -73,6 +83,13 @@ All completed-turn autosaves preserve the existing semantics: no hidden
 coalescing or dropped turn snapshots. A bounded full queue may delay the next
 data boundary while Tk remains responsive.
 
+The current capacity is two jobs, including the active writer. GUI
+`request_save(path)` returns whether a ticket was accepted, not whether disk
+writing has finished. `SaveCoordinator.jobs` contains all unfinished jobs;
+its ticket states are the completion protocol. `saving_active` gates capture,
+capacity backpressure and close, not detached background writing. `close` drains
+accepted jobs responsively before destroying Tk.
+
 The writer receives only detached snapshots and plain presentation data. Live
 gameplay can resume after capture, while encoding and disk I/O continue. The
 service serializes writes to preserve same-path ordering and slot sequences;
@@ -85,7 +102,13 @@ An obsolete completion releases snapshot/future references even when it may
 not touch any widgets. Cancellation is cooperative at safe backend stages;
 no GUI thread joins a minutes-long executor queue during close.
 
-## Proposed loading and metadata
+The current progress indicator belongs only to the current session's newest
+ticket and never overrides a load indicator. Terminal outcomes also have a
+separate visible status, so an old completion is acknowledged without taking
+ownership of another operation's progress. These notifications hold metadata,
+not an old GameState or traceback.
+
+## Loading and metadata
 
 A load ticket stores its Future, cancellation token and serial. Superseded
 queued work is cancelled before a replacement is queued. Running old jobs

@@ -124,6 +124,8 @@ class Trace:
         for item in self.events:
             stages.setdefault(item["stage"], []).append(item["seconds"])
         result = {name: summarize_seconds(values) for name, values in stages.items()}
+        for name, values in stages.items():
+            result[name]["total_seconds"] = sum(values)
         # Document/pack time is a derived exclusive remainder, not a recursive
         # function profiler. The full validation roundtrip remains untouched.
         serial = sum(item["seconds"] for item in self.events if item["stage"] == "serialize_total")
@@ -169,9 +171,9 @@ def install_instrumentation(stack, trace, app, directory):
     real_temporary = saves.tempfile.NamedTemporaryFile
     directory = Path(directory).resolve()
 
-    def decoding(document):
+    def decoding(document, **options):
         name = "preflight_validate" if getattr(trace.local, "serializing", False) else "load_validate"
-        return trace.wrap(name, decode)(document)
+        return trace.wrap(name, decode)(document, **options)
 
     def serializing(*args, **options):
         trace.local.serializing = True
@@ -217,6 +219,66 @@ def install_instrumentation(stack, trace, app, directory):
     prepare = StrategyGame.prepare_loaded_candidate
     stack.enter_context(patch.object(StrategyGame, "prepare_loaded_candidate",
                                     staticmethod(trace.wrap("candidate_remaining_phases", prepare))))
+    # Optional optimized services do not exist in the immutable BEFORE tree.
+    # Keep baseline instrumentation unchanged and time real asynchronous
+    # completion in the selected current source, not a cheap submit callback.
+    try:
+        from strategy.io_ui_adapter import SessionIOAdapter
+        from strategy import io_coordinator
+    except ImportError:
+        pass
+    else:
+        for name, label in (("io_capture_begin", "gui_capture_begin"),
+                            ("io_capture_end", "gui_capture_end")):
+            stack.enter_context(patch.object(SessionIOAdapter, name,
+                trace.wrap(label, getattr(SessionIOAdapter, name))))
+        stack.enter_context(patch.object(io_coordinator, "finalize_snapshot",
+            trace.wrap("snapshot_runtime_finalize", io_coordinator.finalize_snapshot)))
+        capture = io_coordinator.iter_capture_for_save
+        def capture_steps(*args, **options):
+            iterator = capture(*args, **options)
+            try:
+                while True:
+                    started = time.perf_counter()
+                    try:
+                        progress = next(iterator)
+                    except StopIteration as finished:
+                        trace.record("snapshot_capture_execution", started)
+                        return finished.value
+                    trace.record("snapshot_capture_execution", started)
+                    yield progress
+            finally:
+                iterator.close()
+        stack.enter_context(patch.object(io_coordinator, "iter_capture_for_save", capture_steps))
+
+
+def saves_idle(app):
+    game = app.session
+    owner = app if game is None or game.application is not None else game.root
+    service = getattr(owner, "_io_coordinator", None)
+    if service is not None:
+        return not service.jobs
+    return game is None or not game.saving_active
+
+
+def loads_idle(app):
+    service = getattr(app, "_load_service", None)
+    if service is not None:
+        return service.active is None and service.pending is None
+    return app._poll is None
+
+
+def capture_block_seconds(events, elapsed):
+    begin, total = None, 0.
+    for event in events:
+        if event["stage"] == "gui_capture_begin":
+            begin = event["start_seconds"]
+        elif event["stage"] == "gui_capture_end" and begin is not None:
+            total += max(0., min(elapsed, event["start_seconds"]) - max(0., begin))
+            begin = None
+    if begin is not None:
+        total += max(0., elapsed - begin)
+    return total
 
 
 class Heartbeat:
@@ -339,7 +401,20 @@ def detached_consistency_proof(state, directory):
     from strategy.rules import Action, Rules
 
     private = saves.snapshot_for_save(state)
-    captured = saves.snapshot_for_save(private)
+    capture_api = "synchronous snapshot oracle"
+    try:
+        from strategy.io_snapshot import iter_capture_for_save, finalize_snapshot
+    except ImportError:
+        captured = saves.snapshot_for_save(private)
+    else:
+        capture_api = "cooperative GUI capture, finalized only after detachment"
+        iterator = iter_capture_for_save(private)
+        while True:
+            try:
+                next(iterator)
+            except StopIteration as done:
+                captured = finalize_snapshot(done.value)
+                break
     expected = fingerprint(captured)
     source_equal_at_capture = fingerprint(private) == expected == fingerprint(state)
     started, release = threading.Event(), threading.Event()
@@ -360,6 +435,32 @@ def detached_consistency_proof(state, directory):
             applied = Rules(private.settings).apply(private, Action(
                 "recruit", actor, target=private.factions[actor].start,
                 options={"unit_type": "infantry"}))
+            # Private QA-only trait changes exercise every physical cohort
+            # field independently of the legitimate recruitment above. They
+            # do not modify balance or claim to be rewards earned in gameplay.
+            from strategy.armies import army_at, identity_refs, replace_traits
+            changed_traits = set()
+            for cell in sorted(private.board.territories[actor]):
+                original_groups = army_at(private.board, cell)
+                groups = [dict(group) for group in original_groups]
+                changed = False
+                for group in groups:
+                    if group["type"] in {"archer", "artillery"} and "shot_used" not in changed_traits:
+                        group["shot_used"] = not group["shot_used"]
+                        changed_traits.add("shot_used")
+                        changed = True
+                    if group["type"] == "cavalry" and "charge_used" not in changed_traits:
+                        group["charge_used"] = not group["charge_used"]
+                        changed_traits.add("charge_used")
+                        changed = True
+                    if "xp" not in changed_traits:
+                        group["xp"] = (group["xp"] + 1) % (private.settings.veteran_xp + 1)
+                        changed_traits.add("xp")
+                        changed = True
+                if changed:
+                    replace_traits(private.board, cell, identity_refs(original_groups), groups)
+                if len(changed_traits) == 3:
+                    break
             private.rng_ai.random()  # Private QA source only, never the app/model.
             source_changed = fingerprint(private) != expected
             snapshot_unchanged = fingerprint(captured) == expected
@@ -368,6 +469,7 @@ def detached_consistency_proof(state, directory):
         future.result()
     loaded = saves.load_game(path)
     result = {"scope": "private clone only; excluded from timings and heartbeat",
+              "capture_api": capture_api, "changed_cohort_traits": sorted(changed_traits),
               "source_equal_at_capture": source_equal_at_capture,
               "private_gameplay_action_ok": applied.ok, "private_source_changed": source_changed,
               "detached_snapshot_unchanged": snapshot_unchanged,
@@ -484,44 +586,46 @@ def worker(args):
                         outcome = True
                     elif route == "manual-menu":
                         game.file_menu.invoke(0)
-                        outcome = path.exists()
+                        outcome = wait(root, lambda: saves_idle(app), deadline) and path.exists()
                     elif route == "manual-ctrl-s":
                         shortcut(root, 83, "s")
-                        outcome = path.exists()
+                        outcome = wait(root, lambda: saves_idle(app), deadline) and path.exists()
                     elif route == "manual-pause":
                         app.buttons["save"].invoke()
-                        outcome = path.exists()
+                        outcome = wait(root, lambda: saves_idle(app), deadline) and path.exists()
                     elif route == "autosave":
                         outcome = game._save_autosave()
-                        wait(root, lambda: not game.saving_active, deadline)
+                        wait(root, lambda: saves_idle(app), deadline)
                         changed = [candidate for candidate in save_dir.glob("autosave-*.json")
                                    if ring_before.get(candidate) != (candidate.stat().st_mtime_ns, candidate.stat().st_size)]
                         if changed:
                             path = max(changed, key=lambda p: p.stat().st_mtime_ns)
-                        outcome = bool(outcome and changed and not game.saving_active)
+                        outcome = bool(outcome and changed and saves_idle(app))
                     elif route == "load-path":
                         app.load_path(args.fixture)
-                        outcome = wait(root, lambda: app._poll is None, deadline)
+                        outcome = wait(root, lambda: loads_idle(app), deadline)
                     elif route in {"load-menu", "load-ctrl-o", "catalog"}:
                         if route == "load-ctrl-o":
                             shortcut(root, 79, "o")
                         else:
                             game.file_menu.invoke(1)
                         if route == "catalog":
-                            outcome = wait(root, lambda: app._poll is None, deadline)
+                            outcome = wait(root, lambda: loads_idle(app), deadline)
                         else:
                             # The real native picker callback is invoked; only its
                             # returned filename is injected. A cancelled catalog
                             # job is deliberately NOT drained or bypassed.
                             button(app._dialog, "Открыть файл…").invoke()
-                            outcome = wait(root, lambda: app._poll is None, deadline)
+                            outcome = wait(root, lambda: loads_idle(app), deadline)
                     elif route == "main-continue":
                         app.buttons["continue"].invoke()
-                        outcome = wait(root, lambda: app._poll is None, deadline)
+                        outcome = wait(root, lambda: loads_idle(app), deadline)
                     elif route == "legacy-load":
                         outcome = game.load_game(args.fixture)
+                        outcome = wait(root, lambda: loads_idle(app), deadline) and outcome
                     elif route == "legacy-continue":
                         outcome = game.continue_game()
+                        outcome = wait(root, lambda: loads_idle(app), deadline) and outcome
                     else:
                         raise ValueError(f"Unknown route: {route}")
                     root.update()
@@ -597,8 +701,12 @@ def worker(args):
                     "saved_validation_error": saved_validation_error,
                     "loaded_new_candidate": loaded_new_candidate,
                     "loaded_camera_exact": loaded_camera_equal,
-                    "gameplay_blocked_seconds": elapsed if route.startswith("manual-") or route == "autosave" else install_finished,
-                    "block_policy": ("live-state write freeze" if route == "autosave" else
+                    "gameplay_blocked_seconds": (capture_block_seconds(trace.events, elapsed)
+                        if getattr(app, "_io_coordinator", None) is not None and (route.startswith("manual-") or route == "autosave")
+                        else elapsed if route.startswith("manual-") or route == "autosave" else install_finished),
+                    "block_policy": ("cooperative detached snapshot" if getattr(app, "_io_coordinator", None) is not None
+                                      and (route.startswith("manual-") or route == "autosave") else
+                                     "live-state write freeze" if route == "autosave" else
                                      "synchronous Tk callback" if route.startswith("manual-") or route == "snapshot" else
                                      "current scene paused while closed candidate is checked"),
                     "geometry_unchanged": (before_geometry == (app.session.camera.width, app.session.camera.height, app.session.board.size)

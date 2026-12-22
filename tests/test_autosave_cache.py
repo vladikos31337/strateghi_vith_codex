@@ -24,7 +24,10 @@ class AutosaveCacheTests(unittest.TestCase):
                 manager.save(state)
             with patch.object(saves, "load_game", wraps=saves.load_game) as loader:
                 newest = manager.load_latest()
-                self.assertEqual(loader.call_count, 3)
+                # Rank lightweight first-field hints, then completely validate
+                # the selected newest slot. Corrupt-newest fallback is tested
+                # below; unchanged older worlds need not be reconstructed.
+                self.assertEqual(loader.call_count, 1)
             self.assertEqual(newest.autosave_sequence, 4)
 
     def test_stat_changed_corrupt_slot_is_validated_reused_and_latest_fallback_remains(self):

@@ -7,6 +7,8 @@ import gc
 import math
 import os
 import random
+import re
+from datetime import datetime, timezone
 import tempfile
 import threading
 from contextlib import contextmanager
@@ -57,18 +59,101 @@ def _acyclic_serialization():
 
 
 def _encode_json(document):
-    """Same wire bytes as compact json.dumps, without its long C/GIL section."""
+    """C-encode bounded physical batches; keep opaque legacy records cooperative.
+
+    Intel cells dominate large saves. Their fixed known object schema permits
+    groups of128 adjacent records in one small C call. Arbitrary preserved
+    legacy objects use the original Python iterator, never one giant C call.
+    Every other byte/key/list order is the standard compact JSON encoding.
+    """
     encoder = json.JSONEncoder(ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+
+    def bounded_cell(entry):
+        if not isinstance(entry, list) or len(entry) != 2:
+            return False
+        record = entry[1]
+        if not isinstance(record, dict) or record.get("type") != "map" or not isinstance(record.get("items"), list):
+            return False
+        fields = record["items"]
+        if len(fields) != 4:
+            return False
+        for pair in fields:
+            if not isinstance(pair, list) or len(pair) != 2 or not isinstance(pair[0], str):
+                return False
+            if pair[0] == "objects":
+                objects = pair[1]
+                if not isinstance(objects, dict) or objects.get("type") != "map" or not isinstance(objects.get("items"), list):
+                    return False
+                return all(isinstance(item, list) and len(item) == 2
+                           and isinstance(item[0], str) and item[0] in {"building", "ruin", "pillage"}
+                           for item in objects["items"])
+        return False
+
+    def cell_items(items):
+        pending, first = [], True
+        for entry in items:
+            safe = bounded_cell(entry)
+            if pending and (not safe or len(pending) >= 128):
+                yield ("" if first else ",") + encoder.encode(pending)[1:-1]
+                pending.clear()
+                first = False
+            if safe:
+                pending.append(entry)
+            else:
+                if not first:
+                    yield ","
+                yield from encoder.iterencode(entry)
+                first = False
+        if pending:
+            yield ("" if first else ",") + encoder.encode(pending)[1:-1]
+
+    def pieces(value, level=0, path=()):
+        tagged = (isinstance(value, dict) and len(value) == 2
+                  and isinstance(value.get("type"), str)
+                  and value.get("type") in {"map", "list", "tuple", "set", "frozenset"}
+                  and isinstance(value.get("items"), list))
+        if isinstance(value, dict) and (level < 2 or tagged and (level < 5 or len(value["items"]) > 256)):
+            yield "{"
+            for index, (key, item) in enumerate(value.items()):
+                encoded_key = encoder.encode(key) if isinstance(key, str) else encoder.encode({key: None})[1:-6]
+                yield ("," if index else "") + encoded_key + ":"
+                if tagged and key == "items":
+                    yield "["
+                    if level == 4 and path[:2] == ("extensions", "intel") and path[-1:] == ("cells",):
+                        yield from cell_items(item)
+                    else:
+                        for position, entry in enumerate(item):
+                            if position:
+                                yield ","
+                            if value["type"] == "map":
+                                yield "[" + encoder.encode(entry[0]) + ","
+                                component = entry[0] if isinstance(entry[0], (str, int)) else None
+                                yield from pieces(entry[1], level + 1, path + (component,))
+                                yield "]"
+                            else:
+                                yield from pieces(entry, level + 1, path)
+                    yield "]"
+                else:
+                    yield from pieces(item, level + 1, path + (key,))
+            yield "}"
+        elif isinstance(value, (list, tuple)) and len(value) > 256:
+            yield "["
+            for index, item in enumerate(value):
+                if index:
+                    yield ","
+                yield from pieces(item, level + 1, path)
+            yield "]"
+        else:
+            yield encoder.encode(value)
+
     parts, fragments, characters = [], [], 0
-    for chunk in encoder.iterencode(document):
+    for chunk in pieces(document):
         fragments.append(chunk)
         characters += len(chunk)
         if characters >= 65536:
             parts.append("".join(fragments))
             fragments.clear()
             characters = 0
-            # A brief real wait lets Tk acquire the GIL on Windows, where
-            # sleep(0) can immediately reacquire it and starve the event thread.
             sleep(.001)
     if fragments:
         parts.append("".join(fragments))
@@ -97,6 +182,12 @@ class LoadedGame:
 
 def _fail(message):
     raise SaveError(message)
+
+
+def _check_cancelled(cancelled):
+    if cancelled is not None and cancelled():
+        from concurrent.futures import CancelledError
+        raise CancelledError("Загрузка отменена.")
 
 
 def _integer(value, name, low=0, high=MAX_INTEGER):
@@ -131,9 +222,13 @@ def _mapping(value, name):
     return value
 
 
-def _pack(value, depth=0):
+def _pack(value, depth=0, _canonical=None):
     if depth > 32:
         _fail("Слишком глубокие данные сохранения.")
+    # This proves codec identity, not validity: ALL domain validators still run.
+    # Noncanonical container subclasses and MappingProxy use the old decoder.
+    if _canonical is not None and type(value) not in (dict, list, tuple, set, frozenset, str, int, float, bool, type(None)):
+        _canonical[0] = False
     if value is None or isinstance(value, (bool, str, int)):
         return value
     if isinstance(value, float):
@@ -141,13 +236,82 @@ def _pack(value, depth=0):
             _fail("Сохранение содержит NaN или Infinity.")
         return value
     if isinstance(value, Mapping):
-        return {"type": "map", "items": [[_pack(key, depth + 1), _pack(item, depth + 1)]
+        return {"type": "map", "items": [[_pack(key, depth + 1, _canonical), _pack(item, depth + 1, _canonical)]
                                        for key, item in value.items()]}
     if isinstance(value, (list, tuple, set, frozenset)):
         kind = ("tuple" if isinstance(value, tuple) else "frozenset" if isinstance(value, frozenset)
                 else "set" if isinstance(value, set) else "list")
-        return {"type": kind, "items": [_pack(item, depth + 1) for item in value]}
+        return {"type": kind, "items": [_pack(item, depth + 1, _canonical) for item in value]}
     _fail(f"Нельзя сохранить объект {type(value).__name__}.")
+
+
+
+def _pack_intel(value, board_size, canonical):
+    """Preserve every wire item, intern only newly packed immutable templates.
+
+    Coordinates repeat in the eight memories; terrain/owner/tower pairs repeat
+    within them. Per-document caches never contain a live record/container,
+    never cross games, and are bounded by map area and64 scalar templates.
+    Any unusual shape/type uses the normal depth/finite/type-checking packer.
+    Domain validation still runs afterwards on the separate preflight state.
+    """
+    if type(value) is not dict:
+        return _pack(value, _canonical=canonical)
+    coordinates, pairs = {}, {}
+    empty_objects = {"type": "map", "items": []}
+    record_keys = {"terrain", "owner", "tower", "objects"}
+
+    def scalar_pair(name, item):
+        key = name, type(item), item
+        pair = pairs.get(key)
+        if pair is None:
+            pair = [name, item]
+            if len(pairs) < 64:
+                pairs[key] = pair
+        return pair
+
+    def record_wire(record):
+        if (type(record) is not dict or record.keys() != record_keys
+                or type(record["terrain"]) is not int
+                or type(record["owner"]) not in (int, str, type(None))
+                or type(record["tower"]) is not bool or type(record["objects"]) is not dict):
+            return _pack(record, 3, canonical)
+        fields = []
+        for name, item in record.items():
+            if type(name) is not str:
+                return _pack(record, 3, canonical)
+            if name == "objects":
+                fields.append([name, empty_objects if not item else _pack(item, 4, canonical)])
+            else:
+                fields.append(scalar_pair(name, item))
+        return {"type": "map", "items": fields}
+
+    def cells_wire(cells):
+        items = []
+        for cell, record in cells.items():
+            if (type(cell) is tuple and len(cell) == 2 and type(cell[0]) is int and type(cell[1]) is int
+                    and 0 <= cell[0] < board_size and 0 <= cell[1] < board_size):
+                coordinate = coordinates.get(cell)
+                if coordinate is None:
+                    coordinate = {"type": "tuple", "items": [cell[0], cell[1]]}
+                    coordinates[cell] = coordinate
+            else:
+                coordinate = _pack(cell, 3, canonical)
+            items.append([coordinate, record_wire(record)])
+        return {"type": "map", "items": items}
+
+    actors = []
+    for actor, entry in value.items():
+        who = _pack(actor, 1, canonical)
+        if (type(entry) is dict and type(entry.get("cells")) is dict
+                and all(type(name) is str for name in entry)):
+            fields = [[name, cells_wire(item) if name == "cells" else _pack(item, 2, canonical)]
+                      for name, item in entry.items()]
+            packed = {"type": "map", "items": fields}
+        else:
+            packed = _pack(entry, 1, canonical)
+        actors.append([who, packed])
+    return {"type": "map", "items": actors}
 
 
 def _unpack(value, depth=0):
@@ -274,7 +438,8 @@ def _decode_event(data, faction_ids, size):
     return GameEvent(*fields, result)
 
 
-def _decode_document(document):
+def _decode_document(document, *, _borrowed_extensions=None, cancelled=None):
+    _check_cancelled(cancelled)
     _mapping(document, "save")
     if document.get("format") != FORMAT:
         _fail("Это не сохранение данной игры.")
@@ -305,6 +470,8 @@ def _decode_document(document):
         if not isinstance(grid, list) or len(grid) != n or any(not isinstance(row, list) or len(row) != n for row in grid):
             _fail(f"Некорректная размерность {field}.")
     for r in range(n):
+        if r % 32 == 0:
+            _check_cancelled(cancelled)
         for c in range(n):
             terrain = _integer(board_data["terrain"][r][c], "terrain", 0, 6 if settings.rules_version >= 2 else 2)
             power = _integer(board_data["power"][r][c], "power")
@@ -407,7 +574,7 @@ def _decode_document(document):
             round_number=_integer(state_data.get("round_number"), "round_number", 1),
             turn_number=_integer(state_data.get("turn_number"), "turn_number", 1),
             revision=_integer(state_data.get("revision"), "revision"),
-            events=decoded_events, rng_ai=ai_rng, phase=phase)
+            events=decoded_events, rng_ai=ai_rng, phase=phase, defer_economy=True)
     except (TypeError, ValueError) as error:
         raise SaveError(f"Некорректное состояние партии: {error}") from error
     if not state.alive_ids:
@@ -418,7 +585,14 @@ def _decode_document(document):
     if set(extensions) - set(STATE_EXTENSION_FIELDS):
         _fail("Неизвестный раздел расширения состояния.")
     for name, factory in STATE_EXTENSION_FIELDS.items():
-        value = _unpack(extensions[name]) if name in extensions else factory()
+        _check_cancelled(cancelled)
+        if name == "intel" and _borrowed_extensions is not None and name in _borrowed_extensions:
+            # Only _serialize_game supplies this exact source while packing it.
+            # The reader never accepts an external shortcut; validate_intel is
+            # unchanged and runs on this read-only source in a NEW GameState.
+            value = _borrowed_extensions[name]
+        else:
+            value = _unpack(extensions[name]) if name in extensions else factory()
         if not isinstance(value, factory):
             _fail(f"Неправильный тип раздела {name}.")
         setattr(state, name, value)
@@ -447,6 +621,7 @@ def _decode_document(document):
     ensure_stats(state, loaded=True)
     presentation = _presentation(document.get("presentation", {}))
     sequence = _integer(document.get("autosave_sequence", 0), "autosave_sequence")
+    _check_cancelled(cancelled)
     return LoadedGame(state, presentation, sequence)
 
 
@@ -454,8 +629,17 @@ def _serialize_game(state, presentation=None):
     if not isinstance(state.events, list) or len(state.events) > MAX_EVENTS:
         _fail("Некорректный или слишком длинный журнал.")
     board = state.board
+    extensions, borrowed = {}, {}
+    for name, factory in STATE_EXTENSION_FIELDS.items():
+        value = getattr(state, name, factory())
+        canonical = [True] if name == "intel" else None
+        extensions[name] = (_pack_intel(value, board.size, canonical) if name == "intel"
+                            else _pack(value))
+        if canonical is not None and canonical[0]:
+            borrowed[name] = value
     document = {
         "format": FORMAT, "save_version": SAVE_VERSION,
+        "metadata": _state_metadata(state),
         "settings": asdict(state.settings),
         "board": {
             "size": board.size, "faction_ids": list(board.faction_ids),
@@ -473,11 +657,10 @@ def _serialize_game(state, presentation=None):
                   "revision": state.revision, "phase": state.phase},
         "rng": {"world": board.rng.getstate(), "ai": state.rng_ai.getstate()},
         "events": [_encode_event(event) for event in state.events],
-        "extensions": {name: _pack(getattr(state, name, factory()))
-                       for name, factory in STATE_EXTENSION_FIELDS.items()},
+        "extensions": extensions,
         "presentation": _presentation(presentation or {}),
     }
-    _decode_document(document)  # Reject inconsistent live data before touching a file.
+    _decode_document(document, _borrowed_extensions=borrowed)  # Same strict checks, without copying canonical intel twice.
     result = _encode_json(document)
     if len(result.encode("utf-8")) > MAX_BYTES:
         _fail("Сохранение превышает допустимый размер.")
@@ -503,17 +686,25 @@ def _unique_pairs(pairs):
     return result
 
 
-def loads_game(text):
-    try:
-        if not isinstance(text, (str, bytes)) or len(text.encode("utf-8") if isinstance(text, str) else text) > MAX_BYTES:
-            _fail("Сохранение слишком велико или имеет неверный тип.")
-        document = json.loads(text, object_pairs_hook=_unique_pairs,
-                              parse_constant=lambda value: _fail(f"Недопустимое число {value}."))
-        return _decode_document(document)
-    except SaveError:
-        raise
-    except (ValueError, TypeError, KeyError, AttributeError, IndexError, OverflowError, RecursionError, UnicodeError) as error:
-        raise SaveError(f"Повреждённое сохранение: {error}") from error
+def loads_game(text, *, cancelled=None):
+    # The profile proved repeated generation-2 scans of acyclic JSON trees.
+    # Share the existing nested/thread-safe guard and restore GC exactly.
+    with _acyclic_serialization():
+        try:
+            _check_cancelled(cancelled)
+            if not isinstance(text, (str, bytes)) or len(text.encode("utf-8") if isinstance(text, str) else text) > MAX_BYTES:
+                _fail("Сохранение слишком велико или имеет неверный тип.")
+            document = json.loads(text, object_pairs_hook=_unique_pairs,
+                                  parse_constant=lambda value: _fail(f"Недопустимое число {value}."))
+            try:
+                _check_cancelled(cancelled)
+                return _decode_document(document, cancelled=cancelled)
+            finally:
+                del document
+        except SaveError:
+            raise
+        except (ValueError, TypeError, KeyError, AttributeError, IndexError, OverflowError, RecursionError, UnicodeError) as error:
+            raise SaveError(f"Повреждённое сохранение: {error}") from error
 
 
 def _atomic_write(path, text):
@@ -539,13 +730,142 @@ def save_game(path, state, presentation=None):
     return _atomic_write(path, dumps_game(state, presentation))
 
 
-def load_game(path):
+def load_game(path, *, cancelled=None):
+    _check_cancelled(cancelled)
     path = Path(path)
     if path.stat().st_size > MAX_BYTES:
         _fail("Файл сохранения слишком велик.")
     with path.open("rb") as handle:
-        loaded = loads_game(handle.read(MAX_BYTES + 1))
+        text = handle.read(MAX_BYTES + 1)
+    _check_cancelled(cancelled)
+    loaded = loads_game(text, cancelled=cancelled)
     return LoadedGame(loaded.state, loaded.presentation, loaded.autosave_sequence, path)
+
+
+
+_METADATA_CACHE = {}
+_HEADER = re.compile(r'\A\s*\{(?:"autosave_sequence":([0-9]+),)?"format":"tk-strategy-save","save_version":([0-9]+),"metadata":')
+_SEQUENCE_HEADER = re.compile(rb'\A\s*\{"autosave_sequence":([0-9]+),')
+
+
+def _metadata_name(name):
+    # Display hints stay small; the real faction name in the world is preserved.
+    return name[:255] + "…" if isinstance(name, str) and len(name) > 256 else name
+
+
+def _state_metadata(state):
+    return {"map_size": state.board.size,
+            "factions": [{"id": who, "name": _metadata_name(state.factions[who].name),
+                          "controller": state.factions[who].controller}
+                         for who in state.board.faction_ids],
+            "turn_number": state.turn_number, "round_number": state.round_number,
+            "rules_version": state.settings.rules_version,
+            "generator_version": state.settings.generator_version,
+            "save_version": SAVE_VERSION}
+
+
+def _metadata_fields(value):
+    value = _mapping(value, "metadata")
+    result = {name: _integer(value.get(name), name, 1) for name in (
+        "turn_number", "round_number", "rules_version", "generator_version", "save_version")}
+    result["map_size"] = _integer(value.get("map_size"), "map_size", 4, 512)
+    factions = value.get("factions")
+    if not isinstance(factions, list) or not 2 <= len(factions) <= 8:
+        _fail("Некорректный список сторон в описании сохранения.")
+    seen, players = set(), []
+    for faction in factions:
+        faction = _mapping(faction, "metadata faction")
+        who, name, controller = _id(faction.get("id")), faction.get("name"), faction.get("controller")
+        if who in seen or not isinstance(name, str) or not name.strip() or controller not in {"human", "bot"}:
+            _fail("Некорректная сторона в описании сохранения.")
+        seen.add(who)
+        players.append({"id": who, "name": _metadata_name(name), "controller": controller})
+    result.update(factions=players, faction_count=len(players),
+                  human_count=sum(item["controller"] == "human" for item in players),
+                  bot_count=sum(item["controller"] == "bot" for item in players))
+    return result
+
+
+def save_metadata(path, *, cancelled=None):
+    """Lightweight display hints only; loading always validates the entire file.
+
+    Our optional front header avoids decoding a large world just to show a
+    catalog. Older/reordered files are parsed once, without GameState restore.
+    Cache entries contain small immutable-by-convention metadata only, never
+    a loaded party. Selected load paths do not trust this cache.
+    """
+    _check_cancelled(cancelled)
+    path = Path(path)
+    status = path.stat()
+    if status.st_size > MAX_BYTES:
+        _fail("Файл сохранения слишком велик.")
+    key, signature = str(path.resolve()), (status.st_mtime_ns, status.st_size)
+    cached = _METADATA_CACHE.get(key)
+    if cached is not None and cached[0] == signature:
+        # Do not let a caller mutate the small metadata cache through a return.
+        return _snapshot_plain(cached[1])
+    result, sequence = None, 0
+    with path.open("rb") as handle:
+        prefix = handle.read(16384)
+        try:
+            text = prefix.decode("utf-8")
+            match = _HEADER.match(text)
+            if match is not None:
+                sequence = _integer(int(match.group(1) or 0), "autosave_sequence")
+                version = _integer(int(match.group(2)), "save_version", 1)
+                if version not in SUPPORTED_SAVE_VERSIONS:
+                    _fail("Неподдерживаемая версия сохранения.")
+                value, end = json.JSONDecoder(object_pairs_hook=_unique_pairs).raw_decode(text, match.end())
+                if text[end:end + 1] == ",":
+                    result = _metadata_fields(value)
+        except (SaveError, ValueError, UnicodeError, TypeError, RecursionError, OverflowError):
+            result = None
+        if result is None:
+            handle.seek(0)
+            raw = handle.read(MAX_BYTES + 1)
+            if len(raw) > MAX_BYTES:
+                _fail("Файл сохранения слишком велик.")
+            with _acyclic_serialization():
+                try:
+                    document = json.loads(raw, object_pairs_hook=_unique_pairs,
+                        parse_constant=lambda value: _fail(f"Недопустимое число {value}."))
+                    _mapping(document, "save")
+                    if document.get("format") != FORMAT or document.get("save_version") not in SUPPORTED_SAVE_VERSIONS:
+                        _fail("Это не совместимое сохранение данной игры.")
+                    config = GameSettings(**_mapping(document.get("settings"), "settings"))
+                    turn = _mapping(document.get("state"), "state")
+                    factions = [Faction(**_mapping(item, "faction")) for item in document.get("factions", ())]
+                    result = _metadata_fields({"map_size": config.map_size,
+                        "factions": [{"id": item.id, "name": item.name, "controller": item.controller} for item in factions],
+                        "turn_number": turn.get("turn_number"), "round_number": turn.get("round_number"),
+                        "rules_version": config.rules_version,
+                        "generator_version": config.generator_version,
+                        "save_version": document.get("save_version")})
+                    sequence = _integer(document.get("autosave_sequence", 0), "autosave_sequence")
+                except SaveError:
+                    raise
+                except (ValueError, TypeError, KeyError, AttributeError, IndexError, UnicodeError, RecursionError) as error:
+                    raise SaveError(f"Повреждено описание сохранения: {error}") from error
+                finally:
+                    if "document" in locals():
+                        del document
+    _check_cancelled(cancelled)
+    result.update(path=str(path), autosave_sequence=sequence, mtime_ns=status.st_mtime_ns,
+                  date=datetime.fromtimestamp(status.st_mtime, timezone.utc).isoformat(),
+                  metadata_only=True)
+    after = path.stat()
+    if signature == (after.st_mtime_ns, after.st_size):
+        if len(_METADATA_CACHE) >= 64:
+            _METADATA_CACHE.pop(next(iter(_METADATA_CACHE)))
+        _METADATA_CACHE[key] = signature, _snapshot_plain(result)
+    return result
+
+
+def _sequence_hint(path):
+    """Recognize only our exact first-field prefix; unknown JSON is read fully."""
+    with Path(path).open("rb") as handle:
+        match = _SEQUENCE_HEADER.match(handle.read(256))
+    return _integer(int(match.group(1)), "autosave_sequence") if match is not None else None
 
 
 class AutoSaveManager:
@@ -615,14 +935,50 @@ class AutoSaveManager:
         self.skipped_paths = tuple(path for path in self.skipped_paths if path != target)
         return target
 
-    def load_latest(self):
-        valid = self._valid()
-        if not valid:
-            self.last_loaded_path = None
-            return None
-        latest = max(valid, key=lambda item: (item[0], item[1]))
-        self.last_loaded_path = latest[2]
-        return latest[3]
+    def load_latest(self, *, cancelled=None):
+        candidates, skipped = [], []
+        for path in self.paths:
+            _check_cancelled(cancelled)
+            if not path.exists():
+                continue
+            try:
+                status, loaded = path.stat(), None
+                signature = status.st_mtime_ns, status.st_size
+                sequence = _sequence_hint(path)
+                if sequence is None:
+                    # Preserve support for reordered/legacy JSON. A header is
+                    # a ranking hint, never a successful validity check.
+                    loaded = load_game(path, cancelled=cancelled)
+                    sequence = loaded.autosave_sequence
+                candidates.append((sequence, signature, path, loaded))
+            except (SaveError, OSError):
+                skipped.append(path)
+        for sequence, signature, path, prepared in sorted(candidates,
+                key=lambda item: (item[0], item[1][0]), reverse=True):
+            _check_cancelled(cancelled)
+            try:
+                loaded = prepared if prepared is not None else load_game(path, cancelled=cancelled)
+            except (SaveError, OSError):
+                skipped.append(path)
+                self._slot_cache.pop(path, None)
+                continue
+            after = path.stat()
+            if loaded.autosave_sequence != sequence or signature != (after.st_mtime_ns, after.st_size):
+                # Atomic replacement raced with the lightweight ranking read.
+                # Fall back to the original full-ring method for this rare case.
+                valid = self._valid()
+                if not valid:
+                    self.last_loaded_path = None
+                    return None
+                latest = max(valid, key=lambda item: (item[0], item[1]))
+                self.last_loaded_path = latest[2]
+                return latest[3]
+            self._last_sequence = max(self._last_sequence, loaded.autosave_sequence)
+            self._slot_cache[path] = (*signature, loaded.autosave_sequence)
+            self.last_loaded_path, self.skipped_paths = path, tuple(skipped)
+            return loaded
+        self.last_loaded_path, self.skipped_paths = None, tuple(skipped)
+        return None
 
 
 def autosave(directory, state, presentation=None):

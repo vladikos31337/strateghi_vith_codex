@@ -1,0 +1,9 @@
+{
+  "test": "test_neiroset_gui.TkIntegrationTests.test_autosave_ring_continue_falls_back_from_corruption",
+  "tests": 1,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "seconds": 3.844868400003179,
+  "success": true
+}

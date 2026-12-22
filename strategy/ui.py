@@ -102,6 +102,10 @@ class StrategyGame:
         self._view_cache = None
         self._menu_states = None
         self._save_executor = None
+        self._io_capture_active = self._io_backpressure = self._io_closing = False
+        self._io_finish_pending = False
+        self._io_finish_after = None
+        self._load_service = None
         self._save_future = None
         self._save_state = None
         self._save_serial = 0
@@ -193,7 +197,8 @@ class StrategyGame:
 
     @property
     def saving_active(self):
-        return self._save_future is not None and self._save_state is self.state
+        # A detached writer never gates live data. Only capture/capacity does.
+        return self._io_capture_active or self._io_backpressure or self._io_closing
 
     @property
     def paused(self):
@@ -389,6 +394,9 @@ class StrategyGame:
         self.save_status_lbl = tk.Label(bottom, textvariable=self.save_status, bg="#1e1e2e",
                                          fg="#94a3b8", font=("Segoe UI", 8), anchor="w")
         self.save_status_lbl.grid(row=1, column=0, sticky="ew")
+        self.save_result_status = tk.StringVar(self.root)
+        tk.Label(bottom, textvariable=self.save_result_status, bg="#1e1e2e", fg="#94a3b8",
+                 font=("Segoe UI", 8), anchor="w").grid(row=4, column=0, columnspan=2, sticky="ew")
         self.undo_hire_btn = ttk.Button(bottom, text="Отменить наём · Ctrl+Z", command=self.undo_hire)
         self.undo_hire_btn.grid(row=1, column=1, sticky="e", pady=(4, 0))
         self.undo_reason = tk.StringVar(self.root)
@@ -840,6 +848,10 @@ class StrategyGame:
         self.view_lbl.config(text="")
         self.seed_var.set("")
         self.save_status.set("")
+        self.save_result_status.set("")
+        if self.application is not None:
+            self.application.status.set("")
+            self.application._io_outcome_status.set("")
         self.undo_reason.set("")
         self.finance_text.set("")
         self.undo_hire_btn.state(["disabled"])
@@ -918,6 +930,7 @@ class StrategyGame:
         self._restore_player_view(target)
         self.seed_var.set(self.format_seed(self.state.settings.seed))
         self.save_status.set("")
+        self.save_result_status.set("")
         self.canvas.focus_set()
         self.request_render("view", "world", "overlay", "hud", "orders")
         # Reveal only. All economic phases and dispatch issuance ran on the
@@ -1512,39 +1525,32 @@ class StrategyGame:
         if generation != self._generation:
             self.save_status.set("Сохранение отменено: партия изменилась во время выбора файла.")
             return False
-        if not path:
-            return False
-        path = Path(path).expanduser()
-        if (self.saving_active or self._applying_action or
-                (not self.paused and (self.ai_busy or self._has_active_orders()))):
-            self._pending_saves.append((self._generation, path))
-            self.save_status.set("Сохранение в очереди: после шага маршрута или завершения хода ИИ.")
-            return True
-        return self._write_manual_save(path)
+        return self._write_manual_save(path) if path else False
 
     def _write_manual_save(self, path):
-        self.save_status.set("Сохранение…")
-        self.root.update_idletasks()
-        try:
-            saves.save_game(path, self.state, self._presentation())
-        except (saves.SaveError, OSError) as error:
-            self.save_status.set(f"Не удалось сохранить: {error}")
-            return False
-        self.save_status.set("" if self.handoff_active else f"Сохранено: {Path(path).name}")
-        return True
+        from .io_ui_adapter import request_manual_ticket
+        return request_manual_ticket(self, path) is not None
 
     def _flush_pending_saves(self, *, turn_boundary=False, order_boundary=False):
-        if (self.saving_active or self._applying_action or
-                (not self.paused and ((self._has_active_orders() and not order_boundary)
-                                      or (self.ai_busy and not turn_boundary)))):
-            return
-        pending, self._pending_saves = self._pending_saves, deque()
-        for generation, path in pending:
-            if generation == self._generation:
-                self._write_manual_save(path)
+        # Requests are bounded tickets; capture itself waits for a safe boundary.
+        return None
 
     def _detach_autosave(self):
-        """Cancel UI resumption, never retarget an old write to a new game."""
+        if self._load_service is not None:
+            self._load_service.cancel()
+        self.save_result_status.set("")
+        if self.application is not None:
+            self.application._io_outcome_status.set("")
+        adapter = getattr(self, "_io_adapter", None)
+        owner = self.application if self.application is not None else self.root
+        service = getattr(owner, "_io_coordinator", None)
+        if service is not None and adapter is not None:
+            service.cancel_client(adapter)
+        self._io_capture_active = self._io_backpressure = False
+        self._io_finish_pending = False
+        if self._io_finish_after is not None:
+            self.root.after_cancel(self._io_finish_after)
+            self._io_finish_after = None
         self._cancel_after("_save_poll_after")
         self._save_serial += 1
         self._save_future = self._save_state = None
@@ -1554,89 +1560,54 @@ class StrategyGame:
     def _save_autosave(self):
         if not self.autosave_enabled:
             return False
-        self._cancel_after("_ai_after")
-        self._cancel_after("_orders_after")
-        self._discard_planner("save_boundary")
-        if self._save_executor is None:
-            self._save_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="strategy-save")
-        # Shared rules have finished this turn. Until completion all persistent
-        # mutators are paused; camera/resize/hover use read-only projections.
-        state, manager = self.state, self._autosaves
-        presentation = copy.deepcopy(self._presentation())
-        self._save_serial += 1
-        serial, generation = self._save_serial, self._generation
-        self._save_state = state
-        self._save_future = self._save_executor.submit(manager.save, state, presentation)
-        self.end_turn_btn.config(state=tk.DISABLED)
-        if not self.handoff_active:
-            self.save_status.set("Автосохранение… Камера и масштаб доступны.")
-        self._save_poll_after = self.root.after(10, lambda: self._poll_autosave(generation, state, serial))
-        return True
+        from .io_ui_adapter import reserve_autosave_ticket_before_end_turn
+        return reserve_autosave_ticket_before_end_turn(self) is not None
 
-    def _poll_autosave(self, generation, state, serial):
-        if generation != self._generation or state is not self.state or serial != self._save_serial:
-            return
-        self._save_poll_after = None
-        future = self._save_future
-        if future is None:
-            return
-        if not future.done():
-            self._save_poll_after = self.root.after(10, lambda: self._poll_autosave(generation, state, serial))
-            return
-        self._save_future = self._save_state = None
-        try:
-            path = future.result()
-        except (saves.SaveError, OSError) as error:
-            self.save_status.set("" if self.handoff_active else f"Автосохранение не удалось: {error}")
-        except Exception as error:
-            self.save_status.set("" if self.handoff_active else "Ошибка автосохранения; партия остаётся открытой.")
-            self.root.report_callback_exception(type(error), error, error.__traceback__)
-        else:
-            self._continue_available = True
-            self.file_menu.entryconfigure(2, state=tk.NORMAL)
-            if not self.handoff_active:
-                self.save_status.set(f"Автосохранение: {path.name} · ход {self.state.turn_number}")
-        pending, self._pending_display_options = self._pending_display_options, {}
-        if pending:
-            self.set_display_options(speed=pending.get("display_speed"), sound=pending.get("sound_enabled"))
-        self._flush_pending_saves(turn_boundary=True)
-        if not self.paused and self._handoff_ready_requested and self.handoff_active:
-            self._handoff_ready_requested = False
-            self.ready_handoff()
-        else:
-            self._begin_actor()
+    def _poll_autosave(self, generation=None, state=None, serial=None):
+        # Kept for older callers/diagnostics; the app coordinator owns polling.
+        return None
 
     def _refresh_continue(self):
-        if self.application is not None:
-            self._continue_available = self.application._save_exists()
-            self.file_menu.entryconfigure(2, state=tk.NORMAL if self._continue_available else tk.DISABLED)
-            return
-        try:
-            available = self._autosaves.load_latest() is not None
-        except (saves.SaveError, OSError):
-            available = False
-        self._continue_available = available
-        self.file_menu.entryconfigure(2, state=tk.NORMAL if available else tk.DISABLED)
+        self._continue_available = any(path.is_file() for path in self._autosaves.paths)
+        self.file_menu.entryconfigure(2, state=tk.NORMAL if self._continue_available else tk.DISABLED)
 
     def continue_game(self):
-        try:
-            loaded = self._autosaves.load_latest()
-        except (saves.SaveError, OSError) as error:
-            self.save_status.set(f"Продолжение недоступно: {error}")
-            return False
-        if loaded is None:
-            self._continue_available = False
-            self.file_menu.entryconfigure(2, state=tk.DISABLED)
-            self.save_status.set("Подходящих автосохранений нет.")
-            return False
-        if not self._install_loaded(loaded):
-            return False
-        skipped = getattr(self._autosaves, "skipped_paths", ())
-        message = "Партия продолжена."
-        if skipped:
-            message += " Повреждённые автосохранения пропущены; выбран исправный слот."
-        self.save_status.set(message)
-        return True
+        if self.application is not None:
+            self.application.continue_saved_game()
+            return True
+        from .io_loading import prepare_candidate
+        manager = self._autosaves
+        def operation(cancelled):
+            loaded = manager.load_latest()
+            return prepare_candidate(loaded, cancelled) if loaded is not None else None
+        def done(loaded):
+            if loaded is None:
+                self._continue_available = False
+                self.file_menu.entryconfigure(2, state=tk.DISABLED)
+                self.save_status.set("Подходящих автосохранений нет.")
+            elif self._install_loaded(loaded):
+                self._continue_available = True
+                self.file_menu.entryconfigure(2, state=tk.NORMAL)
+                message = "Партия продолжена."
+                if manager.skipped_paths:
+                    message += " Повреждённые автосохранения пропущены; выбран исправный слот."
+                self.save_status.set(message)
+        return self._start_background_load(operation, done)
+
+    def _start_background_load(self, operation, done):
+        from .io_loading import LoadCoordinator
+        self.pause_session()
+        if self._load_service is None:
+            self._load_service = LoadCoordinator(self.root)
+        generation = self._generation
+        def complete(loaded):
+            if generation == self._generation and not self._io_closing:
+                done(loaded)
+        def failed(error):
+            if generation == self._generation and not self._io_closing:
+                self.save_status.set(f"Загрузка отменена: {error}")
+        self.save_status.set("Проверка сохранения…")
+        return self._load_service.submit(operation, complete, failed)
 
     def load_game(self, path=None):
         if path is None:
@@ -1644,25 +1615,16 @@ class StrategyGame:
             self._io_dialog = True
             try:
                 path = filedialog.askopenfilename(parent=self.root, title="Загрузить партию",
-                                                  filetypes=(("Партия JSON", "*.json"),),
-                                                  initialdir=str(self.save_dir))
+                    filetypes=(("Партия JSON", "*.json"),), initialdir=str(self.save_dir))
             finally:
                 self._io_dialog = False
         if not path:
             return False
-        try:
-            loaded = saves.load_game(path)
-        except (saves.SaveError, OSError) as error:
-            self.save_status.set(f"Загрузка отменена: {error}")
-            return False
-        if not self._install_loaded(loaded):
-            return False
-        phase = {"human": "ход человека", "bot": "ход ИИ", "orders": "выполнение приказов",
-                 "handoff": "передача хода", "finished": "партия завершена"}.get(loaded.phase, loaded.phase)
-        if self.actor != self.viewer_id and self.state.current_faction.controller == "bot" and not self.game_over:
-            phase = "ход ИИ"
-        self.save_status.set(f"Загружено: {Path(path).name}; {phase}.")
-        return True
+        if self.application is not None:
+            self.application.load_path(path)
+            return True
+        from .io_loading import load_candidate
+        return self._start_background_load(lambda cancelled: load_candidate(path, cancelled), self._install_loaded)
 
     @classmethod
     def validate_loaded_presentation(cls, loaded, width=1, height=1, *, presentation_mode=None):
@@ -2580,6 +2542,9 @@ class StrategyGame:
     def _begin_actor(self):
         if self.saving_active or self.paused:
             return
+        if self._io_finish_pending:
+            self._finish_actor()
+            return
         self._cancel_after("_ai_after")
         self._cancel_after("_orders_after")
         if self.check_winner():
@@ -2643,6 +2608,25 @@ class StrategyGame:
             self._ai_waiting_for_orders = self.ai_busy
             self._start_orders()
             return
+        from .io_ui_adapter import coordinator_for, reserve_autosave_ticket_before_end_turn
+        service = coordinator_for(self) if self.autosave_enabled else None
+        if service is not None and not service.has_capacity():
+            self._io_backpressure = True
+            self._io_finish_pending = True
+            self.save_status.set("Ожидание свободного места для автосохранения… Камера доступна.")
+            generation = self._generation
+            def retry():
+                self._io_finish_after = None
+                if self._io_capture_active:
+                    self._io_finish_after = self.root.after(20, retry)
+                    return
+                self._io_backpressure = False
+                if generation == self._generation and not self._io_closing and not self.paused:
+                    self._finish_actor()
+            self._io_finish_after = self.root.after(20, retry)
+            return
+        self._io_finish_pending = False
+        ticket = reserve_autosave_ticket_before_end_turn(self) if service is not None else None
         self._applying_action = True
         try:
             if self.state.current_faction.controller == "bot":
@@ -2653,6 +2637,8 @@ class StrategyGame:
         finally:
             self._applying_action = False
         if not result.ok:
+            if ticket is not None:
+                service.cancel_ticket(ticket, "Автосохранение отменено: ход не завершён.")
             self.status_lbl.config(text=result.reason if self.actor == self.viewer_id else "Ход ИИ продолжается.")
             return
         self.state.phase = ("finished" if self.state.phase == "finished" or self.state.winner is not None else
@@ -2660,7 +2646,7 @@ class StrategyGame:
         if self.state.phase != "finished":
             self._prepare_handoff()
         self._flush_pending_saves(turn_boundary=True)
-        if not self._save_autosave():
+        if ticket is None:
             self._begin_actor()
 
     def _plan_ai_step(self, generation, token=None, serial=None):
@@ -2762,18 +2748,29 @@ class StrategyGame:
         return True
 
     def close(self):
+        if self._io_closing:
+            return
+        self._io_closing = True
         self._discard_planner("closed")
         self._ai_controller = self._ai_controller_token = None
-        self._detach_autosave()
-        self._discard_pending_saves("Сохранение в очереди отменено при закрытии.")
         for name in ("_render_after", "_float_after", "_ai_after", "_pan_after", "_orders_after", "_startup_after"):
             self._cancel_after(name)
+        if self._io_finish_after is not None:
+            self.root.after_cancel(self._io_finish_after)
+            self._io_finish_after = None
+        if self._load_service is not None:
+            self._load_service.close()
         self.panels.close()
         self.stats_panel.close()
-        self.root.destroy()
-        if self._save_executor is not None:
-            self._save_executor.shutdown(wait=True)
-            self._save_executor = None
+        owner = self.application if self.application is not None else self.root
+        service = getattr(owner, "_io_coordinator", None)
+        def destroy():
+            self.root.destroy()
+        if service is not None:
+            self.save_status.set("Завершение принятых сохранений…")
+            service.request_close(destroy)
+        else:
+            destroy()
 
 
 def main():

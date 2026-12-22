@@ -38,6 +38,10 @@ class YellowMenuTests(unittest.TestCase):
 
     def tearDown(self):
         self.app.close()
+        deadline = time.monotonic() + 8
+        while self.root.tk.call("after", "info") and time.monotonic() < deadline:
+            self.root.update()
+            time.sleep(.002)
         self.info.stop()
         self.sound.stop()
         self.assertFalse(self.root.tk.call("after", "info"))
@@ -56,6 +60,14 @@ class YellowMenuTests(unittest.TestCase):
             self.root.update()
             time.sleep(.002)
         self.assertTrue(condition(), self.app.status.get())
+
+    def saves_idle(self):
+        service = getattr(self.app, "_io_coordinator", None)
+        return service is None or not service.jobs
+
+    def loads_idle(self):
+        service = self.app._load_service
+        return service is None or service.active is None and service.pending is None
 
     def game(self):
         cfg = NewGameConfig(map_size=64, seed="menu-tests", mountain_density=0,
@@ -220,7 +232,7 @@ print('main loop menu only: OK')
         before, remaining = saves.dumps_game(state), state.ai_memory["bot"]["turn_context"]["remaining"]
         path = Path(self.tmp.name) / "paused-queue.json"
         self.assertTrue(self.app.save_session(path))
-        self.assertTrue(path.exists())
+        self.until(lambda: path.exists() and self.saves_idle())
         self.pump(.06)
         self.assertEqual(saves.dumps_game(state), before)
         self.assertIsNone(session._ai_after)
@@ -255,7 +267,7 @@ print('main loop menu only: OK')
         self.assertEqual([session.board.power[10][c] for c in (10, 11, 12)], [3, 9, 2])
         path = Path(self.tmp.name) / "paused-route.json"
         self.assertTrue(self.app.save_session(path))
-        self.assertTrue(path.exists())
+        self.until(lambda: path.exists() and self.saves_idle())
         self.pump(.05)
         self.assertEqual([session.board.power[10][c] for c in (10, 11, 12)], [3, 9, 2])
         self.app.resume()
@@ -329,11 +341,11 @@ print('main loop menu only: OK')
         try:
             with patch.object(session._autosaves, "save", side_effect=delayed):
                 session.end_turn()
-                self.assertTrue(started.wait(2))
+                self.until(started.is_set, timeout=2)
                 self.app.show_pause()
                 unchanged = saves.dumps_game(session.state)
                 release.set()
-                self.until(lambda: not session.saving_active)
+                self.until(self.saves_idle)
                 self.assertTrue(session.paused)
                 self.assertIsNone(session._ai_after)
                 self.assertEqual(saves.dumps_game(session.state), unchanged)
@@ -343,7 +355,7 @@ print('main loop menu only: OK')
         corrupt = Path(self.tmp.name) / "bad.json"
         corrupt.write_text("{broken", encoding="utf-8")
         self.app.load_path(corrupt)
-        self.until(lambda: self.app._poll is None)
+        self.until(self.loads_idle)
         self.assertIs(session.state, state)
         self.assertTrue(session.paused)
         self.assertIn("отменена", self.app.status.get())
@@ -359,7 +371,7 @@ print('main loop menu only: OK')
         self.assertTrue(self.app.session.paused)
         self.assertIn("Повреждённое", self.app.status.get())
         self.app.load_catalog()
-        self.until(lambda: self.app._poll is None)
+        self.until(self.loads_idle)
         def children(widget):
             for child in widget.winfo_children():
                 yield child
@@ -449,7 +461,7 @@ print('main loop menu only: OK')
         remaining = context["remaining"]
         path = Path(self.tmp.name) / "paused-planning.json"
         self.assertTrue(self.app.save_session(path))
-        self.assertTrue(path.exists())
+        self.until(lambda: path.exists() and self.saves_idle())
         self.app.load_path(path)
         self.until(lambda: session.state is not state)
         self.assertEqual(session.state.ai_memory["bot"]["turn_context"]["remaining"], remaining)
@@ -466,7 +478,7 @@ print('main loop menu only: OK')
         state = session.state
         candidate = self.bot_state()
         started, release = threading.Event(), threading.Event()
-        def delayed(_path):
+        def delayed(_path, **options):
             started.set()
             if not release.wait(5):
                 raise TimeoutError("Test load worker not released")
@@ -474,11 +486,11 @@ print('main loop menu only: OK')
         try:
             with patch.object(saves, "load_game", side_effect=delayed):
                 self.app.load_path(Path(self.tmp.name) / "delayed.json")
-                self.assertTrue(started.wait(2))
+                self.until(started.is_set, timeout=2)
                 self.app.new_game()
                 self.app.new_game_editor.cancel()
                 release.set()
-                self.app._worker.submit(lambda: None).result(timeout=8)
+                self.until(self.loads_idle)
                 self.pump(.06)
         finally:
             release.set()

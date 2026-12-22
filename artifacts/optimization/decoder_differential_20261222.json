@@ -1,0 +1,348 @@
+{
+  "schema": "optimization-decoder-differential-v1",
+  "created_utc": "2026-12-22T14:39:15.594265+00:00",
+  "baseline_source": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_baseline_a6954e5",
+  "baseline_persistence_sha256": "db61820f5c39fc0096b5d8e52f6cba39c133f6066a4010af4c13da767d6045c1",
+  "current_source_before": {
+    "root": "C:\\Users\\vlad\\Desktop\\Войно tkinter",
+    "declared_commit": null,
+    "files_sha256": {
+      "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+      "strategy/ai.py": "be3d2e6f16f13499c724db77f6fde87725419bfeba51a6ebef290c02519028fb",
+      "strategy/ai_cache.py": "82759afd36e65e321e86bd1281899ef3c4f0df4dc3e3e83036a57feec5eabd84",
+      "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+      "strategy/ai_yellow.py": "929902a75655c96bb367f89c6bb1e38e7ddb937942d265ddf48a96ab5c8e36fa",
+      "strategy/armies.py": "a90272c9a35005ef543b77b094e79b1b16fbff1dc42c8141ed329a840b37d2ae",
+      "strategy/camera.py": "f0b256d747b5b626a1e5d6b4093d2e35031f8e2bc3167f1f47d94247d106397e",
+      "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+      "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+      "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+      "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+      "strategy/io_coordinator.py": "b63611aabbfa3bb64a1271a0a57d7399f2d144834005cd6751ac5bcfbb04643f",
+      "strategy/io_loading.py": "24b1f0613859c8b828c3521140faddd10bf12f2ae2607ceedef232b146a762aa",
+      "strategy/io_snapshot.py": "5fa93d542a711c73216d727723111025c882d5dff1cb6dcd6f383d32b2fd056f",
+      "strategy/io_ui_adapter.py": "7ed814d1545e5d8cc922ff54b09eddbd0dd271c9a010dd8568011453edd7e136",
+      "strategy/main_menu.py": "df627cef649fa7153f4178bd17e72603cefb7d5d254edb954c6b70a9f8d32e9e",
+      "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+      "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+      "strategy/orders.py": "3256b15a790543f68ef224b0f66a371cbbb36e0124db026e0ef93e50696d158e",
+      "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+      "strategy/persistence.py": "941ad14029e651a21dd32bf20909c56ecfd2206fbac35c91a73d97ccc2e540d5",
+      "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+      "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+      "strategy/rendering.py": "0f0b5528ecbc462236663d7d567cbae70043d9c5fe2b54fe1d3c11a2f20810e2",
+      "strategy/reports.py": "d8569bb9b8b82fb7e8f084b689538011e3f6a4bc1e4816915ec385e4d3c6741b",
+      "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+      "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+      "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+      "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+      "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+      "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+      "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+      "strategy/ui.py": "927f3ab443cc4edcc2925b67018ace960230b5ae526429e5819d79d81bb80cbe",
+      "neiroset.py": "d23709c1a60282a004ae2cfde02bf5e194973d1ad4bc3d392bb7d1d68941ddbf"
+    },
+    "tree_sha256": "d7eb0f0df72b50af85592b53243b320827db2ac1cc854d20e381b00feeac129f"
+  },
+  "scope": "Actual old persistence module control flow, imported as strategy alias; relative model/domain imports are current. No GUI or player saves. Compare acceptance and ALL serialized authoritative fields, presentation, both RNGs and intel revisions.",
+  "rows": [
+    {
+      "case": "current",
+      "expected_acceptance": true,
+      "old": {
+        "accepted": true,
+        "state_sha256": "47189afff7c5797d042596be51e11b1c61251055489e96ccd304f933e46e6058"
+      },
+      "new": {
+        "accepted": true,
+        "state_sha256": "47189afff7c5797d042596be51e11b1c61251055489e96ccd304f933e46e6058"
+      },
+      "acceptance_equal": true,
+      "all_fields_equal": true,
+      "expected_outcome": true
+    },
+    {
+      "case": "current_tower",
+      "expected_acceptance": true,
+      "old": {
+        "accepted": true,
+        "state_sha256": "b625be4d79186acea8a951444f46e85710725709036ec78e3e754a253b86b533"
+      },
+      "new": {
+        "accepted": true,
+        "state_sha256": "b625be4d79186acea8a951444f46e85710725709036ec78e3e754a253b86b533"
+      },
+      "acceptance_equal": true,
+      "all_fields_equal": true,
+      "expected_outcome": true
+    },
+    {
+      "case": "legacy_generator2_scalar_tower",
+      "expected_acceptance": true,
+      "old": {
+        "accepted": true,
+        "state_sha256": "bab4a53152a31680c7c4ee4e2f4448c0d46c9e0e37eeeb8ffbf9c5aa1a4be894"
+      },
+      "new": {
+        "accepted": true,
+        "state_sha256": "bab4a53152a31680c7c4ee4e2f4448c0d46c9e0e37eeeb8ffbf9c5aa1a4be894"
+      },
+      "acceptance_equal": true,
+      "all_fields_equal": true,
+      "expected_outcome": true
+    },
+    {
+      "case": "historical_start_lost_current_capital_valid",
+      "expected_acceptance": true,
+      "old": {
+        "accepted": true,
+        "state_sha256": "42b57ef8ae29624e0281c78c6d1ac6b61fd8078cc5901426f0d1d3354d9030c5"
+      },
+      "new": {
+        "accepted": true,
+        "state_sha256": "42b57ef8ae29624e0281c78c6d1ac6b61fd8078cc5901426f0d1d3354d9030c5"
+      },
+      "acceptance_equal": true,
+      "all_fields_equal": true,
+      "expected_outcome": true
+    },
+    {
+      "case": "missing_current_capital_same_repair_policy",
+      "expected_acceptance": null,
+      "old": {
+        "accepted": false,
+        "error": "Некорректные приказы, группы или точки сбора: Столица не согласована с живой стороной."
+      },
+      "new": {
+        "accepted": false,
+        "error": "Некорректные приказы, группы или точки сбора: Столица не согласована с живой стороной."
+      },
+      "acceptance_equal": true,
+      "all_fields_equal": true,
+      "expected_outcome": true
+    },
+    {
+      "case": "foreign_current_capital_rejected",
+      "expected_acceptance": false,
+      "old": {
+        "accepted": false,
+        "error": "Некорректные приказы, группы или точки сбора: Некорректная текущая столица."
+      },
+      "new": {
+        "accepted": false,
+        "error": "Некорректные приказы, группы или точки сбора: Некорректная текущая столица."
+      },
+      "acceptance_equal": true,
+      "all_fields_equal": true,
+      "expected_outcome": true
+    },
+    {
+      "case": "paid_spy_and_exploration_revisions",
+      "expected_acceptance": true,
+      "old": {
+        "accepted": true,
+        "state_sha256": "4690bcefc7acdf4bbbc8dce2550bc404f4d63698b4c257fb72033da277ea7157"
+      },
+      "new": {
+        "accepted": true,
+        "state_sha256": "4690bcefc7acdf4bbbc8dce2550bc404f4d63698b4c257fb72033da277ea7157"
+      },
+      "acceptance_equal": true,
+      "all_fields_equal": true,
+      "expected_outcome": true
+    },
+    {
+      "case": "real_begin_prefix_0",
+      "expected_acceptance": true,
+      "old": {
+        "accepted": true,
+        "state_sha256": "18cd01a6d77781d338773880dd6aba4698246da2b805387ceb16fed6715d4f78"
+      },
+      "new": {
+        "accepted": true,
+        "state_sha256": "18cd01a6d77781d338773880dd6aba4698246da2b805387ceb16fed6715d4f78"
+      },
+      "acceptance_equal": true,
+      "all_fields_equal": true,
+      "expected_outcome": true
+    },
+    {
+      "case": "real_begin_prefix_1",
+      "expected_acceptance": true,
+      "old": {
+        "accepted": true,
+        "state_sha256": "155d3595ca389cdabe7468f982659eff0d6147ca630a51ad81a76b8e39f8a2c7"
+      },
+      "new": {
+        "accepted": true,
+        "state_sha256": "155d3595ca389cdabe7468f982659eff0d6147ca630a51ad81a76b8e39f8a2c7"
+      },
+      "acceptance_equal": true,
+      "all_fields_equal": true,
+      "expected_outcome": true
+    },
+    {
+      "case": "real_begin_prefix_2",
+      "expected_acceptance": true,
+      "old": {
+        "accepted": true,
+        "state_sha256": "ccfa83f52c7f90b27652ae2bb27570f6f4741f5e9aa754a76b9a36caf1140845"
+      },
+      "new": {
+        "accepted": true,
+        "state_sha256": "ccfa83f52c7f90b27652ae2bb27570f6f4741f5e9aa754a76b9a36caf1140845"
+      },
+      "acceptance_equal": true,
+      "all_fields_equal": true,
+      "expected_outcome": true
+    },
+    {
+      "case": "real_begin_prefix_3",
+      "expected_acceptance": true,
+      "old": {
+        "accepted": true,
+        "state_sha256": "0a8317caaf551aad8e5cc0da335344e43cd9aaccce41188aa388405cc788e0fd"
+      },
+      "new": {
+        "accepted": true,
+        "state_sha256": "0a8317caaf551aad8e5cc0da335344e43cd9aaccce41188aa388405cc788e0fd"
+      },
+      "acceptance_equal": true,
+      "all_fields_equal": true,
+      "expected_outcome": true
+    },
+    {
+      "case": "real_begin_prefix_4",
+      "expected_acceptance": true,
+      "old": {
+        "accepted": true,
+        "state_sha256": "c549fef4eb5c922496875fcd5043b955c0677b23460af4dad19add8f6fd5fe90"
+      },
+      "new": {
+        "accepted": true,
+        "state_sha256": "c549fef4eb5c922496875fcd5043b955c0677b23460af4dad19add8f6fd5fe90"
+      },
+      "acceptance_equal": true,
+      "all_fields_equal": true,
+      "expected_outcome": true
+    },
+    {
+      "case": "real_begin_prefix_5",
+      "expected_acceptance": true,
+      "old": {
+        "accepted": true,
+        "state_sha256": "a8fc1b004a150dc9a7ef45434376abbe06d7d7f326a1a7fee94c288fb356e501"
+      },
+      "new": {
+        "accepted": true,
+        "state_sha256": "a8fc1b004a150dc9a7ef45434376abbe06d7d7f326a1a7fee94c288fb356e501"
+      },
+      "acceptance_equal": true,
+      "all_fields_equal": true,
+      "expected_outcome": true
+    },
+    {
+      "case": "real_begin_prefix_6",
+      "expected_acceptance": true,
+      "old": {
+        "accepted": true,
+        "state_sha256": "a4362d0dca1e54b4f8e415509b2334f340f9470a51a9f252a08dbc2e9f9e0978"
+      },
+      "new": {
+        "accepted": true,
+        "state_sha256": "a4362d0dca1e54b4f8e415509b2334f340f9470a51a9f252a08dbc2e9f9e0978"
+      },
+      "acceptance_equal": true,
+      "all_fields_equal": true,
+      "expected_outcome": true
+    },
+    {
+      "case": "real_begin_prefix_7",
+      "expected_acceptance": true,
+      "old": {
+        "accepted": true,
+        "state_sha256": "aade44887ade706abe2680994f4a616167728639b885c98b02a353cf3452564b"
+      },
+      "new": {
+        "accepted": true,
+        "state_sha256": "aade44887ade706abe2680994f4a616167728639b885c98b02a353cf3452564b"
+      },
+      "acceptance_equal": true,
+      "all_fields_equal": true,
+      "expected_outcome": true
+    },
+    {
+      "case": "real_begin_prefix_8",
+      "expected_acceptance": true,
+      "old": {
+        "accepted": true,
+        "state_sha256": "f3983edcab9bdf8fe1a8f04a27fcb9009023f6dd9074787d16c92fa4fc9ee493"
+      },
+      "new": {
+        "accepted": true,
+        "state_sha256": "f3983edcab9bdf8fe1a8f04a27fcb9009023f6dd9074787d16c92fa4fc9ee493"
+      },
+      "acceptance_equal": true,
+      "all_fields_equal": true,
+      "expected_outcome": true
+    },
+    {
+      "case": "real_begin_prefix_9",
+      "expected_acceptance": true,
+      "old": {
+        "accepted": true,
+        "state_sha256": "75dde73abf476ab45d2c6f47731ecb0735233cb8b9e324e2001676cc604a52d2"
+      },
+      "new": {
+        "accepted": true,
+        "state_sha256": "75dde73abf476ab45d2c6f47731ecb0735233cb8b9e324e2001676cc604a52d2"
+      },
+      "acceptance_equal": true,
+      "all_fields_equal": true,
+      "expected_outcome": true
+    }
+  ],
+  "status": "complete",
+  "current_source_after": {
+    "root": "C:\\Users\\vlad\\Desktop\\Войно tkinter",
+    "declared_commit": null,
+    "files_sha256": {
+      "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+      "strategy/ai.py": "be3d2e6f16f13499c724db77f6fde87725419bfeba51a6ebef290c02519028fb",
+      "strategy/ai_cache.py": "82759afd36e65e321e86bd1281899ef3c4f0df4dc3e3e83036a57feec5eabd84",
+      "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+      "strategy/ai_yellow.py": "929902a75655c96bb367f89c6bb1e38e7ddb937942d265ddf48a96ab5c8e36fa",
+      "strategy/armies.py": "a90272c9a35005ef543b77b094e79b1b16fbff1dc42c8141ed329a840b37d2ae",
+      "strategy/camera.py": "f0b256d747b5b626a1e5d6b4093d2e35031f8e2bc3167f1f47d94247d106397e",
+      "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+      "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+      "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+      "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+      "strategy/io_coordinator.py": "b63611aabbfa3bb64a1271a0a57d7399f2d144834005cd6751ac5bcfbb04643f",
+      "strategy/io_loading.py": "24b1f0613859c8b828c3521140faddd10bf12f2ae2607ceedef232b146a762aa",
+      "strategy/io_snapshot.py": "5fa93d542a711c73216d727723111025c882d5dff1cb6dcd6f383d32b2fd056f",
+      "strategy/io_ui_adapter.py": "7ed814d1545e5d8cc922ff54b09eddbd0dd271c9a010dd8568011453edd7e136",
+      "strategy/main_menu.py": "df627cef649fa7153f4178bd17e72603cefb7d5d254edb954c6b70a9f8d32e9e",
+      "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+      "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+      "strategy/orders.py": "3256b15a790543f68ef224b0f66a371cbbb36e0124db026e0ef93e50696d158e",
+      "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+      "strategy/persistence.py": "941ad14029e651a21dd32bf20909c56ecfd2206fbac35c91a73d97ccc2e540d5",
+      "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+      "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+      "strategy/rendering.py": "0f0b5528ecbc462236663d7d567cbae70043d9c5fe2b54fe1d3c11a2f20810e2",
+      "strategy/reports.py": "d8569bb9b8b82fb7e8f084b689538011e3f6a4bc1e4816915ec385e4d3c6741b",
+      "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+      "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+      "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+      "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+      "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+      "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+      "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+      "strategy/ui.py": "927f3ab443cc4edcc2925b67018ace960230b5ae526429e5819d79d81bb80cbe",
+      "neiroset.py": "d23709c1a60282a004ae2cfde02bf5e194973d1ad4bc3d392bb7d1d68941ddbf"
+    },
+    "tree_sha256": "d7eb0f0df72b50af85592b53243b320827db2ac1cc854d20e381b00feeac129f"
+  },
+  "source_unchanged": true
+}

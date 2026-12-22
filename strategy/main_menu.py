@@ -20,6 +20,7 @@ class GameApplication:
         self._closed = False
         self._dialog = None
         self._worker = None
+        self._load_service = None
         self._poll = None
         self._job_serial = 0
         self._fullscreen = False
@@ -51,6 +52,9 @@ class GameApplication:
         self.actions = tk.Frame(self.body, bg="#11111b")
         self.actions.pack()
         self.status = tk.StringVar(root)
+        self._io_outcome_status = tk.StringVar(root)
+        tk.Label(self.body, textvariable=self._io_outcome_status, bg="#11111b", fg="#a6adc8",
+                 wraplength=680, font=("Segoe UI", 9)).pack(pady=4)
         tk.Label(self.body, textvariable=self.status, bg="#11111b", fg="#f9e2af",
                  justify=tk.CENTER, wraplength=680, font=("Segoe UI", 10)).pack(pady=18)
         tk.Label(self.body, text="Пошаговая стратегия\nF11 — полный экран • Esc — назад / пауза",
@@ -75,6 +79,8 @@ class GameApplication:
             self.buttons[key] = button
 
     def _show(self, title):
+        self.status.set("")
+        self._io_outcome_status.set("")
         self.heading.config(text=title)
         self.root.configure(menu=self.menu)
         self.frame.place(x=0, y=0, relwidth=1, relheight=1)
@@ -135,6 +141,12 @@ class GameApplication:
     def continue_game(self):
         if self.session is not None:
             return self.resume() if self.session.paused else True
+        return self.continue_saved_game()
+
+    def continue_saved_game(self):
+        """The in-game Continue command reloads the autosave, unlike Resume."""
+        if self.session is not None:
+            self.session.pause_session()
         manager = saves.AutoSaveManager(self.save_dir, slots=3)
         def loaded(candidate):
             if candidate is None:
@@ -144,34 +156,33 @@ class GameApplication:
             self.install_candidate(candidate)
             self.status.set("Повреждённое последнее сохранение пропущено; выбрано предыдущее."
                             if fallback else "Партия загружена.")
-        self._background(manager.load_latest, loaded)
+        def operation():
+            from .io_loading import prepare_candidate
+            candidate = manager.load_latest()
+            return prepare_candidate(candidate) if candidate is not None else None
+        self._background(operation, loaded)
 
-    def _background(self, operation, done, *, on_error=None):
+    def _background(self, operation, done, *, on_error=None, cancellable=False):
+        from .io_loading import LoadCoordinator
         self._cancel_background()
         serial = self._job_serial
-        if self._worker is None:
-            self._worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="strategy-menu")
-        future = self._worker.submit(operation)
+        if self._load_service is None:
+            self._load_service = LoadCoordinator(self.root)
         self.status.set("Проверка сохранения… Текущая партия остаётся на паузе.")
-        def poll():
-            if self._closed or serial != self._job_serial:
-                return
-            self._poll = None
-            if not future.done():
-                self._poll = self.root.after(20, poll)
-                return
-            try:
-                value = future.result()
-            except (saves.SaveError, ValueError, OSError) as error:
+        def complete(value):
+            if not self._closed and serial == self._job_serial:
+                done(value)
+        def failed(error):
+            if not self._closed and serial == self._job_serial:
                 self.status.set(f"Операция отменена: {error}")
                 if on_error is not None:
                     on_error(error)
-            else:
-                done(value)
-        self._poll = self.root.after(20, poll)
+        return self._load_service.submit(lambda cancelled: operation(cancelled) if cancellable else operation(), complete, failed)
 
     def _cancel_background(self):
         self._job_serial += 1
+        if self._load_service is not None:
+            self._load_service.cancel()
         if self._poll is not None:
             self.root.after_cancel(self._poll)
             self._poll = None
@@ -216,9 +227,11 @@ class GameApplication:
         return NewGameDialog(self)
 
     def load_path(self, path):
+        from .io_loading import prepare_candidate
         if self.session is not None:
             self.session.pause_session()
-        self._background(lambda: saves.load_game(path), self.install_candidate)
+        self._background(lambda cancelled: prepare_candidate(saves.load_game(path, cancelled=cancelled.is_set), cancelled),
+                         self.install_candidate, cancellable=True)
 
     def load_catalog(self):
         if self.session is not None:
@@ -259,16 +272,17 @@ class GameApplication:
         ttk.Button(row, text="Загрузить", command=lambda: choose(paths.get(tree.focus()))).pack(side=tk.RIGHT)
         ttk.Button(row, text="Назад", command=self._close_dialog).pack(side=tk.RIGHT, padx=8)
         tree.bind("<Double-1>", lambda _e: choose(paths.get(tree.focus())))
-        def summaries():
+        def summaries(cancelled):
+            from concurrent.futures import CancelledError
             rows = []
             for key, path in paths.items():
+                if cancelled.is_set():
+                    raise CancelledError()
                 try:
-                    loaded = saves.load_game(path)
-                    state = loaded.state
-                    rows.append((key, f"{state.board.size}×{state.board.size}",
-                                 f"{sum(f.controller == 'human' for f in state.factions.values())} чел. / "
-                                 f"{sum(f.controller == 'bot' for f in state.factions.values())} ИИ",
-                                 state.turn_number))
+                    metadata = saves.save_metadata(path)
+                    rows.append((key, f"{metadata['map_size']}×{metadata['map_size']}",
+                                 f"{metadata['human_count']} чел. / {metadata['bot_count']} ИИ",
+                                 metadata['turn_number']))
                 except (saves.SaveError, OSError):
                     rows.append((key, "повреждено", "", ""))
             return rows
@@ -280,7 +294,7 @@ class GameApplication:
                 tree.item(key, values=(old[0], size, sides, turn))
             self.status.set("")
         if paths:
-            self._background(summaries, fill)
+            self._background(summaries, fill, cancellable=True)
 
     def _dialog_window(self, title):
         if self._dialog is not None and self._dialog.winfo_exists():
@@ -299,6 +313,7 @@ class GameApplication:
 
     def _close_dialog(self):
         if self._dialog is not None:
+            self._cancel_background()
             self._dialog.grab_release()
             self._dialog.destroy()
             self._dialog = None
@@ -405,14 +420,11 @@ class GameApplication:
         if self._closed:
             return
         self._closed = True
-        if self._poll is not None:
-            self.root.after_cancel(self._poll)
-            self._poll = None
+        self._cancel_background()
+        if self._load_service is not None:
+            self._load_service.close()
         self._close_dialog()
         if self.session is not None:
             self.session.close()
         else:
             self.root.destroy()
-        if self._worker is not None:
-            self._worker.shutdown(wait=True)
-            self._worker = None

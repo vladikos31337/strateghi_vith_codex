@@ -5,6 +5,8 @@ from concurrent.futures import CancelledError, ThreadPoolExecutor
 from dataclasses import dataclass
 from threading import Event
 
+from .persistence import _acyclic_serialization
+
 
 @dataclass
 class ReadTask:
@@ -88,6 +90,15 @@ class LoadCoordinator:
 
 def prepare_candidate(loaded, cancelled=None):
     """Prepare only a closed candidate; Tk and live-session state stay untouched."""
+    # The repeated-load trace showed adjacent generation0/1/2 heap scans while
+    # constructing this acyclic authorized view, after decode's guard ended.
+    # Extend that same nested/thread-safe scope through closed preparation;
+    # this neither changes GC thresholds nor invokes a forced collection.
+    with _acyclic_serialization():
+        return _prepare_candidate(loaded, cancelled)
+
+
+def _prepare_candidate(loaded, cancelled=None):
     if cancelled is not None and cancelled.is_set():
         raise CancelledError()
     from .ui import StrategyGame

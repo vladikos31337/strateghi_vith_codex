@@ -1,5 +1,8 @@
 """Capture isolation, bounded writer lifetime and discarded load jobs."""
 import tempfile
+import gc
+from concurrent.futures import CancelledError, ThreadPoolExecutor
+from unittest.mock import patch
 import time
 import unittest
 from pathlib import Path
@@ -101,6 +104,35 @@ class CaptureTests(unittest.TestCase):
         state.bookmarks[actor] = {"user": {"x": 4., "y": 1., "zoom": .7}}
         self.assertEqual(dumps_game(detached), expected)
         self.assertNotEqual(dumps_game(state), expected)
+
+
+class ClosedPreparationTests(unittest.TestCase):
+    def test_gc_scope_restores_original_mode_after_error_and_cancel(self):
+        from strategy.io_loading import prepare_candidate
+        original = gc.isenabled()
+        try:
+            for enabled in (False, True):
+                (gc.enable if enabled else gc.disable)()
+                for error in (ValueError("candidate failure"), CancelledError()):
+                    with patch("strategy.io_loading._prepare_candidate", side_effect=error):
+                        with self.assertRaises(type(error)):
+                            prepare_candidate(None)
+                    self.assertEqual(gc.isenabled(), enabled)
+        finally:
+            (gc.enable if original else gc.disable)()
+
+    def test_worker_prepares_closed_model_without_creating_tk_objects(self):
+        from strategy.io_loading import prepare_candidate
+        from strategy.persistence import LoadedGame
+        import tkinter as tk
+        state = small_state()
+        before = dumps_game(state)
+        with patch.object(tk.Tk, "__init__", side_effect=AssertionError("Worker Tk forbidden")):
+            with patch.object(tk.Misc, "_register", side_effect=AssertionError("Worker Tcl callback forbidden")):
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    loaded = pool.submit(prepare_candidate, LoadedGame(state, {})).result(timeout=5)
+        self.assertIs(loaded.state, state)
+        self.assertEqual(dumps_game(state), before)
 
 
 class CoordinatorTests(unittest.TestCase):

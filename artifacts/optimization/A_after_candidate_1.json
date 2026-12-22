@@ -1,0 +1,131 @@
+{
+  "status": "complete",
+  "started_utc": "2026-12-22T13:45:03.710670+00:00",
+  "source": {
+    "root": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_ai_candidate_v1",
+    "declared_commit": "a6954e5bd1fd8aaacbdb075a79b7427006df57cd + optimization AI candidate v1 (uncommitted; file hashes authoritative)",
+    "files_sha256": {
+      "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+      "strategy/ai.py": "be3d2e6f16f13499c724db77f6fde87725419bfeba51a6ebef290c02519028fb",
+      "strategy/ai_cache.py": "37e01b12e762f811e586a225d728cae1c36ae5c2fac91b24869be698390f60fb",
+      "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+      "strategy/ai_yellow.py": "16541edcddfd8410badf5c48e7363a8d7b6bf07d629f7c0f088851c397f8862a",
+      "strategy/armies.py": "cd2fe5744b3668860589532e714ac69a17e1c6fa8cbfaa14bce2ed6457180403",
+      "strategy/camera.py": "04cd3dd05eb092aeb240fc4e872a833a8ba7bfe1eed03d914c0c04c6a918dd6f",
+      "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+      "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+      "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+      "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+      "strategy/main_menu.py": "87e1f549af09e79d9ee1e123db9f3d290125b7fd52faddcc5fd9562e1f9bf912",
+      "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+      "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+      "strategy/orders.py": "3256b15a790543f68ef224b0f66a371cbbb36e0124db026e0ef93e50696d158e",
+      "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+      "strategy/persistence.py": "db61820f5c39fc0096b5d8e52f6cba39c133f6066a4010af4c13da767d6045c1",
+      "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+      "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+      "strategy/rendering.py": "2fd137954d043d624dd5b79832c8b2b5cfbdef93ce418a5fdebdb2e8fc639104",
+      "strategy/reports.py": "b1862aeb620bd8309fb1759f1cb24ff370f71ce27b79239bb4e308e0723402ca",
+      "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+      "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+      "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+      "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+      "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+      "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+      "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+      "strategy/ui.py": "1ec92999fad23f58a4a67c42c7a89abe28e56a4c5bbf18388e2d5256d35b3bf5",
+      "neiroset.py": "821b721a26c4749d953657359d822c297a2d688b95bb824eea57fa10f36148aa"
+    },
+    "tree_sha256": "9855eb9358cc62d09aedb9b73c35e49e91be8392d5d7694f44ad514e62e78960"
+  },
+  "tool_sha256": "d66ca20134d5bcaff3dc24c180c8dd6eea82c7cb94060827f3385523bcc099f7",
+  "environment": {
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.22631-SP0",
+    "pid": 11956,
+    "processor": "Intel64 Family 6 Model 58 Stepping 9, GenuineIntel",
+    "logical_cpus": 4,
+    "common_version": 3,
+    "percentile": "nearest rank ceil(.95*n)"
+  },
+  "checkpoint_sha256": "045082c6f6a053c3bc77d888c0b7260a2a42c673edad27b5aee5d7f18e1dece1",
+  "mode": "timing",
+  "warmth": "cold",
+  "samples": [
+    {
+      "mode": "timing",
+      "repeat": 0,
+      "warmth": "cold",
+      "load_seconds": 0.8719195000012405,
+      "whole_turn_seconds": 34.732313900007284,
+      "first_plan_seconds": 34.61275650000607,
+      "first_any_actual_action_seconds": 0.022474900004453957,
+      "first_planned_actual_action_seconds": 34.62575110000034,
+      "max_generator_slice_seconds": 0.2870288999984041,
+      "preparation_seconds": {
+        "signature": 0.030343699996592477,
+        "snapshot": 0.0027431000053184107,
+        "action_view_including_nested": 0.04339230016921647,
+        "simulation_steps": 0.01634189998731017
+      },
+      "initial_persistent_fingerprint": "35125a26c4e0a4cdbe08dbe37c23bb2054be4dd48b65da1067bc5c1eb3b5f1fb",
+      "initial_rng_fingerprint": "835f8528e93aa0ad728d145ffe5fb162455431925931e34c5735aa0395b744b6",
+      "final_persistent_fingerprint": "689315927da9e7265007568f8b73aa46b567fcfea662723fefda30237d5c6cc0",
+      "final_rng_fingerprint": "8bd4ccd57d5b40a61f8bab7ee0c3a23660ed3ef2c7c938845d24e1abde919d42",
+      "commands_sha256": "7790a7b86e45522bc64f61014ecbad91800b24f3c2a6497ffe481d4a59bd5168",
+      "per_command_outcome_sha256": "2e55a329df9ebb6073b14de9973d83ab6ebcc5dccf18f41721e0179ba2e9b927",
+      "work_cursor_sha256": "3f27943d6192bcfde0ae173823e0a2cca2e5c9367b45a7141c9e5b9a2ff296de",
+      "commands": 55,
+      "plans": [
+        {
+          "accepted": true,
+          "seconds": 34.61275650000607,
+          "work": 50000,
+          "stop_reason": "work_limit",
+          "commands_sha256": "21e66a49e2cce6601c0ed5d8f41850a9ae695e139494d55ebb3a7b819e3d21be",
+          "rng_after_sha256": "15775c0db241fecd88144c4c0426e9bcd0f0ca1dd50fd3ca44b73afc234143bc",
+          "memory_sha256": "ec658cdff1ab1befb719d7fc597a3a8faeb9225977d3589ba3ccaea46126f8fa"
+        }
+      ],
+      "golden_trace_exact": true,
+      "spent": 50000,
+      "remaining": 0,
+      "stop_reason": "work_limit",
+      "end_turn_committed": true,
+      "memory": {
+        "samples": 224,
+        "rss_bytes": 91668480,
+        "private_bytes": 79564800,
+        "peak_rss_bytes": 115683328,
+        "peak_private_bytes": 104169472
+      },
+      "interpretation": "Headless measured turn includes lightweight timing/outcome references and OS polling; expensive hashes/load/report excluded. Nested preparation measurements overlap."
+    }
+  ],
+  "source_unchanged": true,
+  "summary_scope": "Fresh interpreter, same checkpoint.",
+  "summary": {
+    "first_plan_seconds": {
+      "count": 1,
+      "min": 34.61275650000607,
+      "median": 34.61275650000607,
+      "p95": 34.61275650000607,
+      "max": 34.61275650000607
+    },
+    "first_planned_actual_action_seconds": {
+      "count": 1,
+      "min": 34.62575110000034,
+      "median": 34.62575110000034,
+      "p95": 34.62575110000034,
+      "max": 34.62575110000034
+    },
+    "whole_turn_seconds": {
+      "count": 1,
+      "min": 34.732313900007284,
+      "median": 34.732313900007284,
+      "p95": 34.732313900007284,
+      "max": 34.732313900007284
+    }
+  },
+  "finished_utc": "2026-12-22T13:45:41.425494+00:00"
+}

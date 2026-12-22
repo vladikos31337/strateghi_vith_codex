@@ -8,6 +8,7 @@ from fractions import Fraction
 
 from .ai import (AIPlan, RouteCommand, _front_memory, _goal_bonus, _path, _thaw,
                  _strategic_goals, execute_command)
+from .ai_cache import planning_cache
 from .armies import (SelectionError, army_at, compact, composition, count_troops,
                      identity_refs, select_troops, selection_key)
 from .economy import forecast_upkeep, income_quote
@@ -90,12 +91,11 @@ def _saved_purchase_bonus(snapshot, action):
 
 
 def _guard(state, actor, cell, ignore=None):
-    """Only visible local forces; never use simulated enemy capitals/economy."""
-    cache = state.__dict__.setdefault("_ai_guard_cache", {})
-    key = (actor, cell, ignore, len(state.board._intel_deltas))
-    if key not in cache:
-        cache[key] = _guard_uncached(state, actor, cell, ignore)
-    return cache[key]
+    """Only detached, authorized planning states may reuse local results."""
+    cache = planning_cache(state)
+    if cache is None:
+        return _guard_uncached(state, actor, cell, ignore)
+    return cache.guard(state, actor, cell, ignore, _guard_uncached)
 
 
 def _guard_uncached(state, actor, cell, ignore=None):
@@ -166,6 +166,13 @@ def _guard_uncached(state, actor, cell, ignore=None):
 
 
 def _attack(state, rules, actor, source, target):
+    cache = planning_cache(state)
+    if cache is not None:
+        return cache.attack(state, rules, actor, source, target, _attack_uncached)
+    return _attack_uncached(state, rules, actor, source, target)
+
+
+def _attack_uncached(state, rules, actor, source, target):
     try:
         free = select_troops(state, actor, source, leave_garrison=False)
         amount = count_troops(free) - _guard(state, actor, source, target)
@@ -388,26 +395,31 @@ def _fort_value(state, actor, site, weights):
     return best
 
 
+def _donor_packet_uncached(state, actor, source):
+    try:
+        free = select_troops(state, actor, source, leave_garrison=False)
+    except SelectionError:
+        return None
+    amount = max(0, count_troops(free) - _guard(state, actor, source))
+    return _pick(free, amount, settings=state.settings)
+
+
 def _attainable(state, actor, site, gold, components, donors, *, target=None, hire_price=None):
     """Can current known reserves and this turn's affordable infantry do it?"""
     board = state.board
     member = components[1]
-    epoch = len(board._intel_deltas)
-    cache = state.__dict__.get("_ai_donor_cache")
-    if cache is None or cache[0] != epoch:
-        entries = []
-        for source in sorted(donors, key=lambda cell: (-board.power[cell[0]][cell[1]], cell))[:32]:
-            try:
-                free = select_troops(state, actor, source, leave_garrison=False)
-            except SelectionError:
-                continue
-            amount = max(0, count_troops(free) - _guard(state, actor, source))
-            entries.append((source, member.get(source), _pick(free, amount, settings=state.settings)))
-        cache = (epoch, entries)
-        state._ai_donor_cache = cache
+    cache = planning_cache(state)
+    sources = (cache.top_sources(state, actor, donors) if cache is not None else
+               sorted(donors, key=lambda cell: (-board.power[cell[0]][cell[1]], cell))[:32])
+    entries = []
+    for source in sources:
+        selected = (cache.donor_packet(state, actor, source, _donor_packet_uncached)
+                    if cache is not None else _donor_packet_uncached(state, actor, source))
+        if selected is not None:
+            entries.append((source, selected))
     groups = list(board.armies.get(site, ()))
-    for source, component, selected in cache[1]:
-        if source != site and component == member.get(site):
+    for source, selected in entries:
+        if source != site and member.get(source) == member.get(site):
             groups.extend(selected)
     price = max(1, state.settings.recruit_cost - int(state.buildings.get(site) == "barracks")) if hire_price is None else hire_price
     affordable = gold // price

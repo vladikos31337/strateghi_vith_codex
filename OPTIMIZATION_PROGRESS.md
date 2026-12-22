@@ -226,3 +226,26 @@ B завершён: 18/18 полных функциональных провер
 `artifacts/optimization/io_BEFORE_summary.md`. JSON/медианы/диапазоны перенесены
 в OPTIMIZATION_REPORT.md. Никаких игровых настроек, бюджета или механик не урезано.
 I/O production GO — после проверенного AI patch; до этого подготовка private code.
+
+## Этап 3: первое ускорение ИИ проверено, I/O production GO
+
+Baseline/tools зафиксированы отдельным коммитом `8cbf86f` без изменения механик.
+Текущий cProfile A завершён (335,472 с, 252 096 586 вызовов) и golden exact;
+это не чистый timing. Главные вложенные расходы: attack/forecast, selection,
+mixed-combat и army freeze; guard один объясняет только часть задержки.
+
+opt_ai применил planning-only локальный guard/donor/attack cache и immutable
+army read memo. 16 focused, 45 прежних AI и объединённые 116 разных cases
+проверены; один opt-in Tk case из объединённого запуска отдельно выполнен с
+GUI-флагом и прошёл. Первый полный AFTER A: 34,613 / 34,626 / 34,732 с
+plan / planned action / whole. Все полные hashes, RNG, 55 команд, 1664 точки
+учёта, 50000/0/stop совпали. Это пока single-run, не итоговая медиана/ratio.
+Public summary: `artifacts/optimization/AI_candidate_v1.md`.
+
+CPU освобождён AI после combined suite. I/O production GO дан: backend APIs
+сначала opt_routes (persistence.py), затем новые io-модули и UI/main_menu последними
+от opt_io. Код backend уже применён/скомпилирован, runtime tests ещё ожидаются.
+CPU сначала opt_io для кратких unit/realTk integration checks, затем opt_routes
+для backend tests и отдельного codec profile. Не запускать одновременно.
+AI source 4 files временно заморожены для коммита, дальнейший compact memo —
+только private draft до нового окна. Финальные paired cold/warm A ещё нужны.

@@ -1,0 +1,6 @@
+test_actual_renderer_accepts_loaded_list_coordinate_aliases_and_group_selection (test_yellow_combat.ExactMixedOrderTests.test_actual_renderer_accepts_loaded_list_coordinate_aliases_and_group_selection) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.316s
+
+OK

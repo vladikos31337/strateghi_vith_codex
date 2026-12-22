@@ -187,6 +187,7 @@ def _simulation_steps(snapshot, budget):
                            defer_economy=True)
     state._complete_information, state._public_alive_ids = snapshot.complete_information, snapshot.public_alive_ids
     state._planning_only = True
+    board._planning_only = True
     state._knowledge_source = snapshot
     state.orders = [_thaw(order) for order in snapshot.orders]
     state.ruins = _thaw(snapshot.ruins or {})

@@ -116,12 +116,47 @@ def compact(items):
     return result
 
 
+def _canonical_read_signature(values):
+    """Only scalar canonical cohorts may take the planning read-cache path.
+
+    Include every trait and physical identity, including typed IDs. A direct
+    fixture edit is detected even if it did not use a model mutator. Other
+    supported Mapping/container shapes keep the original recursive freeze path.
+    """
+    result = []
+    for item in values:
+        if type(item) is not dict or item.keys() != FIELDS:
+            return None
+        lot, recruit = item["lot_id"], item["recruit_id"]
+        if (type(lot) is not tuple or len(lot) != 2 or type(lot[0]) not in (str, int)
+                or type(lot[1]) is not int
+                or recruit is not None and (type(recruit) is not tuple or len(recruit) != 2
+                    or type(recruit[0]) not in (str, int) or type(recruit[1]) is not int)
+                or type(item["offset"]) is not int or type(item["count"]) is not int
+                or type(item["xp"]) is not int or type(item["type"]) is not str
+                or type(item["shot_used"]) is not bool or type(item["charge_used"]) is not bool):
+            return None
+        result.append((type(lot[0]), lot, item["offset"], item["count"], item["type"],
+                       item["xp"], item["shot_used"], item["charge_used"],
+                       None if recruit is None else (type(recruit[0]), recruit)))
+    return tuple(result)
+
+
 def army_at(board, cell):
     if not board.in_bounds(cell):
         raise SelectionError("Армия находится за пределами карты.")
     values = board.armies.get(tuple(cell), ())
     if board.owner[cell[0]][cell[1]] is not None and count_troops(values) != board.power[cell[0]][cell[1]]:
         raise SelectionError("Состав армии не совпадает с численностью; завершите импорт карты.")
+    if getattr(board, "_planning_only", False) is True:
+        signature = _canonical_read_signature(values)
+        if signature is not None:
+            cache = board.__dict__.setdefault("_planning_army_reads", {})
+            cached = cache.get(tuple(cell))
+            if cached is None or cached[0] != signature:
+                cached = signature, tuple(freeze(item) for item in values)
+                cache[tuple(cell)] = cached
+            return cached[1]
     return tuple(freeze(item) for item in values)
 
 
@@ -258,6 +293,8 @@ def _write(board, cell, values):
     old = board.armies.get(cell, [])
     if old == values:
         return
+    if "_planning_army_reads" in board.__dict__:
+        board._planning_army_reads.pop(cell, None)
     for lot in {tuple(item["lot_id"]) for item in old}:
         locations = board._lot_index.get(lot, {})
         locations.pop(cell, None)

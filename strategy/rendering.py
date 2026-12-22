@@ -126,6 +126,41 @@ class WorldRaster:
         self.board = None
         self.rows = []
         self.build_count = 0
+        self.full_build_count = 0
+        self.cell_updates = 0
+
+    @staticmethod
+    def _changed_view_cells(previous, current, *, threats, supply):
+        # Raw BoardModel arrays are mutable: their old object is not a snapshot.
+        # Only actual immutable authorized projections can be diffed safely.
+        from .intel import FactionView
+        if (type(previous) is not FactionView or type(current) is not FactionView
+                or previous.size != current.size or previous.faction_ids != current.faction_ids):
+            return None
+        changed, n = set(), current.size
+        for field in ("owner", "terrain", "visibility") + (("power",) if threats else ()):
+            before, after = getattr(previous, field), getattr(current, field)
+            if type(before) is not tuple or type(after) is not tuple or len(before) != n or len(after) != n:
+                return None
+            for row, (left, right) in enumerate(zip(before, after)):
+                if type(left) is not tuple or type(right) is not tuple or len(left) != n or len(right) != n:
+                    return None
+                if left is right or left == right:
+                    continue
+                changed.update((row, col) for col, (a, b) in enumerate(zip(left, right)) if a != b)
+        # Compare actual old/new values, not just the newest dirty_cells hint:
+        # panels may have consumed several intermediate projections already.
+        for field in ("objects", "buildings"):
+            before, after = getattr(previous, field), getattr(current, field)
+            if before is not after:
+                changed.update(cell for cell in before.keys() | after.keys()
+                               if before.get(cell) != after.get(cell))
+        changed.update(previous.towers ^ current.towers)
+        if supply:
+            changed.update(previous.supplied ^ current.supplied)
+        if any(not current.in_bounds(cell) for cell in changed):
+            return None
+        return changed
 
     def sync(self, board: BoardModel, *, owners=True, resources=True,
              threats=False, supply=False, viewer=None, power_revision=0) -> bool:
@@ -142,32 +177,42 @@ class WorldRaster:
         palette = {}
         for color in (*land_colors.values(), *mine_colors.values(), MOUNTAIN_COLOR, BACKGROUND, "#c66d3f"):
             palette[color] = bytes.fromhex(color[1:])
-        self.rows = []
-        for r in range(board.size):
-            row = []
-            for c in range(board.size):
-                who, terrain = board.owner[r][c], board.terrain[r][c]
-                displayed_owner = who if owners else NEUTRAL
-                color = terrain_colors.get((displayed_owner, terrain), land_colors[displayed_owner])
-                power = board.power[r][c]
-                objects = _known_objects(board, r, c)
-                color = _supply_fill(board, (r, c), who, color, supply, viewer)
-                if threats and terrain not in {MOUNTAIN, WATER} and who is not NEUTRAL and who != viewer and power is not None and power > 1:
-                    color = "#c66d3f"
-                else:
-                    building = _known_building(board, (r, c), objects)
-                    if building in BUILDING_COLORS:
-                        color = _supply_fill(board, (r, c), who, BUILDING_COLORS[building], supply, viewer)
-                if resources and objects.get("ruin"):
-                    color = "#6c7086" if objects["ruin"]["used"] else "#a6e3a1"
-                if objects.get("pillage", {}).get("remaining", 0) > 0:
-                    color = "#f38ba8"
-                visibility = _visibility(board, r, c)
-                color = "#000000" if visibility == 0 else _dim(color) if visibility == 1 else color
-                if color not in palette:
-                    palette[color] = bytes.fromhex(color[1:])
-                row.append(palette[color])
-            self.rows.append(row)
+        compatible = (self.revision is not None and self.revision[0] == identity
+                      and self.revision[2:7] == revision[2:7] and len(self.rows) == board.size)
+        changed = (self._changed_view_cells(self.board, board, threats=threats, supply=supply)
+                   if compatible else None)
+
+        def pixel(r, c):
+            who, terrain = board.owner[r][c], board.terrain[r][c]
+            displayed_owner = who if owners else NEUTRAL
+            color = terrain_colors.get((displayed_owner, terrain), land_colors[displayed_owner])
+            power = board.power[r][c]
+            objects = _known_objects(board, r, c)
+            color = _supply_fill(board, (r, c), who, color, supply, viewer)
+            if threats and terrain not in {MOUNTAIN, WATER} and who is not NEUTRAL and who != viewer and power is not None and power > 1:
+                color = "#c66d3f"
+            else:
+                building = _known_building(board, (r, c), objects)
+                if building in BUILDING_COLORS:
+                    color = _supply_fill(board, (r, c), who, BUILDING_COLORS[building], supply, viewer)
+            if resources and objects.get("ruin"):
+                color = "#6c7086" if objects["ruin"]["used"] else "#a6e3a1"
+            if objects.get("pillage", {}).get("remaining", 0) > 0:
+                color = "#f38ba8"
+            visibility = _visibility(board, r, c)
+            color = "#000000" if visibility == 0 else _dim(color) if visibility == 1 else color
+            if color not in palette:
+                palette[color] = bytes.fromhex(color[1:])
+            return palette[color]
+
+        if changed is None:
+            self.rows = [[pixel(r, c) for c in range(board.size)] for r in range(board.size)]
+            self.full_build_count += 1
+            self.cell_updates += board.size * board.size
+        else:
+            for r, c in changed:
+                self.rows[r][c] = pixel(r, c)
+            self.cell_updates += len(changed)
         self.revision = revision
         # Удерживаем текущую модель: новый мир не может случайно получить
         # тот же id и номер ревизии после освобождения предыдущего.

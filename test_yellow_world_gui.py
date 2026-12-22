@@ -37,6 +37,9 @@ class YellowWorldTests(unittest.TestCase):
 
     def tearDown(self):
         self.app.close()
+        deadline = time.monotonic() + 8
+        while self.root.tk.call("after", "info") and time.monotonic() < deadline:
+            self.root.update(); time.sleep(.002)
         self.sound.stop()
         self.confirm.stop()
         self.assertFalse(self.root.tk.call("after", "info"))
@@ -190,7 +193,12 @@ class YellowWorldTests(unittest.TestCase):
         path = Path(self.tmp.name) / "world.json"
         gold, rng = session.state.factions[1].gold, session.state.rng_ai.getstate()
         self.assertTrue(session.request_save(path))
+        self.until(lambda: path.exists() and not self.app._io_coordinator.jobs)
+        previous = session.state
         self.assertTrue(session.load_game(path))
+        self.until(lambda: session.state is not previous and self.app._load_service.active is None
+                   and self.app._load_service.pending is None)
+        self.app.resume()
         self.assertEqual((session.state.settings.rules_version, session.state.settings.generator_version,
                           session.state.settings.save_version), (2, 5, 2))
         self.assertEqual((session._view().capital, session.state.factions[1].start), ((5, 7), (5, 5)))

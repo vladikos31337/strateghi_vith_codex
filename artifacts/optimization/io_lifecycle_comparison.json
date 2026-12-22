@@ -1,0 +1,113 @@
+{
+  "before": {
+    "seconds": {
+      "median": 9.433265700004995,
+      "min": 9.249241099998471,
+      "max": 9.562662900003488,
+      "N": 3
+    },
+    "operation_heartbeat": {
+      "N": 240,
+      "p95": 0.46857500000623986,
+      "max": 0.8910506999964127
+    },
+    "whole_window_heartbeat": {
+      "N": 1198,
+      "p95": 0.12457650000578724,
+      "max": 0.8910506999964127
+    },
+    "naturally_alive": [
+      0,
+      0,
+      0
+    ],
+    "after_gc": 0,
+    "images": [
+      6,
+      6,
+      6
+    ],
+    "callbacks": [
+      0,
+      0,
+      0
+    ],
+    "rss": [
+      636960768,
+      644567040,
+      647270400
+    ],
+    "private": [
+      622850048,
+      630972416,
+      633815040
+    ],
+    "main_install": [
+      0.7147228000103496,
+      0.7148077999881934,
+      0.7178741999960039
+    ],
+    "worker_thread_ids": [
+      12196
+    ],
+    "functional": true,
+    "max_gap_criterion": false,
+    "shutdown_callbacks": 0
+  },
+  "after": {
+    "seconds": {
+      "median": 6.321529699998791,
+      "min": 6.27999889999046,
+      "max": 6.396338899998227,
+      "N": 3
+    },
+    "operation_heartbeat": {
+      "N": 273,
+      "p95": 0.14068820000102278,
+      "max": 0.3908861999952933
+    },
+    "whole_window_heartbeat": {
+      "N": 1263,
+      "p95": 0.09590939999907278,
+      "max": 0.3908861999952933
+    },
+    "naturally_alive": [
+      0,
+      0,
+      0
+    ],
+    "after_gc": 0,
+    "images": [
+      6,
+      6,
+      6
+    ],
+    "callbacks": [
+      0,
+      0,
+      0
+    ],
+    "rss": [
+      635813888,
+      638713856,
+      637960192
+    ],
+    "private": [
+      621682688,
+      624762880,
+      624082944
+    ],
+    "main_install": [
+      0.03314320000936277,
+      0.03516410000156611,
+      0.030202900001313537
+    ],
+    "worker_thread_ids": [
+      6080
+    ],
+    "functional": true,
+    "max_gap_criterion": true,
+    "shutdown_callbacks": 0
+  },
+  "scope": "same150x8full-memoryQAfixture, three real NEW->asyncLOAD cycles,3s naturalidle, detached expectedoracle, weakrefs/id only oldmodel; GCdiagnostic outsideoperations"
+}

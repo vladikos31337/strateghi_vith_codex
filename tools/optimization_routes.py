@@ -35,7 +35,7 @@ from time import perf_counter, sleep
 from types import SimpleNamespace
 import weakref
 
-from optimization_common import (canonical, digest, environment, persistent_fingerprint,
+from optimization_common import (canonical, digest, environment, persistent_equal, persistent_fingerprint,
                                  process_memory, rng_fingerprint, summarize_seconds)
 
 # These helpers do not import a strategy tree until load_game_api is called.
@@ -43,7 +43,7 @@ from yellow_ai_behavior import (atomic_report, campaign_state, load_game_api,
                                 observe_turn_timing, source_manifest)
 
 
-VERSION = 1
+VERSION = 2
 PROJECT = Path(__file__).resolve().parents[1]
 LOCAL = PROJECT / ".local"
 ROUTE_SOURCE, ROUTE_MIDDLE, ROUTE_TARGET = (10, 10), (10, 11), (10, 12)
@@ -212,9 +212,13 @@ def scene_counts(app):
             "tk_images": len(names), "tk_photoimages": len(photos), "mode": renderer.mode,
             "tiles": len(renderer.tiles), "tile_pool": len(renderer.pool),
             "tile_updates": renderer.tile_updates, "raster_builds": renderer.raster.build_count,
+            "raster_full_builds": getattr(renderer.raster, "full_build_count", renderer.raster.build_count),
+            "raster_cell_updates": getattr(renderer.raster, "cell_updates", None),
             "overview_updates": renderer.overview_updates,
             "minimap_background_updates": app.minimap_background_updates,
             "minimap_raster_builds": app._minimap_raster.build_count,
+            "minimap_full_builds": getattr(app._minimap_raster, "full_build_count", app._minimap_raster.build_count),
+            "minimap_cell_updates": getattr(app._minimap_raster, "cell_updates", None),
             "order_lines": len(renderer.order_lines), "route_bounds": len(renderer._route_bounds),
             "network_lines": len(renderer.network_lines), "network_bounds": len(renderer._network_bounds),
             "logistics_path_pairs": len(app.panels.cache._logistics_paths),
@@ -379,7 +383,7 @@ def route_gui(api, root, app, errors):
     return row
 
 
-def navigation_pass(root, app, *, zoom, kind, steps):
+def navigation_pass(root, app, *, zoom, kind, steps, oracle=None, oracle_hash=None):
     cold_probe = RenderProbe(app)
     app.camera.zoom = zoom
     app.camera.center_on(app.board.size / 2, app.board.size / 2)
@@ -389,7 +393,8 @@ def navigation_pass(root, app, *, zoom, kind, steps):
     cold = perf_counter() - cold
     cold_render = cold_probe.report()
     cold_probe.close()
-    before = persistent_fingerprint(app.state)
+    before = (oracle_hash if oracle_hash is not None else
+              persistent_fingerprint(oracle if oracle is not None else app.state))
     pulse, probe = Heartbeat(root), RenderProbe(app)
     frame_times, actual_moves = [], 0
     pulse.start()
@@ -416,14 +421,18 @@ def navigation_pass(root, app, *, zoom, kind, steps):
     finally:
         probe.close()
     after_memory = process_memory()
-    after = persistent_fingerprint(app.state)
+    authority_unchanged = persistent_equal(oracle, app.state) if oracle is not None else None
+    after = (before if authority_unchanged else persistent_fingerprint(app.state))
+    if authority_unchanged is None:
+        authority_unchanged = before == after
     return {"kind": kind, "zoom": zoom, "cold_first_flush_seconds": cold,
             "first_flush_render": cold_render,
             "sequence_seconds": elapsed, "frame_seconds": summarize_seconds(frame_times),
             "frame_seconds_samples": frame_times,
             "frames": steps, "actual_camera_changes": actual_moves,
             "heartbeat": heartbeat, "render": rendered, "memory_before_proof": after_memory,
-            "authority_unchanged": before == after, "persistent_sha256": after}
+            "authority_unchanged": authority_unchanged, "persistent_sha256": after,
+            "proof": "Full typed ALL-persisted-field equality to a detached oracle; reuse its digest only when equal. Proof/capture are outside operation timers." if oracle is not None else "Full direct persistent fingerprints outside timers."}
 
 
 def overview_zoom(app):
@@ -432,6 +441,47 @@ def overview_zoom(app):
     base_cell_size = app.camera.cell_size / app.camera.zoom
     return min(.30, max(.10, 1.25 * max(app.camera.width, app.camera.height)
                         / (app.board.size * base_cell_size)))
+
+
+def world_changes(api, root, app):
+    """Ten real same-turn buildings; isolate content invalidation from camera."""
+    state, actor = app.state, app.actor
+    cells = [cell for cell in sorted(state.board.territories[actor])
+             if cell not in state.buildings and cell not in state.ruins
+             and state.board.is_passable(cell)][:10]
+    price = state.settings.tower_cost
+    if len(cells) != 10 or state.factions[actor].gold < 10 * price:
+        raise RuntimeError("The prepared rich fixture needs ten valid affordable building sites")
+    app.camera.zoom = overview_zoom(app)
+    app.camera.center_on(app.board.size / 2, app.board.size / 2)
+    app.request_render("view", "world")
+    root.update()
+    before = persistent_fingerprint(state)
+    rng, turn, gold = rng_fingerprint(state), state.turn_number, state.factions[actor].gold
+    probe, pulse = RenderProbe(app), Heartbeat(root)
+    probe.wrap(app._minimap_raster, "sync", "MinimapRaster.sync")
+    durations, failures = [], []
+    pulse.start()
+    started = perf_counter()
+    try:
+        for cell in cells:
+            begin = perf_counter()
+            result = app._apply_action(api.rules.Action("build_tower", actor, target=cell))
+            root.update()
+            durations.append(perf_counter() - begin)
+            if not result.ok:
+                failures.append({"cell": cell, "reason": result.reason})
+        elapsed, heartbeat, rendered = perf_counter() - started, pulse.stop(), probe.report()
+    finally:
+        probe.close()
+    return {"sequence_seconds": elapsed, "action_plus_draw_seconds": summarize_seconds(durations),
+            "action_plus_draw_samples": durations, "cells": cells, "price_each": price,
+            "heartbeat": heartbeat, "render": rendered, "failures": failures,
+            "all_actions_applied": not failures and all(state.buildings.get(cell) == "tower" for cell in cells),
+            "money_exact": state.factions[actor].gold == gold - 10 * price,
+            "rng_unchanged": rng_fingerprint(state) == rng, "turn_unchanged": state.turn_number == turn,
+            "initial_persistent_sha256": before, "persistent_sha256": persistent_fingerprint(state),
+            "scope": "Actual shared Rules construction and resulting full frames. Ten different own bare cells, same checkpoint/ordered actions before-after. Setup/proof excluded; world content intentionally changes."}
 
 
 def ordinary(api, checkpoint, args):
@@ -585,8 +635,20 @@ def invariant_report(report):
                                    result["render"]["photoimage"]["created"] == 0))
         elif mode == "ordinary":
             fingerprints.append(row["persistent_sha256"])
+        elif mode == "worldchange":
+            checks.extend((not row["errors"], row["all_actions_applied"], row["money_exact"],
+                           row["rng_unchanged"], row["turn_unchanged"]))
+            fingerprints.append(row["persistent_sha256"])
         elif mode == "memory":
             checks.extend((not row["errors"], row["authority_unchanged"]))
+            cycles = row["cycles"]
+            checks.extend(cycle["old_states_alive_after_gc"] == 0 for cycle in cycles)
+            if len(cycles) >= 3:
+                # The same position, viewport and pan sequence must stop
+                # allocating persistent scene objects after warm-up.
+                previous, latest = cycles[-2]["scene"], cycles[-1]["scene"]
+                checks.extend(previous[key] == latest[key] for key in (
+                    "canvas_items", "minimap_items", "tk_images", "tk_photoimages"))
     return {"functional_checks": len(checks), "all_functional_checks": all(checks),
             "final_fingerprints": fingerprints,
             "repeated_logical_outcomes_equal": len(set(fingerprints)) <= 1,
@@ -596,7 +658,7 @@ def invariant_report(report):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-root", type=Path, required=True)
-    parser.add_argument("--mode", choices=("route-headless", "route-gui", "ordinary", "navigation", "memory"), required=True)
+    parser.add_argument("--mode", choices=("route-headless", "route-gui", "ordinary", "navigation", "worldchange", "memory"), required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--seed", type=int, default=101)
@@ -697,9 +759,13 @@ def main(argv=None):
                         root.update()
                         row = {"new_session_after_initial_paint": cold,
                                "retained_session_after_checkpoint_install": route_gui(api, root, app, errors)}
+                    elif args.mode == "worldchange":
+                        row = {**world_changes(api, root, app), "errors": errors}
                     else:
+                        oracle = api.persistence.snapshot_for_save(app.state)
+                        oracle_hash = persistent_fingerprint(oracle)
                         row = {"navigation": [navigation_pass(root, app, zoom=zoom, kind=kind,
-                                    steps=args.navigation_steps)
+                                    steps=args.navigation_steps, oracle=oracle, oracle_hash=oracle_hash)
                                  for zoom in (.75, overview_zoom(app)) for kind in ("pan", "hover")], "errors": errors}
             report["rows"].append({"repeat": repeat + 1, **row})
             atomic_report(args.output, report)

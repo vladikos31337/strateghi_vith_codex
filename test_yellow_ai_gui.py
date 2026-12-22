@@ -37,6 +37,9 @@ class YellowAIExecutionTests(unittest.TestCase):
 
     def tearDown(self):
         self.app.close()
+        deadline = time.monotonic() + 8
+        while self.root.tk.call("after", "info") and time.monotonic() < deadline:
+            self.root.update(); time.sleep(.002)
         self.sound.stop(); self.info.stop()
         self.assertFalse(self.root.tk.call("after", "info"))
         self.tmp.cleanup()
@@ -167,6 +170,7 @@ class YellowAIExecutionTests(unittest.TestCase):
         self.app.show_pause()
         path = Path(self.tmp.name) / "bot-special-midroute.json"
         self.assertTrue(self.app.save_session(path))
+        self.until(lambda: path.exists() and not self.app._io_coordinator.jobs)
         old_generation, old_token = session._generation, session._ai_turn_token
         replacement = self.initial_state(); replacement.current_index = 0; replacement.phase = "human"
         self.assertTrue(self.app.install_candidate(saves.LoadedGame(replacement, {}), source="new"))

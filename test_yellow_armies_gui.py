@@ -35,6 +35,9 @@ class YellowArmiesTests(unittest.TestCase):
         self.sound.start(); self.info.start(); self.confirm.start()
 
     def tearDown(self):
+        service = getattr(self.app, "_io_coordinator", None)
+        if service is not None:
+            self.until(lambda: not service.jobs and service.active is None)
         self.app.close()
         self.sound.stop(); self.info.stop(); self.confirm.stop()
         self.assertFalse(self.root.tk.call("after", "info"))
@@ -158,6 +161,10 @@ class YellowArmiesTests(unittest.TestCase):
         self.app.show_pause()
         path = Path(self.tmp.name) / "mixed-route.json"
         self.assertTrue(self.app.save_session(path))
+        ticket = self.app._io_coordinator.jobs[-1].ticket
+        self.until(lambda: ticket.status in {"written", "failed", "cancelled"})
+        self.assertEqual(ticket.status, "written", ticket.error)
+        self.assertTrue(path.exists())
         previous = session.state
         self.app.load_path(path)
         self.until(lambda: session.state is not previous)

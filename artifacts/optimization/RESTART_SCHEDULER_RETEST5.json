@@ -1,0 +1,13 @@
+{
+  "test": "test_neiroset_gui.TkIntegrationTests.test_restart_and_revision_change_while_planning_discard_old_snapshot",
+  "repeats": 5,
+  "tests": 5,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "seconds": 7.134597800002666,
+  "success": true,
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.22631-SP0",
+  "raw": "artifacts\\optimization\\RESTART_SCHEDULER_RETEST5.txt"
+}

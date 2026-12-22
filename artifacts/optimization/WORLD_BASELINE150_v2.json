@@ -1,0 +1,561 @@
+{
+  "version": 2,
+  "status": "completed",
+  "created_utc": "2026-12-22T15:03:18.560469+00:00",
+  "mode": "worldchange",
+  "arguments": {
+    "source_root": ".local\\optimization_baseline_a6954e5",
+    "mode": "worldchange",
+    "output": "${PROJECT}\\.local\\optimization\\WORLD_BASELINE150_v2.json",
+    "repeats": 1,
+    "seed": 101,
+    "size": 150,
+    "fixture": "rich",
+    "checkpoint": ".local\\optimization\\NAV_BASELINE150_v2.fixture.json",
+    "own_turns": 3,
+    "navigation_steps": 600,
+    "memory_cycles": 10,
+    "tracemalloc": false,
+    "profile": null
+  },
+  "instrumented_profile": false,
+  "tracemalloc": false,
+  "environment": {
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.22631-SP0",
+    "pid": 9840,
+    "processor": "Intel64 Family 6 Model 58 Stepping 9, GenuineIntel",
+    "logical_cpus": 4,
+    "common_version": 3,
+    "percentile": "nearest rank ceil(.95*n)",
+    "tk": "8.6.15",
+    "windowing_system": "win32",
+    "screen": [
+      1680,
+      1050
+    ],
+    "tk_scaling": 1.3318352059925094,
+    "geometry": "1100x760+40+40"
+  },
+  "source_before": {
+    "root": "${PROJECT}\\.local\\optimization_baseline_a6954e5",
+    "declared_commit": "a6954e5bd1fd8aaacbdb075a79b7427006df57cd",
+    "files_sha256": {
+      "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+      "strategy/ai.py": "c7a73ffb69c7c0615417e0ae6567c448a1faded021889d0298ab708a69e1d262",
+      "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+      "strategy/ai_yellow.py": "ec77fab7ce1c1432c7ce6e6cb54c99f47635c1b78daafeb4d72e62b9a950fbd7",
+      "strategy/armies.py": "f486543856206ac8bd4c9323e80d321faf4138271c5b346cec599385d27aec27",
+      "strategy/camera.py": "04cd3dd05eb092aeb240fc4e872a833a8ba7bfe1eed03d914c0c04c6a918dd6f",
+      "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+      "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+      "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+      "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+      "strategy/main_menu.py": "87e1f549af09e79d9ee1e123db9f3d290125b7fd52faddcc5fd9562e1f9bf912",
+      "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+      "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+      "strategy/orders.py": "3256b15a790543f68ef224b0f66a371cbbb36e0124db026e0ef93e50696d158e",
+      "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+      "strategy/persistence.py": "db61820f5c39fc0096b5d8e52f6cba39c133f6066a4010af4c13da767d6045c1",
+      "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+      "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+      "strategy/rendering.py": "2fd137954d043d624dd5b79832c8b2b5cfbdef93ce418a5fdebdb2e8fc639104",
+      "strategy/reports.py": "b1862aeb620bd8309fb1759f1cb24ff370f71ce27b79239bb4e308e0723402ca",
+      "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+      "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+      "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+      "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+      "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+      "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+      "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+      "strategy/ui.py": "1ec92999fad23f58a4a67c42c7a89abe28e56a4c5bbf18388e2d5256d35b3bf5",
+      "neiroset.py": "821b721a26c4749d953657359d822c297a2d688b95bb824eea57fa10f36148aa"
+    },
+    "tree_sha256": "89cac214275843f6019eb888a1f73902dc5bc6fd1acaa0bc8503bf98689e494e"
+  },
+  "runner_sha256": "49171bf38237b2c52fdb9ce6e211e7967940edb7673fc9c5e83ad5f762cc9d93",
+  "common_sha256": "a527532aeb3df9bc2e08d6ca011aa8d5e5c0efdd068489d716118e1c571394d1",
+  "reference_test": {
+    "path": "${PROJECT}\\test_neiroset_gui.py",
+    "sha256": "2794c5b4e37f63f42ad19b4dd66cf18f0d4146fe14d11bd4e583816189c9871c",
+    "method_source_sha256": {
+      "setUp": "6d878b441a93b4100688321af0b38083f2595644e557dcaee2eb9fb9c4f75f6b",
+      "plain_board": "efa9092471bcbd656f72d196b320a7ae901b52f71eaff25861e5bc87731904a7",
+      "route_fixture": "cb779822df4ea88335ec9dadd2ac10eb4f8fb8bc54a58320d8481bf957d0c6e9",
+      "test_thousand_orders_yield_to_gui_and_conserve_troops": "539e03f74c80448ef11f1da7d87729e867694e3031bf7068778d3d37e25e7dc9"
+    }
+  },
+  "definitions": {
+    "new_session": "Fresh Tk/renderer; initial installation/paint and checkpoint loading are excluded.",
+    "retained_session": "Same Tk/renderer/pools retained; same checkpoint reinstalled and initial paint excluded.",
+    "model_cache": "Each sample is freshly loaded; decoder-created caches are not falsely called uninitialized.",
+    "os_peak": "Lifetime process peaks include setup/proofs; before/after-operation samples are separate.",
+    "profile": "cProfile wraps a separate diagnostic repetition, including observer/setup/proof cost; use named domain frames for CPU attribution.",
+    "navigation": "Detail .75 and a recorded overview scale with world travel; camera/hover never change gameplay."
+  },
+  "rows": [
+    {
+      "repeat": 1,
+      "sequence_seconds": 1.755891499997233,
+      "action_plus_draw_seconds": {
+        "count": 10,
+        "min": 0.17270619999908376,
+        "median": 0.17470590000448283,
+        "p95": 0.1819431999902008,
+        "max": 0.1819431999902008
+      },
+      "action_plus_draw_samples": [
+        0.17413679999299347,
+        0.1761815000063507,
+        0.17437810001138132,
+        0.17270619999908376,
+        0.17305409999971744,
+        0.17492350000247825,
+        0.1744883000064874,
+        0.17689299999619834,
+        0.1771664999978384,
+        0.1819431999902008
+      ],
+      "cells": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          0,
+          8
+        ],
+        [
+          0,
+          9
+        ],
+        [
+          0,
+          10
+        ]
+      ],
+      "price_each": 6,
+      "heartbeat": {
+        "scheduled_ms": 5,
+        "samples": 30,
+        "interior_gaps": {
+          "count": 29,
+          "min": 0.008608900010585785,
+          "median": 0.0109461999963969,
+          "p95": 0.15726789999462198,
+          "max": 0.15840210000169463
+        },
+        "including_operation_boundaries": {
+          "count": 31,
+          "min": 7.800001185387373e-05,
+          "median": 0.010944999987259507,
+          "p95": 0.15726789999462198,
+          "max": 0.15840210000169463
+        }
+      },
+      "render": {
+        "calls": {
+          "StrategyGame._render": {
+            "calls": 10,
+            "seconds": 1.543295700015733,
+            "max_seconds": 0.15725530000054277
+          },
+          "StrategyGame._update_minimap_background": {
+            "calls": 10,
+            "seconds": 0.7296594000217738,
+            "max_seconds": 0.07462260000465903
+          },
+          "StrategyGame._update_hint": {
+            "calls": 10,
+            "seconds": 0.0011944999860133976,
+            "max_seconds": 0.00013299999409355223
+          },
+          "MapRenderer.render_map": {
+            "calls": 10,
+            "seconds": 0.6948745999980019,
+            "max_seconds": 0.07027969999762718
+          },
+          "MapRenderer.render_overlays": {
+            "calls": 10,
+            "seconds": 0.0003913000109605491,
+            "max_seconds": 4.159999662078917e-05
+          },
+          "MapRenderer.render_orders": {
+            "calls": 10,
+            "seconds": 0.0002714000002015382,
+            "max_seconds": 2.890000178012997e-05
+          },
+          "MapRenderer.render_network": {
+            "calls": 10,
+            "seconds": 0.0011422000388847664,
+            "max_seconds": 0.00011890000314451754
+          },
+          "WorldRaster.sync": {
+            "calls": 10,
+            "seconds": 0.590861299977405,
+            "max_seconds": 0.05977839999832213
+          },
+          "WorldRaster.ppm": {
+            "calls": 10,
+            "seconds": 0.044126699984190054,
+            "max_seconds": 0.0047734999970998615
+          },
+          "BoardModel.rebuild_statistics": {
+            "calls": 0,
+            "seconds": 0.0,
+            "max_seconds": 0.0
+          },
+          "MinimapRaster.sync": {
+            "calls": 10,
+            "seconds": 0.6014189000125043,
+            "max_seconds": 0.062349699990591034
+          }
+        },
+        "photoimage": {
+          "created": 20,
+          "ppm_bytes": 15217620,
+          "seconds": 0.05931729997973889,
+          "by_master": {
+            "main_canvas": 10,
+            "minimap": 10
+          }
+        },
+        "python_canvas_calls": {},
+        "canvas_count_note": "Batch allocation counted as tiles (three Canvas objects each); direct Tcl itemconfigure/coords are not Python Canvas calls.",
+        "before": {
+          "canvas_items": 585,
+          "minimap_items": 11,
+          "tk_images": 6,
+          "tk_photoimages": 6,
+          "mode": "overview",
+          "tiles": 0,
+          "tile_pool": 192,
+          "tile_updates": 332,
+          "raster_builds": 1,
+          "overview_updates": 1,
+          "minimap_background_updates": 1,
+          "minimap_raster_builds": 1,
+          "order_lines": 0,
+          "route_bounds": 0,
+          "network_lines": 1,
+          "network_bounds": 1,
+          "logistics_path_pairs": 1,
+          "runtime": {
+            "supply_rebuilds": 24,
+            "intel": {
+              "geometry_rebuilds": 1,
+              "geometry_updates": 20088,
+              "projection_builds": 1
+            },
+            "supply_dirty_sides": 0,
+            "economy_dirty_sides": 0,
+            "order_index": null
+          }
+        },
+        "after": {
+          "canvas_items": 585,
+          "minimap_items": 11,
+          "tk_images": 6,
+          "tk_photoimages": 6,
+          "mode": "overview",
+          "tiles": 0,
+          "tile_pool": 192,
+          "tile_updates": 332,
+          "raster_builds": 11,
+          "overview_updates": 11,
+          "minimap_background_updates": 11,
+          "minimap_raster_builds": 11,
+          "order_lines": 0,
+          "route_bounds": 0,
+          "network_lines": 1,
+          "network_bounds": 1,
+          "logistics_path_pairs": 1,
+          "runtime": {
+            "supply_rebuilds": 24,
+            "intel": {
+              "geometry_rebuilds": 1,
+              "geometry_updates": 20098,
+              "projection_builds": 11
+            },
+            "supply_dirty_sides": 0,
+            "economy_dirty_sides": 0,
+            "order_index": null
+          }
+        }
+      },
+      "failures": [],
+      "all_actions_applied": true,
+      "money_exact": true,
+      "rng_unchanged": true,
+      "turn_unchanged": true,
+      "initial_persistent_sha256": "ac740cc6b35188d2110d86c1b0497426ec20330ec71063c19478f87145f3dbd3",
+      "persistent_sha256": "63c98567fe82178f243ef03bb023971c05e47b7a3120e6f797b20a38061f6d43",
+      "scope": "Actual shared Rules construction and resulting full frames. Ten different own bare cells, same checkpoint/ordered actions before-after. Setup/proof excluded; world content intentionally changes.",
+      "errors": []
+    }
+  ],
+  "fixture": {
+    "fixture": "provided_baseline_checkpoint",
+    "path": "${PROJECT}\\.local\\optimization\\NAV_BASELINE150_v2.fixture.json",
+    "file_sha256": "8cffc92ad0ad8ed856bd1eefc0089f23c97d684eb7d32cedd1090516e669e71a"
+  },
+  "settings": {
+    "map_size": 150,
+    "capture_cost": 3,
+    "recruit_cost": 2,
+    "cavalry_cost": 4,
+    "archer_cost": 4,
+    "artillery_cost": 8,
+    "archer_range": 2,
+    "artillery_range": 3,
+    "veteran_xp": 3,
+    "veteran_bonus": 0.1,
+    "cavalry_charge_bonus": 0.25,
+    "cavalry_fort_penalty": 0.25,
+    "flank_bonus": 0.25,
+    "archer_damage": 0.5,
+    "artillery_damage": 1,
+    "plain_income": 1,
+    "mine_income": 3,
+    "initial_gold": 6,
+    "initial_power": 3,
+    "unit_type": "infantry",
+    "min_garrison": 1,
+    "mountain_density": 0.09375,
+    "mine_density": 0.0625,
+    "forest_density": 0.08,
+    "swamp_density": 0.04,
+    "river_density": 0.015,
+    "forest_income": 0,
+    "swamp_income": 1,
+    "start_clear_radius": 2,
+    "min_start_distance": 1,
+    "start_mode": "district",
+    "placement_mode": "close",
+    "district_size": 4,
+    "start_mine_count": 2,
+    "resource_radius": 6,
+    "ruin_density": 0.01,
+    "ruin_gold": 5,
+    "ruin_reinforcements": 2,
+    "ruin_intel_radius": 1,
+    "pillage_loot": 5,
+    "pillage_turns": 3,
+    "tower_cost": 6,
+    "fort_cost": 8,
+    "barracks_cost": 8,
+    "market_cost": 10,
+    "forest_defense_bonus": 0.25,
+    "fort_defense_bonus": 0.25,
+    "swamp_capture_multiplier": 2,
+    "supply_enabled": true,
+    "isolation_attrition": false,
+    "upkeep_enabled": true,
+    "upkeep_base_free": 10,
+    "upkeep_income_factor": 2,
+    "upkeep_divisor": 5,
+    "tower_radius": 3,
+    "base_vision_radius": 2,
+    "fog_enabled": true,
+    "spy_cost": 4,
+    "spy_radius": 1,
+    "seed": "yellow-rich-v1",
+    "rules_version": 2,
+    "generator_version": 5,
+    "save_version": 2,
+    "ai_difficulty": "tactician",
+    "ai_personality": "aggressor",
+    "ai_work_budget": 50000,
+    "ai_max_fronts": 3,
+    "ai_attention_sites": 96,
+    "ai_market_payback_turns": 4,
+    "ai_bank_horizon": 4,
+    "display_speed": "normal",
+    "sound_enabled": true
+  },
+  "factions": [
+    {
+      "id": 1,
+      "name": "Вы",
+      "controller": "human",
+      "gold": 8050,
+      "difficulty": "normal",
+      "personality": "balanced",
+      "start": [
+        60,
+        60
+      ]
+    },
+    {
+      "id": 2,
+      "name": "QA Bot1",
+      "controller": "bot",
+      "gold": 2075,
+      "difficulty": "tactician",
+      "personality": "aggressor",
+      "start": [
+        60,
+        74
+      ]
+    },
+    {
+      "id": 3,
+      "name": "QA Bot2",
+      "controller": "bot",
+      "gold": 7775,
+      "difficulty": "tactician",
+      "personality": "aggressor",
+      "start": [
+        60,
+        89
+      ]
+    },
+    {
+      "id": 4,
+      "name": "QA Bot3",
+      "controller": "bot",
+      "gold": 2075,
+      "difficulty": "tactician",
+      "personality": "aggressor",
+      "start": [
+        74,
+        89
+      ]
+    },
+    {
+      "id": 5,
+      "name": "QA Bot4",
+      "controller": "bot",
+      "gold": 8050,
+      "difficulty": "tactician",
+      "personality": "aggressor",
+      "start": [
+        89,
+        89
+      ]
+    },
+    {
+      "id": 6,
+      "name": "QA Bot5",
+      "controller": "bot",
+      "gold": 2075,
+      "difficulty": "tactician",
+      "personality": "aggressor",
+      "start": [
+        89,
+        75
+      ]
+    },
+    {
+      "id": 7,
+      "name": "QA Bot6",
+      "controller": "bot",
+      "gold": 7775,
+      "difficulty": "tactician",
+      "personality": "aggressor",
+      "start": [
+        89,
+        60
+      ]
+    },
+    {
+      "id": 8,
+      "name": "QA Bot7",
+      "controller": "bot",
+      "gold": 2075,
+      "difficulty": "tactician",
+      "personality": "aggressor",
+      "start": [
+        75,
+        60
+      ]
+    }
+  ],
+  "fixture_fingerprint_before_checkpoint": "ac740cc6b35188d2110d86c1b0497426ec20330ec71063c19478f87145f3dbd3",
+  "fixture_fingerprint_after_checkpoint": "ac740cc6b35188d2110d86c1b0497426ec20330ec71063c19478f87145f3dbd3",
+  "checkpoint": {
+    "path": "${PROJECT}\\.local\\optimization\\WORLD_BASELINE150_v2.fixture.json",
+    "bytes": 30787207,
+    "sha256": "8cffc92ad0ad8ed856bd1eefc0089f23c97d684eb7d32cedd1090516e669e71a"
+  },
+  "source_after": {
+    "root": "${PROJECT}\\.local\\optimization_baseline_a6954e5",
+    "declared_commit": "a6954e5bd1fd8aaacbdb075a79b7427006df57cd",
+    "files_sha256": {
+      "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+      "strategy/ai.py": "c7a73ffb69c7c0615417e0ae6567c448a1faded021889d0298ab708a69e1d262",
+      "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+      "strategy/ai_yellow.py": "ec77fab7ce1c1432c7ce6e6cb54c99f47635c1b78daafeb4d72e62b9a950fbd7",
+      "strategy/armies.py": "f486543856206ac8bd4c9323e80d321faf4138271c5b346cec599385d27aec27",
+      "strategy/camera.py": "04cd3dd05eb092aeb240fc4e872a833a8ba7bfe1eed03d914c0c04c6a918dd6f",
+      "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+      "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+      "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+      "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+      "strategy/main_menu.py": "87e1f549af09e79d9ee1e123db9f3d290125b7fd52faddcc5fd9562e1f9bf912",
+      "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+      "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+      "strategy/orders.py": "3256b15a790543f68ef224b0f66a371cbbb36e0124db026e0ef93e50696d158e",
+      "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+      "strategy/persistence.py": "db61820f5c39fc0096b5d8e52f6cba39c133f6066a4010af4c13da767d6045c1",
+      "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+      "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+      "strategy/rendering.py": "2fd137954d043d624dd5b79832c8b2b5cfbdef93ce418a5fdebdb2e8fc639104",
+      "strategy/reports.py": "b1862aeb620bd8309fb1759f1cb24ff370f71ce27b79239bb4e308e0723402ca",
+      "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+      "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+      "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+      "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+      "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+      "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+      "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+      "strategy/ui.py": "1ec92999fad23f58a4a67c42c7a89abe28e56a4c5bbf18388e2d5256d35b3bf5",
+      "neiroset.py": "821b721a26c4749d953657359d822c297a2d688b95bb824eea57fa10f36148aa"
+    },
+    "tree_sha256": "89cac214275843f6019eb888a1f73902dc5bc6fd1acaa0bc8503bf98689e494e"
+  },
+  "source_unchanged": true,
+  "finished_utc": "2026-12-22T15:04:02.654694+00:00",
+  "final_process_memory": {
+    "rss_bytes": 582037504,
+    "peak_rss_bytes": 597221376,
+    "private_bytes": 565358592,
+    "peak_private_bytes": 632225792,
+    "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+    "pid": 9840
+  },
+  "invariants": {
+    "functional_checks": 5,
+    "all_functional_checks": true,
+    "final_fingerprints": [
+      "63c98567fe82178f243ef03bb023971c05e47b7a3120e6f797b20a38061f6d43"
+    ],
+    "repeated_logical_outcomes_equal": true,
+    "no_new_latency_threshold": true
+  },
+  "raw_private_sha256": "9ec45b2116cc1970d8be3900d646018a5d448e957465b1b88c69c3a2f8d24faa"
+}

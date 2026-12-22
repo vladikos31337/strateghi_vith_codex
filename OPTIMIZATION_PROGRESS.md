@@ -21,10 +21,10 @@ projectpathsвzipпроверены; oldarchives/UserSavesсохранены. Pr
 |2 profile|в работе|A252m calls; codec сравнение9.68/.91/4.08/2.91. После-A и memory ещё нужны |
 |3 AIopt|v2 проверен|A30.244s exact;122/122related. Финальные парные серии pending |
 |4 GUIIOopt|проверен checkpoint|55backend+17oldreader,84legacyGUIcases,12entries64,150single10.072s/gap.212. N18/lifecycle pending |
-|5 routes/econ|в работе|Aggregate certificate applied;104relatedPASS;C3×2 GUI RUN |
-|6 rendering|не начато|Baseline navigation/memory и measured local raster improvement pending |
-|7 memory/lifecycle|не начато|Нужен отдельный weakref профиль без strongref benchmark artefact |
-|8 afterproof/tests|в работе|AI allhashes exact; полный проект/финальная матрица ещё не запускались |
+|5 routes/econ|проверен|104relatedPASS;C6matchesallstate,9.39→5.21–5.26s,p95~.09;commit32e9f06 |
+|6 rendering|проверен checkpoint|41relatedPASS;World10 1.756→.666s/exacthash;Nav4modes×600 all11PASS |
+|7 memory/lifecycle|частично проверен|Sameactualasync3cyclesOLD/NEW weak0natural,images6/callback0;RSSplateau. Pythontrace pending |
+|8 afterproof/tests|полный suite проверен|Attempt3 625/625PASS447.253s/no errors/skips,sourceunchanged;finalpaired/N18 pending |
 |9 docs|в работе|Реальные baseline/первые AFTER в отчёте; финальные ограничения обновить |
 |10 commits/push|в работе|2 локальных коммита, push ещё не выполнен; root Git owner |
 
@@ -37,11 +37,30 @@ ui_checks / render_checks завершились при перерыве, нов
 - opt_io: новые io-модули, UI/main_menu, меню/новые GUI tests, I/O benchmark.
 - opt_routes: persistence backend и его tests; далее orders/render/nav/memory.
 
-Тяжёлые измерения CPU/GUI строго последовательны. Насыщенный I/O smoke v3
-завершён, backend окончательно заморожен. Сейчас CPU opt_routes для C3×2 GUI
-после 104/104 related tests; остальные только code/docs/compile. Далее baseline
-navigation/lifecycle/memory и целевые render изменения, полный suite, final exports
-и парные серии по отдельным окнам. Нельзя запускать второй heavy процесс.
+Тяжёлые измерения CPU/GUI строго последовательны. ALLCORE SOURCEFREEZE получен;
+I/O-коммит324ef24, routes-коммит32e9f06. 105 Python файлов скомпилированы,
+CRLF→LF нормализованы14 (CMD не менялся). Сейчас CPU ROOT FULL functional
+`python run_green_tests.py --gui -v`, exec20157, Attempt3, завершён exit0; raw/json
+`artifacts/optimization/FULL_TESTS_ATTEMPT3.*`. Нельзя запускать второй heavy.
+После полногоPASS — финальный code commit/Git archive с точнымSHA, конечные
+AI pairs / IO N18 / remaining memory/startup / actualTkA / D after поочередно.
+
+## Полные прогоны — точное состояние
+
+- Attempt1:625 tests /472.486s,5failures в4GUIcases,0errors/skips,
+  source unchanged. Причины: immediate accepted-vs-written assumptions и close
+  before accepted writes drain. Тесты исправлены только ожиданиями завершения,
+  все игровые/keyboard/XP/route assertions и старые8s bounds сохранены.
+  Четыре GUI-модуля затем24/24PASS26.985s, raw RETEST1 сохранён.
+- Attempt2:625 /449.665s,1FAIL (planning serial241notgreater241),0errors/skips,
+  code source unchanged. Ранее тот же тест проходил: ожидание4/40ms не
+  гарантировало выполнение следующего Tk callback на Windows.
+- Единственный тест усилен: настоящий owned Tcl callback на известном yield,
+  snapshot+spent>0, revision discard/noRNGcommit/noRefund/stale-timer assertions.
+  Никаких новых таймаутов/сокращений AIwork.5/5 actualTk repeatsPASS6.841s.
+- Attempt3 завершён:625/625PASS447.253s (driver448.033),0errors/skips,
+  source unchanged. Игровые исходники не менялись
+  между тремя полными запусками; изменились только корректные async/scheduler tests.
 Backend encoder заморожен, его batch128 codec: median2.912s, max Tk.044s,
 samewire; whole-C .907s не выбран, поскольку max Tk.914s FAIL.
 

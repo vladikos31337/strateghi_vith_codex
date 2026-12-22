@@ -1560,24 +1560,67 @@ class TkIntegrationTests(unittest.TestCase):
         self.assertNotIn("настрой", self.app.status_lbl.cget("text").lower())
 
     def test_restart_and_revision_change_while_planning_discard_old_snapshot(self):
-        def delayed(*_args, **_kwargs):
+        captured = []
+
+        def delayed(snapshot, *_args, **_kwargs):
+            captured.append(snapshot)
             for _ in range(1000):
                 yield None
             raise AssertionError("This test must restart before accepting a plan")
+
+        def dispatch_owned_step():
+            # Run the actual registered callback, not a replacement planner.
+            # Raw Tcl cancellation leaves its Python callit command alive;
+            # executing callit cleans that command exactly as normal dispatch.
+            timer = self.app._ai_after
+            self.assertIsNotNone(timer)
+            script, kind = self.root.tk.call("after", "info", timer)
+            self.assertEqual(kind, "timer")
+            self.root.tk.call("after", "cancel", timer)
+            completed = []
+            def dispatch():
+                self.root.tk.call(*self.root.tk.splitlist(script))
+                completed.append(True)
+            self.root.after_idle(dispatch)
+            # Idle dispatch does not run the next newly scheduled timer.
+            self.root.update_idletasks()
+            self.assertEqual(completed, [True])
+
         with patch.object(ai_module, "iter_ai_plan", side_effect=delayed), \
                 patch.object(ai_module, "accept_plan", wraps=ai_module.accept_plan) as accept:
             self.end_turn()
+            state = self.app.state
             generation, token, serial = self.app._generation, self.app._ai_turn_token, self.app._planning_serial
-            rng = self.app.state.rng_ai.getstate()
-            self.root.after(4, self.app.state.touch)
-            self.pump(.04)
+            planner, rng = self.app._planner, state.rng_ai.getstate()
+            self.assertIsNotNone(planner)
+            # Preparation/signature/snapshot are three public yields. Advance
+            # once more to enter the delayed planner with that real snapshot.
+            for _ in range(4):
+                dispatch_owned_step()
+            self.assertEqual(len(captured), 1)
+            self.assertEqual(captured[0].base_revision, state.revision)
+            context = state.ai_memory[self.app.actor]["turn_context"]
+            spent, remaining = context["spent"], context["remaining"]
+            self.assertGreater(spent, 0)
+            state.touch()  # A real revision change at a known suspended yield.
+            dispatch_owned_step()
             self.assertGreater(self.app._planning_serial, serial)
-            self.assertEqual(self.app.state.rng_ai.getstate(), rng)
+            self.assertTrue(planner.finished)
+            self.assertGreaterEqual(context["spent"], spent)
+            self.assertLessEqual(context["remaining"], remaining)
+            self.assertEqual(context["spent"] + context["remaining"], context["initial"])
+            self.assertEqual(state.rng_ai.getstate(), rng)
+            current_timer = self.app._ai_after
+            self.app._plan_ai_step(generation, token, serial)
+            self.assertEqual(self.app._ai_after, current_timer)
             self.app.reset_game(64)
+            new_rng = self.app.state.rng_ai.getstate()
             self.app._plan_ai_step(generation, token, serial)
             self.pump(.015)
             accept.assert_not_called()
             self.assertFalse(self.app.ai_busy)
+            self.assertEqual(state.rng_ai.getstate(), rng)
+            self.assertEqual(self.app.state.rng_ai.getstate(), new_rng)
 
     def test_pending_bot_route_then_attack_reload_resumes_remaining_queue(self):
         from strategy.ai import RouteCommand, plan_ai_actions, accept_plan

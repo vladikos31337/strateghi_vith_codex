@@ -108,3 +108,31 @@ Tk gap0.044s over three encodes. This is3.32 times faster than the original
 now pass52/52, including opaque legacy objects and long valid faction names:
 `artifacts/optimization/backend_batch_tests_20261222.txt`. These isolated encoder
 numbers are not claimed as the whole game's save/load speedup.
+
+## Final canonical packing and constructor preparation
+
+Canonical intel packing preserves original dictionary/item order while reusing
+per-document packed coordinate keys, a maximum64 typed scalar pairs, and only
+the packed empty-object template. Every cell gets its own packed record/items
+container. No live mutable record/container is interned; caches do not cross
+games. Noncanonical/opaque/deep data still uses the generic packer at the exact
+old semantic depths (entry1, cells2, record/key3, objects4). Finite/type/depth
+checks and full domain validation are retained.
+
+The temporary decoder constructor uses the existing `defer_economy=True` option:
+its first default economy binding was discarded immediately when saved
+extensions replaced those defaults. The final validated binding remains.
+`tools/optimization_decoder_check.py` loads the actual historical a6954e5
+persistence module under a strategy alias and compared17 legacy/capital/spy/
+real incoming-turn-prefix cases; acceptance and all persistent fields matched.
+The relative model/domain APIs are shared current code, explicitly stated in
+the machine report. Related backend checks now pass55/55 (no skips):
+`artifacts/optimization/backend_fastpack_tests_20261222.txt`.
+
+Final ONE150×150/eight-side manual-save smoke: total10.072s; gameplay mutation
+barrier2.809s; actual capture CPU1.508s/225 slices; worker finalize0.478s;
+preflight2.402s; encoder3.022s; pack/other1.109s; disk0.183s. Operation heartbeat
+p950.077s/max0.212s/N465. Full world/file/RNG/camera proof passed; callbacks0.
+These are a single smoke, not a series median. Source/phase/memory receipt:
+`artifacts/optimization/backend_final_smoke_receipt.json`; full trace:
+`artifacts/optimization/io_fastpack_manual_AFTER150_v3.json`.

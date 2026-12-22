@@ -36,6 +36,9 @@ class YellowControlsTests(unittest.TestCase):
         self.sound.start(); self.info.start(); self.confirm.start()
 
     def tearDown(self):
+        service = getattr(self.app, "_io_coordinator", None)
+        if service is not None:
+            self.until(lambda: not service.jobs and service.active is None)
         self.app.close()
         self.sound.stop(); self.info.stop(); self.confirm.stop()
         self.assertFalse(self.root.tk.call("after", "info"))
@@ -136,8 +139,20 @@ class YellowControlsTests(unittest.TestCase):
         self.press(session.canvas, "z", code=90, state=4)
         self.assertEqual((session.board.power[5][5], session.state.factions[0].gold), (1, 100))
         target = Path(self.tmp.name) / "shortcut-save.json"
-        with patch.object(session, "_select_save_path", return_value=str(target)):
+        tickets = []
+        original_save = session.request_save
+        def requested(*args, **kwargs):
+            accepted = original_save(*args, **kwargs)
+            if accepted:
+                tickets.append(self.app._io_coordinator.jobs[-1].ticket)
+            return accepted
+        with patch.object(session, "_select_save_path", return_value=str(target)), \
+                patch.object(session, "request_save", side_effect=requested) as save:
             self.press(session.canvas, "s", code=83, state=4)
+            save.assert_called_once_with()
+        self.assertEqual(len(tickets), 1)
+        self.until(lambda: tickets[0].status in {"written", "failed", "cancelled"})
+        self.assertEqual(tickets[0].status, "written", tickets[0].error)
         self.assertTrue(target.exists())
         with patch.object(self.app, "load_catalog") as load:
             self.press(session.canvas, "o", code=79, state=4)

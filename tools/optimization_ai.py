@@ -20,7 +20,7 @@ import pstats
 import subprocess
 import sys
 import threading
-from time import perf_counter
+from time import perf_counter, process_time
 import tracemalloc
 
 import optimization_common as common
@@ -32,9 +32,11 @@ def observe(api, state):
     ai, turn, rules, intel = api.ai, api.ai_turn, api.rules, api.intel
     old_accept, old_done = turn.AITurn.accept, turn.AITurn.command_done
     old_apply, old_signature = rules.Rules.apply, turn.meaningful_signature
+    old_begin = rules.Rules.resume_begin_turn
     snapshot_descriptor = ai.AISnapshot.__dict__["from_state"]
     old_snapshot, old_view, old_simulation = ai.AISnapshot.from_state, intel.action_view, ai._simulation_steps
     data = {"plans": [], "commands": [], "actions": [], "work_cursor": [],
+            "incoming_prefix_at_end": [],
             "preparation_seconds": {"signature": 0., "snapshot": 0., "action_view_including_nested": 0., "simulation_steps": 0.}}
     start = [None]
 
@@ -63,6 +65,18 @@ def observe(api, state):
                 "build_tower", "build_fort", "build_market", "build_barracks"}:
             data["actions"].append((action, value, perf_counter()-start[0]))
         return value
+
+    def begin(self, position, *args, **kwargs):
+        began = perf_counter()
+        actor, turn_number = position.current_actor, position.turn_number
+        try:
+            return old_begin(self, position, *args, **kwargs)
+        finally:
+            if position is state:
+                data["incoming_prefix_at_end"].append({
+                    "actor": actor, "turn_number": turn_number,
+                    "seconds": perf_counter() - began,
+                    "scope": "incoming actor prefix inside end_turn; not the starting actor's completed prefix"})
 
     def signature(*args, **kwargs):
         began = perf_counter()
@@ -99,6 +113,7 @@ def observe(api, state):
 
     turn.AITurn.accept, turn.AITurn.command_done = accept, done
     rules.Rules.apply, turn.meaningful_signature = apply, signature
+    rules.Rules.resume_begin_turn = begin
     ai.AISnapshot.from_state = classmethod(snapshot)
     intel.action_view, ai._simulation_steps = view, simulation
     try:
@@ -106,6 +121,7 @@ def observe(api, state):
     finally:
         turn.AITurn.accept, turn.AITurn.command_done = old_accept, old_done
         rules.Rules.apply, turn.meaningful_signature = old_apply, old_signature
+        rules.Rules.resume_begin_turn = old_begin
         ai.AISnapshot.from_state = snapshot_descriptor
         intel.action_view, ai._simulation_steps = old_view, old_simulation
 
@@ -117,6 +133,10 @@ def run_one(api, persistence, args, index, golden):
     initial = common.persistent_fingerprint(state)
     initial_rng = common.rng_fingerprint(state)
     actor = state.current_actor
+    from strategy.turns import pending_turn_phases
+    starting_prefix = {"actor": actor, "turn_number": state.turn_number,
+                       "pending": list(pending_turn_phases(state)),
+                       "scope": "checkpoint entry; the actor's prefix is already complete in this fixture"}
     profile = cProfile.Profile() if args.mode == "profile" else None
     rss = [common.process_memory()]
     stop_polling = threading.Event()
@@ -156,6 +176,7 @@ def run_one(api, persistence, args, index, golden):
         if profile is None:
             thread.start()
         clock[0] = perf_counter()
+        cpu_started = process_time()
         if profile:
             profile.enable()
         try:
@@ -174,6 +195,7 @@ def run_one(api, persistence, args, index, golden):
                                               memory.get("pending_plan", {}).get("cursor")])
         finally:
             elapsed = perf_counter()-clock[0]
+            cpu_elapsed = process_time()-cpu_started
             if profile:
                 profile.disable()
             stop_polling.set()
@@ -209,6 +231,9 @@ def run_one(api, persistence, args, index, golden):
                           if first_plan is not None and stamp >= first_plan), None)
     result = dict(mode=args.mode, repeat=index, warmth=args.warmth, load_seconds=load_seconds,
                   whole_turn_seconds=elapsed, first_plan_seconds=first_plan,
+                  whole_turn_process_cpu_seconds=cpu_elapsed,
+                  starting_actor_prefix=starting_prefix,
+                  incoming_actor_prefix_at_end=trace["incoming_prefix_at_end"],
                   first_any_actual_action_seconds=trace["actions"][0][2] if trace["actions"] else None,
                   first_planned_actual_action_seconds=first_planned, max_generator_slice_seconds=maximum_slice,
                   preparation_seconds=trace["preparation_seconds"],

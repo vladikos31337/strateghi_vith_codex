@@ -1,0 +1,10 @@
+test_restart_and_revision_change_while_planning_discard_old_snapshot (test_neiroset_gui.TkIntegrationTests.test_restart_and_revision_change_while_planning_discard_old_snapshot) ... ok
+test_restart_and_revision_change_while_planning_discard_old_snapshot (test_neiroset_gui.TkIntegrationTests.test_restart_and_revision_change_while_planning_discard_old_snapshot) ... ok
+test_restart_and_revision_change_while_planning_discard_old_snapshot (test_neiroset_gui.TkIntegrationTests.test_restart_and_revision_change_while_planning_discard_old_snapshot) ... ok
+test_restart_and_revision_change_while_planning_discard_old_snapshot (test_neiroset_gui.TkIntegrationTests.test_restart_and_revision_change_while_planning_discard_old_snapshot) ... ok
+test_restart_and_revision_change_while_planning_discard_old_snapshot (test_neiroset_gui.TkIntegrationTests.test_restart_and_revision_change_while_planning_discard_old_snapshot) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 6.841s
+
+OK

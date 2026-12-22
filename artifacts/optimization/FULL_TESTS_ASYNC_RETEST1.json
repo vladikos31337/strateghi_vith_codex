@@ -1,0 +1,17 @@
+{
+  "modules": [
+    "test_yellow_ai_gui",
+    "test_yellow_armies_gui",
+    "test_yellow_controls_gui",
+    "test_yellow_world_gui"
+  ],
+  "tests": 24,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "seconds": 27.279866200013203,
+  "success": true,
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.22631-SP0",
+  "raw": "artifacts\\optimization\\FULL_TESTS_ASYNC_RETEST1.txt"
+}

@@ -1,0 +1,38 @@
+{
+  "scope": "ONE final150x8 manual cold smoke; not a repeated-series median. Same fixture asCURRENT B. Capture and encoder are final at this stage. Timedtotalincludesactualatomicwriteack; proofs excluded.",
+  "elapsed_seconds": 10.072387799998978,
+  "gameplay_blocked_seconds": 2.80876640000497,
+  "heartbeat_operation": {
+    "count": 465,
+    "min": 0.0050682000000961125,
+    "median": 0.00900970000657253,
+    "p95": 0.07701320000342093,
+    "max": 0.21248679999553133
+  },
+  "snapshot_execution_seconds": 1.5077205000270624,
+  "snapshot_slices": 225,
+  "worker_finalize_seconds": 0.47848700000031386,
+  "preflight_seconds": 2.402312799997162,
+  "encoding_seconds": 3.0220243999938248,
+  "pack_and_other_seconds": 1.1091168000129983,
+  "write_seconds": 0.1834165999898687,
+  "bytes": 30791847,
+  "memory_before": {
+    "rss_bytes": 264294400,
+    "peak_rss_bytes": 339230720,
+    "private_bytes": 249688064,
+    "peak_private_bytes": 328503296,
+    "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+    "pid": 2940
+  },
+  "memory_after": {
+    "rss_bytes": 380997632,
+    "peak_rss_bytes": 599343104,
+    "private_bytes": 366997504,
+    "peak_private_bytes": 646311936,
+    "method": "Win32.GetProcessMemoryInfo.PROCESS_MEMORY_COUNTERS_EX",
+    "pid": 2940
+  },
+  "functional_pass": true,
+  "source": "io_fastpack_manual_AFTER150_v3.json"
+}

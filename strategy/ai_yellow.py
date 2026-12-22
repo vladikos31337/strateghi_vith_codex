@@ -10,7 +10,7 @@ from .ai import (AIPlan, RouteCommand, _front_memory, _goal_bonus, _path, _thaw,
                  _strategic_goals, execute_command)
 from .ai_cache import planning_cache
 from .armies import (SelectionError, army_at, compact, composition, count_troops,
-                     identity_refs, select_troops, selection_key)
+                     identity_refs, select_troops, selection_key, iterate_with_normalization)
 from .economy import forecast_upkeep, income_quote
 from .orders import OrdersEngine
 from .rules import Action, Rules, calculate_mixed_combat, calculate_ranged_combat, line_of_fire
@@ -449,6 +449,12 @@ def _attainable(state, actor, site, gold, components, donors, *, target=None, hi
 
 
 def plan_yellow(snapshot, state, budget, rng):
+    cache = planning_cache(state)
+    iterator = _plan_yellow_steps(snapshot, state, budget, rng)
+    return (yield from iterate_with_normalization(iterator, cache.normalizer if cache else None))
+
+
+def _plan_yellow_steps(snapshot, state, budget, rng):
     board, actor = state.board, snapshot.actor
     rules, engine = Rules(snapshot.settings), OrdersEngine(state)
     weights = WEIGHTS[snapshot.personality]

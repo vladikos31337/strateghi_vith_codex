@@ -1,7 +1,8 @@
 """Compact physical warrior ranges. All reads and selectors are pure."""
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, OrderedDict
+from contextvars import ContextVar
 from collections.abc import Mapping
 
 from .events import freeze
@@ -100,7 +101,70 @@ def validate_identity_refs(items):
     return refs
 
 
+_PLANNING_NORMALIZER = ContextVar("authorized_planning_normalizer", default=None)
+_ROW_FIELDS = ("lot_id", "offset", "count", "type", "xp", "shot_used", "charge_used", "recruit_id")
+
+
+class CompactMemo:
+    def __init__(self, *, entries=1024, cohorts=8192):
+        self.max_entries, self.max_cohorts = entries, cohorts
+        self.values, self.retained_cohorts = OrderedDict(), 0
+        self.hits = self.misses = 0
+
+    def clear(self):
+        self.values.clear()
+        self.retained_cohorts = 0
+
+    def normalize(self, items, calculate, make_key):
+        if type(items) not in (tuple, list):
+            return calculate(items)
+        key = make_key(items)
+        if key is None:
+            return calculate(items)
+        found = self.values.get(key)
+        if found is not None:
+            self.values.move_to_end(key)
+            self.hits += 1
+            return [dict(zip(_ROW_FIELDS, row)) for row in found]
+        self.misses += 1
+        result = calculate(items)  # All strict checks still run on a miss.
+        rows = tuple(tuple(item[field] for field in _ROW_FIELDS) for item in result)
+        weight = len(key) + len(rows)
+        if self.max_entries < 1 or weight > self.max_cohorts:
+            return result
+        while self.values and (len(self.values) >= self.max_entries
+                               or self.retained_cohorts + weight > self.max_cohorts):
+            previous, value = self.values.popitem(last=False)
+            self.retained_cohorts -= len(previous) + len(value)
+        self.values[key] = rows
+        self.retained_cohorts += weight
+        return result  # It shares no mutable dict/list with the immutable rows.
+
+
+def iterate_with_normalization(iterator, memo):
+    """Preserve every yield and return value; never retain an active UI scope."""
+    try:
+        while True:
+            token = _PLANNING_NORMALIZER.set(memo)
+            try:
+                try:
+                    value = next(iterator)
+                except StopIteration as result:
+                    return result.value
+            finally:
+                _PLANNING_NORMALIZER.reset(token)
+            yield value
+    finally:
+        iterator.close()
+
 def compact(items):
+    """Normalize with the original strict implementation or a scoped value memo."""
+    memo = _PLANNING_NORMALIZER.get()
+    return (_compact_uncached(items) if memo is None else
+            memo.normalize(items, _compact_uncached, _canonical_read_signature))
+
+
+def _compact_uncached(items):
     if not isinstance(items, (tuple, list)):
         raise SelectionError("Состав армии должен быть списком групп.")
     values = [segment(item) for item in items]

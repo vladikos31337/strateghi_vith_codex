@@ -3,6 +3,7 @@
 This cache never charges logical work or consumes RNG. Live states bypass it;
 planning snapshots own their monotonic mutation logs and immutable knowledge.
 """
+from .armies import CompactMemo
 
 class PlanningCache:
     def __init__(self):
@@ -15,6 +16,7 @@ class PlanningCache:
         self.version = 0
         self.centers, self.guards, self.packets, self.source_lists = {}, {}, {}, {}
         self.attacks = {}
+        self.normalizer = CompactMemo()
 
     def sync(self, state):
         board, settings = state.board, state.settings
@@ -37,6 +39,7 @@ class PlanningCache:
             self.packets.clear()
             self.source_lists.clear()
             self.attacks.clear()
+            self.normalizer.clear()
             self.version += 1
             self.cursor = len(deltas)
             self.last = deltas[-1] if deltas else None

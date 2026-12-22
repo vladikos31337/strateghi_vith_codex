@@ -150,7 +150,11 @@ def run_one(api, persistence, args, index, golden):
     with observe(api, state) as (trace, clock):
         iterator = api.ai_turn.iter_ai_turn(state, end_turn=True)
         maximum_slice = 0.
-        thread.start()
+        # This interpreter's cProfile includes interleaved polling-thread
+        # events in its graph. Profile single-threaded; OS memory is measured
+        # separately in unprofiled timing runs and the prep-memory mode.
+        if profile is None:
+            thread.start()
         clock[0] = perf_counter()
         if profile:
             profile.enable()
@@ -173,7 +177,8 @@ def run_one(api, persistence, args, index, golden):
             if profile:
                 profile.disable()
             stop_polling.set()
-            thread.join()
+            if thread.is_alive():
+                thread.join()
     # All recursive copies, canonical hashes and report creation follow timing.
     commands = [behavior.native(api.ai.command_to_dict(command)) for command, *_ in trace["commands"]]
     expected_commands = [entry["command"] for entry in golden["executed"]]
@@ -214,7 +219,9 @@ def run_one(api, persistence, args, index, golden):
                   commands=len(commands), plans=plans, golden_trace_exact=True,
                   spent=summary.work_spent, remaining=summary.remaining_work, stop_reason=summary.stop_reason,
                   end_turn_committed=summary.end_turn_committed,
-                  memory={"samples":len(rss), **{key:max(item[key] or 0 for item in rss) for key in (
+                  memory={"samples":len(rss),
+                          "scope": "before turn only; profiling disables the polling thread" if profile else "initial and sampled during the unprofiled turn",
+                          **{key:max(item[key] or 0 for item in rss) for key in (
                       "rss_bytes", "private_bytes", "peak_rss_bytes", "peak_private_bytes")}},
                   interpretation="Headless measured turn includes lightweight timing/outcome references and OS polling; expensive hashes/load/report excluded. Nested preparation measurements overlap.")
     if args.save_final is not None and index == 0:
@@ -229,7 +236,9 @@ def run_one(api, persistence, args, index, golden):
             "excluded_from_turn_timing": True,
         }
     if profile:
-        path = args.profile_dir / f"late64_202_{args.warmth}_{index}.prof"
+        path = args.profile_dir / f"{args.output.stem}_{args.warmth}_{index}.prof"
+        if path.exists():
+            raise FileExistsError(f"Refusing to overwrite an existing profile: {path}")
         path.parent.mkdir(parents=True, exist_ok=True)
         profile.dump_stats(str(path))
         output = io.StringIO()

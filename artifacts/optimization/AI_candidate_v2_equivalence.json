@@ -1,0 +1,90 @@
+{
+  "status": "candidate v2 first exact turn verified, repeated paired timings pending",
+  "input_checkpoint_sha256": "045082c6f6a053c3bc77d888c0b7260a2a42c673edad27b5aee5d7f18e1dece1",
+  "candidate_source": {
+    "root": "C:\\Users\\vlad\\Desktop\\Войно tkinter\\.local\\optimization_ai_candidate_v2",
+    "declared_commit": "a6954e5bd1fd8aaacbdb075a79b7427006df57cd + optimization AI candidate v2 (uncommitted; file hashes authoritative)",
+    "files_sha256": {
+      "strategy/__init__.py": "635e99f0c49ca067cb60162facb907b32941c634b8b7839351980f2237990c75",
+      "strategy/ai.py": "be3d2e6f16f13499c724db77f6fde87725419bfeba51a6ebef290c02519028fb",
+      "strategy/ai_cache.py": "82759afd36e65e321e86bd1281899ef3c4f0df4dc3e3e83036a57feec5eabd84",
+      "strategy/ai_turn.py": "960b238b298f1a0e1e8e6389e4ed11e4b5d466d9de488389b864f143b3cf695d",
+      "strategy/ai_yellow.py": "929902a75655c96bb367f89c6bb1e38e7ddb937942d265ddf48a96ab5c8e36fa",
+      "strategy/armies.py": "a90272c9a35005ef543b77b094e79b1b16fbff1dc42c8141ed329a840b37d2ae",
+      "strategy/camera.py": "04cd3dd05eb092aeb240fc4e872a833a8ba7bfe1eed03d914c0c04c6a918dd6f",
+      "strategy/configuration.py": "01d65fad495511842194b6c86f597ee9a7ac73e57f8299f8520741b85478ce3c",
+      "strategy/economy.py": "d4e8ca255a4a87edd2e1b44f8223f3830aeb7ab95c66842e97b36f643477fe5d",
+      "strategy/events.py": "8fe382f299c674175ec027d40a3dbf05f25dc43275b3df6db8297cd4c31741a7",
+      "strategy/intel.py": "5642df3999e7b275cd961f358af84c9515a612bf4ff86117f7615bde4c7f9cd7",
+      "strategy/main_menu.py": "87e1f549af09e79d9ee1e123db9f3d290125b7fd52faddcc5fd9562e1f9bf912",
+      "strategy/model.py": "202c10143c11320cb9d9ead3a3bf307eee57ab779445f281c853f45e6b70e853",
+      "strategy/new_game.py": "d867525531b964c5335ecb909c020c57361a8f748a1f720741ecad93d4b32c78",
+      "strategy/orders.py": "3256b15a790543f68ef224b0f66a371cbbb36e0124db026e0ef93e50696d158e",
+      "strategy/panels.py": "5327a29c46a1d1939edec5eaaea2c524a1adcafe11e80215ce5840b56ec2908e",
+      "strategy/persistence.py": "db61820f5c39fc0096b5d8e52f6cba39c133f6066a4010af4c13da767d6045c1",
+      "strategy/placement.py": "f6d1c48e154d85958dfc1d1d758b625a7ca73d007d6f443ac5c093f3bec12b95",
+      "strategy/records.py": "632c61062bf434390ecc0e94e8cf5a54013406baf85f6134f3030dbb20d6e1b0",
+      "strategy/rendering.py": "2fd137954d043d624dd5b79832c8b2b5cfbdef93ce418a5fdebdb2e8fc639104",
+      "strategy/reports.py": "b1862aeb620bd8309fb1759f1cb24ff370f71ce27b79239bb4e308e0723402ca",
+      "strategy/rules.py": "67297c6739d2834f725fc22d3689732157982aef1259f21125ffa69b3ae167d7",
+      "strategy/scenarios.py": "79a13033d5746a711c1d41f30a46b09da6ef4a50b29446c527896a96cde37464",
+      "strategy/settings.py": "622a365af3c7f3ed3f92e4f192baf65a66bfa81ab10545137956f5e92c37dbdf",
+      "strategy/shortcuts.py": "f79f61aab738f633eba42b032ac1a42e29a385c757b27005416ce8ccb0de9fec",
+      "strategy/statistics.py": "8f19e9da7e832b7c142408433b6a63d02067e316ad6681e17c6a27fa2e51fde7",
+      "strategy/text_history.py": "b9e1467e111ac6550aaddf2ab570ca4a71f0947f73538086e50e5fd25ad7d0f4",
+      "strategy/turns.py": "824897293f09f2fa6a6010b3dc823e0e407723db889226bc3e22fcf326886e2e",
+      "strategy/ui.py": "1ec92999fad23f58a4a67c42c7a89abe28e56a4c5bbf18388e2d5256d35b3bf5",
+      "neiroset.py": "821b721a26c4749d953657359d822c297a2d688b95bb824eea57fa10f36148aa"
+    },
+    "tree_sha256": "452172baa87beccb89367586e8c96766ebd5ab8531cde819a4d0e08505ac70d9"
+  },
+  "comparisons": {
+    "initial_persistent_fingerprint": {
+      "equal": true,
+      "value": "35125a26c4e0a4cdbe08dbe37c23bb2054be4dd48b65da1067bc5c1eb3b5f1fb"
+    },
+    "final_persistent_fingerprint": {
+      "equal": true,
+      "value": "689315927da9e7265007568f8b73aa46b567fcfea662723fefda30237d5c6cc0"
+    },
+    "initial_rng_fingerprint": {
+      "equal": true,
+      "value": "835f8528e93aa0ad728d145ffe5fb162455431925931e34c5735aa0395b744b6"
+    },
+    "final_rng_fingerprint": {
+      "equal": true,
+      "value": "8bd4ccd57d5b40a61f8bab7ee0c3a23660ed3ef2c7c938845d24e1abde919d42"
+    },
+    "commands_sha256": {
+      "equal": true,
+      "value": "7790a7b86e45522bc64f61014ecbad91800b24f3c2a6497ffe481d4a59bd5168"
+    },
+    "per_command_outcome_sha256": {
+      "equal": true,
+      "value": "2e55a329df9ebb6073b14de9973d83ab6ebcc5dccf18f41721e0179ba2e9b927"
+    },
+    "work_cursor_sha256": {
+      "equal": true,
+      "value": "3f27943d6192bcfde0ae173823e0a2cca2e5c9367b45a7141c9e5b9a2ff296de"
+    },
+    "spent": {
+      "equal": true,
+      "value": 50000
+    },
+    "remaining": {
+      "equal": true,
+      "value": 0
+    },
+    "stop_reason": {
+      "equal": true,
+      "value": "work_limit"
+    }
+  },
+  "first_plan_seconds": 30.094944500000565,
+  "first_planned_actual_action_seconds": 30.107222999999067,
+  "whole_turn_seconds": 30.24355800000194,
+  "max_generator_slice_seconds": 0.2517688999942038,
+  "commands": 55,
+  "golden_trace_exact": true,
+  "measurement_caveat": "December 21 single baseline versus December 22 single v2; not the final paired speed estimate. No cProfile in this timing sample."
+}

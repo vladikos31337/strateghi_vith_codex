@@ -75,5 +75,15 @@ Raw data: [profile](A_before_profile.json), [candidate](A_after_candidate_1.json
 [single real-Tk test](AI_focused_GUI_v1.json), [Tk raw log](AI_focused_GUI_v1.txt).
 The checkpoints and binary cProfile file stay in ignored `.local`.
 
+Instrumentation correction after the first candidate: the before/after profile
+commands initially reused one binary filename, so the first binary was replaced;
+its original JSON totals/top40/trace proof remain unchanged. The after binary is
+preserved under a unique name. Both initial profiles also include interleaved
+polling-thread events, so their caller graphs are unreliable and their nested
+times are diagnostic quotations rather than a precise exclusive attribution.
+See [the explicit machine note](PROFILE_BINARY_NOTE.json). Subsequent profiling
+disables the polling thread, names binaries after each report and refuses any
+overwrite. Unprofiled timing/memory sampling and all gameplay data are unchanged.
+
 Further paired repetitions, real-Tk exact-A timing, broader memory/lifecycle,
 full project tests and any additional measured optimization are pending.

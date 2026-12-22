@@ -1,0 +1,9 @@
+{
+  "issue": "Before and after profiling runs shared the default late64_202_cold_0.prof name. After v1 replaced the earlier binary. The original before JSON and its complete top40 totals/trace evidence remain unchanged.",
+  "before_report": "A_before_profile.json",
+  "before_full_binary_available": false,
+  "after_report": "A_after_profile_v1.json",
+  "preserved_after_binary": ".local\\optimization\\profiles\\A_after_profile_v1_preserved_cold_0.prof",
+  "after_binary_sha256": "ee634b309cc7a83c07b9be6b4582136b69aba54988cf278f307354ee9637829a",
+  "additional_scope_caveat": "Both initial profiles include polling-thread events. Do not rely on their interleaved caller graph. Subsequent profiles disable the OS polling thread and use report-stem-specific filenames. Timing-mode data is unchanged."
+}

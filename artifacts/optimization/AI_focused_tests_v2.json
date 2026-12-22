@@ -1,0 +1,24 @@
+{
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.22631-SP0",
+  "patterns": [
+    "test_ai_dependency_cache.py",
+    "test_yellow_ai*.py",
+    "test_armies.py",
+    "test_ai.py",
+    "test_ai_queue_validation.py",
+    "test_yellow_combat.py"
+  ],
+  "tests": 122,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "seconds": 13.156013999992865,
+  "success": true,
+  "source": {
+    "strategy\\ai.py": "be3d2e6f16f13499c724db77f6fde87725419bfeba51a6ebef290c02519028fb",
+    "strategy\\ai_yellow.py": "929902a75655c96bb367f89c6bb1e38e7ddb937942d265ddf48a96ab5c8e36fa",
+    "strategy\\ai_cache.py": "82759afd36e65e321e86bd1281899ef3c4f0df4dc3e3e83036a57feec5eabd84",
+    "strategy\\armies.py": "a90272c9a35005ef543b77b094e79b1b16fbff1dc42c8141ed329a840b37d2ae"
+  }
+}

@@ -138,11 +138,15 @@ def mixed_position(fog=False):
     return state
 
 
-def collect_plan(snapshot, *, mode="cached", limit=50000):
+def collect_plan(snapshot, *, mode="cached", limit=50000, normalizer=None):
     original = ai._simulation_steps
 
     def prepared(snapshot, budget):
         state = yield from original(snapshot, budget)
+        if state is not None and mode == "uncached":
+            state.board._planning_only = False
+        if state is not None and normalizer is not None:
+            planning_cache(state).normalizer = normalizer
         if state is not None and mode == "warm":
             cache = planning_cache(state)
             for cell in sorted(state.board.territories[snapshot.actor]):
@@ -155,7 +159,7 @@ def collect_plan(snapshot, *, mode="cached", limit=50000):
     with ExitStack() as stack:
         if mode == "uncached":
             stack.enter_context(patch.object(ai_yellow, "planning_cache", return_value=None))
-        elif mode == "warm":
+        if mode in {"warm", "uncached"} or normalizer is not None:
             stack.enter_context(patch.object(ai, "_simulation_steps", prepared))
         progress = ai.PlannerProgress()
         iterator = ai.iter_ai_plan(snapshot, progress=progress, work_limit=limit)
@@ -310,6 +314,103 @@ class CacheGameplayContracts(unittest.TestCase):
         gc.collect()
         self.assertIsNone(reference())
         self.assertTrue(cache.guards)
+
+
+from types import MappingProxyType
+from strategy import armies as compact_module
+from strategy.armies import compact, _canonical_read_signature, SelectionError
+
+
+def memo_cohort(actor=0, sequence=7, offset=0, **changes):
+    return dict(lot_id=(actor, sequence), offset=offset, count=1, type="infantry",
+                xp=0, shot_used=False, charge_used=False, recruit_id=None, **changes)
+
+
+class CompactMemoContracts(unittest.TestCase):
+    def setUp(self):
+        self.memo = compact_module.CompactMemo(entries=4, cohorts=12)
+
+    def normalize(self, groups):
+        return self.memo.normalize(groups, compact, _canonical_read_signature)
+
+    def test_entire_plan_with_warmed_or_tiny_evicted_memo_has_identical_work_and_rng(self):
+        snapshot = ai.AISnapshot.from_state(mixed_position())
+        for limit in (9, 120, 50000):
+            with self.subTest(limit=limit):
+                memo = compact_module.CompactMemo()
+                cold = collect_plan(snapshot, limit=limit, normalizer=memo)
+                self.assertEqual(collect_plan(snapshot, limit=limit, normalizer=memo), cold)
+                tiny = compact_module.CompactMemo(entries=1, cohorts=2)
+                self.assertEqual(collect_plan(snapshot, limit=limit, normalizer=tiny), cold)
+
+    def test_return_mutations_do_not_change_cached_physical_cohorts(self):
+        groups = [memo_cohort(), memo_cohort(offset=1)]
+        expected = compact(groups)
+        first = self.normalize(groups)
+        first[0]["count"] = 999
+        second = self.normalize(groups)
+        self.assertEqual(second, expected)
+        second.clear()
+        self.assertEqual(self.normalize(groups), expected)
+        self.assertEqual(self.memo.hits, 2)
+
+    def test_typed_values_never_mask_errors_after_an_equal_python_value_was_warmed(self):
+        original = [memo_cohort()]
+        self.normalize(original)
+        for field, value in (("count", True), ("xp", False), ("shot_used", 0),
+                             ("charge_used", 0), ("lot_id", (False, 7)),
+                             ("recruit_id", (False, 7))):
+            groups = [dict(original[0], **{field: value})]
+            with self.subTest(field=field), self.assertRaises(SelectionError) as direct:
+                compact(groups)
+            with self.assertRaises(type(direct.exception)) as cached:
+                self.normalize(groups)
+            self.assertEqual(str(cached.exception), str(direct.exception))
+        self.assertEqual(self.normalize([memo_cohort(actor="0")]), compact([memo_cohort(actor="0")]))
+        self.assertNotEqual(self.normalize([memo_cohort(actor="0")]), self.normalize(original))
+
+    def test_fallbacks_and_invalid_ranges_keep_the_original_contract(self):
+        frozen = [MappingProxyType(memo_cohort())]
+        self.assertEqual(self.normalize(frozen), compact(frozen))
+        for groups in ([dict(memo_cohort(), extra=1)], [memo_cohort(), memo_cohort()],
+                       [dict(memo_cohort(), count=0)], [dict(memo_cohort(), type="unknown")]):
+            with self.assertRaises(SelectionError) as direct:
+                compact(groups)
+            with self.assertRaises(type(direct.exception)) as cached:
+                self.normalize(groups)
+            self.assertEqual(str(cached.exception), str(direct.exception))
+
+    def test_entry_and_cohort_limits_are_both_enforced_without_losing_units(self):
+        for sequence in range(1, 50):
+            groups = [memo_cohort(sequence=sequence), memo_cohort(sequence=sequence, offset=1)]
+            self.assertEqual(self.normalize(groups), compact(groups))
+            self.assertLessEqual(len(self.memo.values), 4)
+            self.assertLessEqual(self.memo.retained_cohorts, 12)
+        large = [memo_cohort(sequence=100 + index) for index in range(20)]
+        self.assertEqual(self.normalize(large), compact(large))
+        self.assertLessEqual(self.memo.retained_cohorts, 12)
+
+    def test_scope_is_reset_before_every_yield_close_and_failure(self):
+        seen = []
+        def algorithm():
+            try:
+                seen.append(compact_module._PLANNING_NORMALIZER.get())
+                yield 7
+                seen.append(compact_module._PLANNING_NORMALIZER.get())
+                raise ValueError("planned test failure")
+            finally:
+                seen.append("closed")
+        iterator = compact_module.iterate_with_normalization(algorithm(), self.memo)
+        self.assertEqual(next(iterator), 7)
+        self.assertIsNone(compact_module._PLANNING_NORMALIZER.get())
+        with self.assertRaisesRegex(ValueError, "planned test failure"):
+            next(iterator)
+        self.assertIsNone(compact_module._PLANNING_NORMALIZER.get())
+        self.assertEqual(seen, [self.memo, self.memo, "closed"])
+        iterator = compact_module.iterate_with_normalization(algorithm(), self.memo)
+        next(iterator)
+        iterator.close()
+        self.assertIsNone(compact_module._PLANNING_NORMALIZER.get())
 
 
 if __name__ == "__main__":
